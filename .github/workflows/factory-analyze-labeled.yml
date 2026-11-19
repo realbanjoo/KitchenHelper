@@ -11,7 +11,7 @@ permissions:
 jobs:
   analyze:
     # Exact label only (no partial match).
-    if: github.event.label.name == 'ready-for-analysis'
+    if: github.event.label.name == 'factory'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -39,6 +39,18 @@ jobs:
           [ "$(git -C "$dir" rev-parse HEAD)" = "$sha" ] || { echo "::error::SHA mismatch"; exit 1; }
           echo "bootstrap: $repo @ $sha"
           echo "FB_BOOTSTRAP_DIR=$dir" >> "$GITHUB_ENV"
+      - name: Check that this workflow's label is the one configured for the factory
+        env:
+          EVENT_LABEL: ${{ github.event.label.name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          want = json.load(open(".factory-bootstrap/config.json"))["factory"]["intake_label"]
+          got = os.environ["EVENT_LABEL"]
+          if want != got:
+              sys.exit("::error::label %r triggered this workflow but factory.intake_label is %r: rerun the installer" % (got, want))
+          print("label ok:", got)
+          PY
       - name: Check that the labeler is allowed to trigger the factory
         env:
           GH_TOKEN: ${{ github.token }}
