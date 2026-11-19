@@ -1,0 +1,51 @@
+{
+  "factory": {
+    "claude_model": "",
+    "concurrency": 3,
+    "config_overrides": {},
+    "intake_label": "factory",
+    "job_timeout_minutes": 240,
+    "manage_intake_label": true,
+    "min_claude_code_version": "2.1.257",
+    "required_paths": [
+      ".claude/skills/factory/SKILL.md",
+      "factory/config.json",
+      "factory/bin/job",
+      "factory/bin/gate",
+      "factory/bin/route"
+    ]
+  },
+  "hetzner": {
+    "extra_labels": {},
+    "image": "ubuntu-24.04",
+    "location": "fsn1",
+    "server_type": "cx33"
+  },
+  "idle": {
+    "action": "delete",
+    "minutes": 60
+  },
+  "issues": {
+    "all_issues_author_associations": [
+      "OWNER",
+      "MEMBER",
+      "COLLABORATOR"
+    ],
+    "max_all_issues": 50
+  },
+  "schema": 1,
+  "skills": {
+    "exclude": [],
+    "include": [
+      "*"
+    ],
+    "sources": [
+      {
+        "name": "zazencodes",
+        "path": "skills",
+        "ref": "main",
+        "repo": "https://github.com/zazencodes/skills"
+      }
+    ]
+  }
+}
