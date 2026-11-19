@@ -23,15 +23,8 @@
   },
   "idle": {
     "action": "delete",
+    "allow_below_60": false,
     "minutes": 60
-  },
-  "issues": {
-    "all_issues_author_associations": [
-      "OWNER",
-      "MEMBER",
-      "COLLABORATOR"
-    ],
-    "max_all_issues": 50
   },
   "schema": 1,
   "skills": {

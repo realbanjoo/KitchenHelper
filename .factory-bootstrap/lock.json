@@ -1,9 +1,9 @@
 {
   "bootstrap": {
-    "ref": "v0.3.3",
+    "ref": "v0.3.8",
     "repo": "realbanjoo/factory-bootstrap",
-    "sha": "f790e612b591d64ccef2d89f8e83912734f29a87",
-    "version": "0.3.3"
+    "sha": "17345ebd686ae67bd14e8c9d02dcc997ab450555",
+    "version": "0.3.8"
   },
   "factory": {
     "ref": "main",
