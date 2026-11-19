@@ -1,0 +1,49 @@
+# Managed by factory-bootstrap - do not edit here: rerun the installer (your settings live in .factory-bootstrap/config.json).
+name: "Process all issues"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  process-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned bootstrap code (no integration code is stored in this repository)
+        env:
+          BOOTSTRAP_TOKEN: ${{ secrets.FACTORY_BOOTSTRAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          lock=.factory-bootstrap/lock.json
+          [ -f "$lock" ] || { echo "::error::$lock is missing: rerun the installer"; exit 1; }
+          read -r repo sha < <(python3 -c "import json;b=json.load(open('$lock'))['bootstrap'];print(b['repo'],b['sha'])")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::lock.json needs a full 40-char bootstrap SHA"; exit 1; }
+          dir="$RUNNER_TEMP/factory-bootstrap"; rm -rf "$dir"; git init -q "$dir"
+          git -C "$dir" remote add origin "${FB_GIT_BASE:-https://github.com}/$repo.git"
+          if [ -n "${BOOTSTRAP_TOKEN:-}" ]; then
+            echo "::add-mask::$BOOTSTRAP_TOKEN"
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$BOOTSTRAP_TOKEN" | base64 -w0)"
+          fi
+          git -C "$dir" fetch -q --depth 1 origin "$sha"
+          git -C "$dir" checkout -q --detach FETCH_HEAD
+          [ "$(git -C "$dir" rev-parse HEAD)" = "$sha" ] || { echo "::error::SHA mismatch"; exit 1; }
+          echo "bootstrap: $repo @ $sha"
+          echo "FB_BOOTSTRAP_DIR=$dir" >> "$GITHUB_ENV"
+      - name: Prepare the VM and queue the open issues still to process
+        env:
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+          FACTORY_SSH_PRIVATE_KEY: ${{ secrets.FACTORY_SSH_PRIVATE_KEY }}
+          FACTORY_SSH_PUBLIC_KEYS: ${{ secrets.FACTORY_SSH_PUBLIC_KEYS }}
+          FACTORY_GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          FB_PROJECT_DIR: ${{ github.workspace }}/.factory-bootstrap
+        run: python3 "$FB_BOOTSTRAP_DIR/integration/runner/vm_ensure.py" --action all
