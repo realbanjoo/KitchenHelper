@@ -1,0 +1,15 @@
+{
+  "location": "fsn1",
+  "server_type": "cx23",
+  "image": "ubuntu-24.04",
+  "ssh_public_keys": [],
+  "claude_version": "2.1.257",
+  "factory_revision": "c467603d6d62392cfaae0c07d2f701e99e111443",
+  "skills": [
+    {
+      "repo": "zazencodes/skills",
+      "revision": "a174880c01c405b1e45053066e5aca7399bb9494",
+      "paths": ["skills/adr"]
+    }
+  ]
+}

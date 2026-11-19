@@ -1,0 +1,24 @@
+[Unit]
+Description=Relève de la file GitHub par Claude Code
+After=network-online.target factory-init.service
+Requires=factory-init.service
+Wants=network-online.target
+[Service]
+User=factory
+Group=factory
+WorkingDirectory=/home/factory/project
+Environment=HOME=/home/factory
+Environment=DISABLE_AUTOUPDATER=1
+Environment=GH_PROMPT_DISABLED=1
+Environment=GIT_TERMINAL_PROMPT=0
+Environment=CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0
+EnvironmentFile=/etc/factory-worker.env
+ExecStart=/usr/bin/python3 /opt/factory-vm/worker.py
+Restart=always
+RestartSec=10
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+[Install]
+WantedBy=multi-user.target
