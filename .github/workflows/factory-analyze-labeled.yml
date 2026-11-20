@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   analyze:
-    # Exact label only (no partial match).
+    # Exact label only (no partial match); the action re-checks it against .factory-bootstrap/config.json.
     if: github.event.label.name == 'factory'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -18,59 +18,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch the pinned bootstrap code (no integration code is stored in this repository)
-        env:
-          BOOTSTRAP_TOKEN: ${{ secrets.FACTORY_BOOTSTRAP_TOKEN }}
-        run: |
-          set -euo pipefail
-          lock=.factory-bootstrap/lock.json
-          [ -f "$lock" ] || { echo "::error::$lock is missing: rerun the installer"; exit 1; }
-          read -r repo sha < <(python3 -c "import json;b=json.load(open('$lock'))['bootstrap'];print(b['repo'],b['sha'])")
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::lock.json needs a full 40-char bootstrap SHA"; exit 1; }
-          dir="$RUNNER_TEMP/factory-bootstrap"; rm -rf "$dir"; git init -q "$dir"
-          git -C "$dir" remote add origin "${FB_GIT_BASE:-https://github.com}/$repo.git"
-          if [ -n "${BOOTSTRAP_TOKEN:-}" ]; then
-            echo "::add-mask::$BOOTSTRAP_TOKEN"
-            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$BOOTSTRAP_TOKEN" | base64 -w0)"
-          fi
-          git -C "$dir" fetch -q --depth 1 origin "$sha"
-          git -C "$dir" checkout -q --detach FETCH_HEAD
-          [ "$(git -C "$dir" rev-parse HEAD)" = "$sha" ] || { echo "::error::SHA mismatch"; exit 1; }
-          echo "bootstrap: $repo @ $sha"
-          echo "FB_BOOTSTRAP_DIR=$dir" >> "$GITHUB_ENV"
-      - name: Check that this workflow's label is the one configured for the factory
-        env:
-          EVENT_LABEL: ${{ github.event.label.name }}
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-          want = json.load(open(".factory-bootstrap/config.json"))["factory"]["intake_label"]
-          got = os.environ["EVENT_LABEL"]
-          if want != got:
-              sys.exit("::error::label %r triggered this workflow but factory.intake_label is %r: rerun the installer" % (got, want))
-          print("label ok:", got)
-          PY
-      - name: Check that the labeler is allowed to trigger the factory
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SENDER: ${{ github.event.sender.login }}
-          REPO: ${{ github.repository }}
-        run: |
-          role=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .role_name)
-          case "$role" in
-            admin|maintain|write|triage) echo "allowed ($role)" ;;
-            *) echo "::error::insufficient permission for $SENDER ($role)"; exit 1 ;;
-          esac
-      - name: Prepare the VM and hand over the event's issue
-        env:
-          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
-          FACTORY_SSH_PRIVATE_KEY: ${{ secrets.FACTORY_SSH_PRIVATE_KEY }}
-          FACTORY_SSH_PUBLIC_KEYS: ${{ secrets.FACTORY_SSH_PUBLIC_KEYS }}
-          FACTORY_GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          FB_PROJECT_DIR: ${{ github.workspace }}/.factory-bootstrap
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: python3 "$FB_BOOTSTRAP_DIR/integration/runner/vm_ensure.py" --action issue --issue "$ISSUE_NUMBER"
+      # The pinned commit below IS the bootstrap version. Update it with the installer or a Dependabot PR.
+      - uses: realbanjoo/factory-bootstrap@77cf251ecb92996c80558b2a9e77b0a45343d9c6  # v0.7.0
+        with:
+          action: issue
+          issue: ${{ github.event.issue.number }}
+          event_label: ${{ github.event.label.name }}
+          sender: ${{ github.event.sender.login }}
+          hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
+          ssh_private_key: ${{ secrets.FACTORY_SSH_PRIVATE_KEY }}
+          ssh_public_keys: ${{ secrets.FACTORY_SSH_PUBLIC_KEYS }}
+          gh_token: ${{ secrets.FACTORY_GH_TOKEN }}
+          claude_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
