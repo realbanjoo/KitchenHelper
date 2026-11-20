@@ -1,17 +1,11 @@
 {
-  "bootstrap": {
-    "ref": "v0.3.8",
-    "repo": "realbanjoo/factory-bootstrap",
-    "sha": "17345ebd686ae67bd14e8c9d02dcc997ab450555",
-    "version": "0.3.8"
-  },
   "factory": {
     "ref": "main",
     "repo": "https://github.com/zazencodes/zazencodes-season-3",
     "sha": "c467603d6d62392cfaae0c07d2f701e99e111443",
     "subdir": "src/software-factory-claude-code-v2"
   },
-  "schema": 1,
+  "schema": 2,
   "skills": {
     "sources": [
       {
