@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in – KitchenHelper</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: #f3f4f6;
+      color: #1f2937;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    main {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.08);
+      padding: 32px 24px;
+    }
+
+    .brand {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #166534;
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      font-size: 24px;
+      line-height: 1.25;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #6b7280;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #1f2937;
+      font: inherit;
+    }
+
+    input:focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+      border-color: #1d4ed8;
+    }
+
+    .forgot {
+      margin: -4px 0 20px;
+      text-align: right;
+      font-size: 15px;
+    }
+
+    a {
+      color: #1d4ed8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: #1e3a8a;
+      text-decoration-thickness: 2px;
+    }
+
+    a:focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #1d4ed8;
+      color: #ffffff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1e40af;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #1e3a8a;
+      outline-offset: 2px;
+    }
+
+    .signup {
+      margin: 24px 0 0;
+      text-align: center;
+      font-size: 15px;
+      color: #4b5563;
+    }
+
+    @media (max-width: 400px) {
+      body {
+        padding: 16px 12px;
+      }
+
+      .card {
+        padding: 24px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <p class="brand">KitchenHelper</p>
+      <h1>Sign in to KitchenHelper</h1>
+      <form onsubmit="return false;">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password">
+        </div>
+        <p class="forgot"><a href="#">Forgot password?</a></p>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="signup">Don't have an account? <a href="#">Create account</a></p>
+    </div>
+  </main>
+</body>
+</html>
