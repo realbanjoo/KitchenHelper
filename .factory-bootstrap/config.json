@@ -2,7 +2,17 @@
   "factory": {
     "claude_model": "",
     "concurrency": 3,
-    "config_overrides": {},
+    "config_overrides": {
+      "prices_usd_per_mtok": {
+        "claude-fable-5-2": {
+          "input": 8.0,
+          "output": 40.0,
+          "cache_write_5m": 10.0,
+          "cache_write_1h": 16.0,
+          "cache_read": 0.2
+        }
+      }
+    },
     "intake_label": "factory",
     "job_timeout_minutes": 240,
     "manage_intake_label": true,
@@ -26,6 +36,7 @@
     "allow_below_60": false,
     "minutes": 60
   },
+  "notify": {"users": ["realbanjoo"]},
   "schema": 1,
   "skills": {
     "exclude": [],
