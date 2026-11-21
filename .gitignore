@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+.next/
+out/
+build/
+
+# Turborepo cache
+.turbo/
+
+# Test reports
+coverage/
+test-results/
+playwright-report/
