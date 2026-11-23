@@ -1,0 +1,21 @@
+{
+  "name": "@kitchen/i18n",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./messages/*": "./messages/*"
+  },
+  "scripts": {
+    "lint": "eslint . && node scripts/check-catalogs.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@kitchen/config": "workspace:*",
+    "@types/node": "26.6.6",
+    "eslint": "10.0.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}
