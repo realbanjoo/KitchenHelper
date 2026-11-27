@@ -1,0 +1,35 @@
+name: "Work package for the factory"
+description: "A larger piece of work the factory plans as ordered steps (one PR each). Add the `factory` label when it is ready: the factory then plans it."
+title: "Package: "
+body:
+  - type: markdown
+    attributes:
+      value: "Describe the whole result and why. Label it `factory` when ready: the factory decides whether it needs splitting into steps and proposes the plan."
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "What should be possible when the whole package is done, and for whom?"
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: "Requirements"
+      description: "One per line. Each one should be checkable by looking at the result."
+    validations:
+      required: true
+  - type: textarea
+    id: order
+    attributes:
+      label: "Order or priorities"
+      description: "Optional: what must come first, what can wait, what you want to see early."
+  - type: textarea
+    id: constraints
+    attributes:
+      label: "Constraints"
+      description: "Things the solution must respect (no new dependency, keep the URL, ...)."
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: "Out of scope"

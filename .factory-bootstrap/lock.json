@@ -1,20 +1,8 @@
 {
   "factory": {
-    "ref": "main",
+    "ref": "c467603d6d62392cfaae0c07d2f701e99e111443",
     "repo": "https://github.com/zazencodes/zazencodes-season-3",
     "sha": "c467603d6d62392cfaae0c07d2f701e99e111443",
     "subdir": "src/software-factory-claude-code-v2"
-  },
-  "schema": 2,
-  "skills": {
-    "sources": [
-      {
-        "name": "zazencodes",
-        "path": "skills",
-        "ref": "main",
-        "repo": "https://github.com/zazencodes/skills",
-        "sha": "a174880c01c405b1e45053066e5aca7399bb9494"
-      }
-    ]
   }
 }
