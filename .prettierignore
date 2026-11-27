@@ -15,3 +15,5 @@ out/
 build/
 .turbo/
 coverage/
+# Workflows: factory.yml is written by factory-bootstrap's installer (any change is overwritten), checks.yml goes with it.
+.github/workflows/
