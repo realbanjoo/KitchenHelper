@@ -1,55 +1,7 @@
 {
-  "factory": {
-    "claude_model": "",
-    "concurrency": 3,
-    "config_overrides": {
-      "prices_usd_per_mtok": {
-        "claude-fable-5-2": {
-          "input": 8.0,
-          "output": 40.0,
-          "cache_write_5m": 10.0,
-          "cache_write_1h": 16.0,
-          "cache_read": 0.2
-        }
-      }
-    },
-    "intake_label": "factory",
-    "job_timeout_minutes": 240,
-    "manage_intake_label": true,
-    "min_claude_code_version": "2.1.257",
-    "required_paths": [
-      ".claude/skills/factory/SKILL.md",
-      "factory/config.json",
-      "factory/bin/job",
-      "factory/bin/gate",
-      "factory/bin/route"
-    ]
-  },
-  "hetzner": {
-    "extra_labels": {},
-    "image": "ubuntu-24.04",
-    "location": "fsn1",
-    "server_type": "cx33"
-  },
-  "idle": {
-    "action": "delete",
-    "allow_below_60": false,
-    "minutes": 60
-  },
-  "notify": {"users": ["realbanjoo"]},
-  "schema": 1,
-  "skills": {
-    "exclude": [],
-    "include": [
-      "*"
-    ],
-    "sources": [
-      {
-        "name": "zazencodes",
-        "path": "skills",
-        "ref": "main",
-        "repo": "https://github.com/zazencodes/skills"
-      }
+  "notify": {
+    "users": [
+      "realbanjoo"
     ]
   }
 }

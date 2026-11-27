@@ -1,0 +1,32 @@
+name: "Feature for the factory"
+description: "Something new to build. Add the `factory` label when it is ready to be worked on."
+title: "Feature: "
+body:
+  - type: markdown
+    attributes:
+      value: "Write what and why, not how. The factory writes the spec and picks the implementation; you review the PR."
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "What should be possible afterwards, and for whom?"
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: "Requirements"
+      description: "One per line. Each one should be checkable by looking at the result."
+      placeholder: "- The page has an email field and a password field\n- Works on a phone screen"
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: "Constraints"
+      description: "Things the solution must respect (no new dependency, no backend, keep the URL, ...)."
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: "Out of scope"
+      description: "What must NOT be done in this issue."
