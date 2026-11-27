@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
       # The pinned commit below IS the bootstrap version. Update it with the installer.
-      - uses: realbanjoo/factory-bootstrap@dc4b6ba72f6fb98c1fe000131b0cfa2e1a156192  # v0.22.0
+      - uses: realbanjoo/factory-bootstrap@f680bd72c3a9ec51ecee60a8c868f02153522aeb  # v0.22.1
         with:
           action: ${{ inputs.action || 'start' }}
           hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: realbanjoo/factory-bootstrap@dc4b6ba72f6fb98c1fe000131b0cfa2e1a156192  # v0.22.0
+      - uses: realbanjoo/factory-bootstrap@f680bd72c3a9ec51ecee60a8c868f02153522aeb  # v0.22.1
         with:
           action: issue
           issue: ${{ github.event.issue.number }}
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: realbanjoo/factory-bootstrap@dc4b6ba72f6fb98c1fe000131b0cfa2e1a156192  # v0.22.0
+      - uses: realbanjoo/factory-bootstrap@f680bd72c3a9ec51ecee60a8c868f02153522aeb  # v0.22.1
         with:
           action: comment
           issue: ${{ github.event.issue.number }}
@@ -115,7 +115,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: realbanjoo/factory-bootstrap@dc4b6ba72f6fb98c1fe000131b0cfa2e1a156192  # v0.22.0
+      - uses: realbanjoo/factory-bootstrap@f680bd72c3a9ec51ecee60a8c868f02153522aeb  # v0.22.1
         with:
           action: comment
           issue: ${{ github.event.pull_request.number }}
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: realbanjoo/factory-bootstrap@dc4b6ba72f6fb98c1fe000131b0cfa2e1a156192  # v0.22.0
+      - uses: realbanjoo/factory-bootstrap@f680bd72c3a9ec51ecee60a8c868f02153522aeb  # v0.22.1
         with:
           action: closed
           issue: ${{ github.event.issue.number }}
