@@ -1,8 +1,0 @@
-packages:
-  - "apps/*"
-  - "packages/*"
-
-# next-intl pulls these in; their prebuilt binaries work without install scripts.
-allowBuilds:
-  "@parcel/watcher": false
-  "@swc/core": false
