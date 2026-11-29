@@ -44,13 +44,14 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 ## Open Questions
 
 - [ ] MVP scope, must-haves and hypothesis targets are proposals, not confirmed by the requester.
-- [ ] Can a recipe amount in grams be compared with stock counted in whole items (2 onions versus 300 g)? Proposal: an optional per-ingredient conversion ("1 onion is about 150 g"); without it the app shows the mismatch and asks.
+- [ ] How is a recipe written in other units (cups, tablespoons, "2 onions" when the catalog unit is grams) mapped to the ingredient's single unit, especially when imported from a URL? Needs a design spike; a review step before saving is the fallback.
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice?
-- [ ] Where do the default expiry suggestions come from (a public shelf-life dataset, or hand-curated)? Does the default depend on where it is stored (fridge, freezer, pantry)? Source and licence need checking.
+- [ ] Does the default shelf life depend on where the item is stored (fridge, freezer, pantry)? Does the admin fill shelf lives by hand, or start from a public dataset (licence to check)?
+- [ ] Who can add or edit catalog ingredients: only the admin, or any household (with both names) subject to admin review?
 - [ ] Where does the starter catalog of ingredients with French and English names come from (hand-curated, or an open multilingual food dataset)? Licence and coverage need checking.
-- [ ] One instance serving several households, or one instance per household? The data model keeps households separate either way; the deployment story differs.
-- [ ] How do friends sign in without an external provider (email and password, invite link)? How is a lost password handled?
-- [ ] How are backups and updates handled on a VM nobody administers full time?
+- [ ] Who is the instance admin, can a person belong to more than one household, and how does a household invite its members?
+- [ ] Google sign-in needs a stable HTTPS address and a Google developer app registered by whoever hosts the instance. How is a lost password handled for login/password accounts (email sending, or admin reset)?
+- [ ] Backups: a built-in nightly backup with an off-VM copy is proposed; requester to confirm. How are updates applied?
 - [ ] Which technology stack? To decide at planning; it must satisfy the one-step deployment requirement.
 - [ ] How much manual entry per week will users tolerate, even with defaults? Not measured.
 
@@ -76,7 +77,7 @@ The general public and commercial users. No support, billing or growth work is p
 
 ### Quantities (decided by the requester)
 
-Quantities use measures that match how people think about each ingredient. Each catalog ingredient has one default measure type:
+Quantities use measures that match how people think about each ingredient. Each catalog ingredient has exactly one measure type and one unit. Stock, recipes, plans and grocery lists all use that same unit for that ingredient, so amounts compare directly with no conversion:
 
 | Measure type | Examples | Notes |
 |--------------|----------|-------|
@@ -93,8 +94,8 @@ Every ingredient must have both a French and an English name, including ingredie
 Nothing updates inventory silently. Three kinds of entry are made by hand, and each is pre-filled with a suggestion for every ingredient:
 
 - **Shopped**: quantity (a typical pack size) and expiry date (typical shelf life for that ingredient).
-- **Consumed**: quantity (the recipe's planned amount, or one level step down for level items).
-- **Expiry dates**: suggested from the ingredient's typical shelf life, editable at any time.
+- **Consumed**: when a meal is cooked, the app suggests the subtraction (the recipe's amount for the portions cooked, or one level step down for level items); the user validates or edits it before it is applied.
+- **Expiry dates**: suggested from the default shelf life the admin configured for that ingredient in the catalog, editable at any time.
 
 A user can accept a default in one tap or change it. Defaults are the main answer to the research finding that apps get abandoned when entry is too much work.
 
@@ -104,7 +105,9 @@ Priorities below are proposals except where marked as stated by the requester.
 
 | Priority | Capability | Rationale |
 |----------|------------|-----------|
-| Must | Households with private, shared data and sign-in | Several households, each private (stated) |
+| Must | One instance serving several households, each private, with sign-in by login/password or Google | Stated |
+| Must | Instance admin who configures the catalog, including default shelf lives | Stated |
+| Must | Built-in nightly backup with a documented off-VM copy and restore | Proposed after the requester asked for advice |
 | Must | Ingredient and recipe catalog with French and English names on every ingredient | Stated; the base for matching everything else |
 | Must | French and English interface | Stated |
 | Must | Quantities as weight or volume, whole items or levels | Stated |
@@ -145,12 +148,13 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 **Architecture Notes**
 - Server packaged as containers with one command to start, configured through environment variables, so it runs the same on a private VM, a friend's VM or a cloud host.
 - No dependency on a specific cloud provider or managed service. Sign-in, database and file storage run inside the deployment.
-- All persistent data in one place (a database volume), so backups and moves between hosts are simple.
-- Households are separate data spaces; whether one instance serves several of them is an open question.
+- Login/password sign-in works anywhere. Google sign-in is optional and switched on by configuration, because it needs a stable HTTPS address and a Google developer app registered by the host.
+- All persistent data in one place (a database volume), so backups and moves between hosts are simple. A built-in scheduled job writes dated backup files there for copying off the VM (proposed).
+- One instance serves several households; each household is a separate data space, and an instance admin role manages the shared catalog.
 - Phone-friendly web app (installable), served by the same deployment.
-- Quantity model with three measure types (weight or volume, whole items, level) and an optional per-ingredient conversion.
+- Quantity model with three measure types (weight or volume, whole items, level). Each ingredient has exactly one unit used everywhere, so there is no conversion logic.
 - Every ingredient stores a French and an English name; required on create.
-- Default suggestions (pack size, shelf life, consumption amount) are data attached to catalog ingredients and are editable.
+- Default suggestions (pack size, shelf life) are data attached to catalog ingredients, set by the admin. The consumption suggestion comes from the recipe and the portions cooked.
 - Optional later: recipe import from a URL with an open-source parser, and free barcode lookup (Open Food Facts, which needs attribution and a custom User-Agent).
 - HTTPS and a domain name are left to the host (a reverse proxy in front); the docs should show a worked example.
 
@@ -158,12 +162,12 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 | Risk | Likelihood | Mitigation |
 |------|------------|------------|
-| Mixed measure types make planned amounts and stock hard to compare | H | Design spike before the schema; optional conversion per ingredient; show mismatches instead of guessing |
-| Defaults are wrong (bad shelf life) and users stop trusting dates | H | Show defaults as suggestions, let users edit and remember their correction per ingredient; check the data source |
+| Recipes written in other units (cups, tablespoons) don't fit the ingredient's single unit | H | Design spike on mapping; review step when typing or importing a recipe; admin chooses the unit per ingredient |
+| Defaults are wrong (bad shelf life) and users stop trusting dates | H | Admin owns shelf lives; defaults are only suggestions users can edit; admin adjusts the catalog when corrections pile up |
 | Inventory drifts because manual entry is too much work | H | Pre-filled defaults, one-tap confirm, measure how often defaults are accepted |
 | Deployment is harder than expected for friends | M | One-command start, a documented clean-VM test, same setup for local, VM and cloud |
-| Data loss on a lightly administered VM | M | Simple documented backup of the single data volume; restore tested |
-| No managed provider means the app owns sign-in and security | M | Use a proven library; review sign-in and household isolation before sharing the instance |
+| Data loss on a lightly administered VM | M | Built-in nightly backup, copy kept off the VM, restore tested in phase 1 |
+| No managed provider means the app owns sign-in and security, and one instance now serves several households | M | Use a proven library; Google sign-in optional; review sign-in and household isolation before sharing the instance |
 | Catalog completeness: both names required slows users down | M | Large starter catalog with both names; app suggests but never fills a name silently |
 | Recipe import is incomplete or inaccurate | M | Always let the user review and edit an imported recipe |
 
@@ -180,7 +184,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Foundation and deployment | Packaged server, sign-in, households, French/English, bilingual catalog, quantity model | pending | - | - | - |
+| 1 | Foundation and deployment | Packaged server, login/password and Google sign-in, admin role, households, French/English, bilingual catalog, quantity model, nightly backup | pending | - | - | - |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | pending | with 3 | 1 | - |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
@@ -192,8 +196,8 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 1: Foundation and deployment**
 - **Goal**: A server anyone can start on their own machine, with sign-in, private households and both languages.
-- **Scope**: Containerized setup with one start command, sign-in, household creation and joining, French and English interface, ingredient catalog requiring both names with a starter set, the quantity model with its three measure types, default-suggestion data design.
-- **Success signal**: Someone other than the author follows the docs on a clean VM and has a running instance; two test households cannot see each other's data; the interface switches between French and English.
+- **Scope**: Containerized setup with one start command, login/password and optional Google sign-in, instance admin role with catalog and shelf-life configuration, household creation and joining, nightly backup with a tested restore, French and English interface, ingredient catalog requiring both names with a starter set, the quantity model with its three measure types, default-suggestion data design.
+- **Success signal**: Someone other than the author follows the docs on a clean VM and has a running instance and can restore a backup onto a second VM; two test households cannot see each other's data; the interface switches between French and English.
 
 **Phase 2: Inventory**
 - **Goal**: A household can record what it has and when it expires, quickly.
@@ -222,8 +226,8 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 7: Import and polish**
 - **Goal**: Cut data entry effort and make the server easy to keep running.
-- **Scope**: Import a recipe from a URL, offline lists, backup and update guide, optional barcode scanning.
-- **Success signal**: A typical recipe imports with few manual edits; a backup can be restored on a new VM.
+- **Scope**: Import a recipe from a URL, offline lists, update guide and off-site backup guide, optional barcode scanning.
+- **Success signal**: A typical recipe imports with few manual edits.
 
 ### Parallelism Notes
 
@@ -241,6 +245,12 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Languages | French and English names required on every ingredient | Optional translations | Stated by the requester |
 | Hosting | Packaged server deployable on a private VM, a friend's VM or a cloud host | Managed free-tier backend | Stated by the requester; avoids provider lock-in and free-tier pausing |
 | Stock changes | Manual entry for shopped, consumed and expiry, pre-filled with defaults | Automatic updates with no confirmation | Stated by the requester |
+| Cooking | App suggests the subtraction; user validates or edits it | Silent automatic subtraction | Stated by the requester |
+| Units | One unit per ingredient, used in stock, recipes and lists | Conversions between units | Stated by the requester; avoids conversion logic |
+| Shelf life | Default configured in the catalog by the admin | Per-household values, public dataset only | Stated by the requester |
+| Instances | One instance serves several households | One instance per household | Stated by the requester |
+| Sign-in | Login/password or Google | One method only | Stated by the requester; Google needs HTTPS and host setup, so it is optional |
+| Backups | Built-in nightly backup with an off-VM copy (proposed) | VM snapshots only, manual backups | Requester asked for advice; pending confirmation |
 | Platform | Phone-friendly web app (assumed) | Native apps | No store publishing |
 | Household privacy | Private per household (assumed) | Shared recipe pool | Simpler and safer for v1 |
 | Nutrition tracking | Out | In | Stated by the requester |
@@ -260,4 +270,5 @@ The repository contains no application code, only ECC configuration. A managed f
 
 *Generated: 2026-11-29*
 *Updated: 2026-11-29 (quantities, bilingual ingredients, deployable server, manual entry with defaults)*
+*Updated: 2026-11-29 (single unit per ingredient, admin-configured shelf lives, multi-household instance, sign-in methods, backup proposal)*
 *Status: DRAFT - needs validation*
