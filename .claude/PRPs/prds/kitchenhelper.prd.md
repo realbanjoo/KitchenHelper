@@ -14,11 +14,11 @@ Friends who each run their own household waste food, struggle to find recipe ide
 
 ## Proposed Solution
 
-A web app, installable on phones, for a small group of friends where each household has one shared kitchen. Ingredients, recipes, the meal plan and the grocery list are all linked: buying groceries adds to inventory, cooking a planned meal subtracts from it, the meal plan generates the grocery list from what is missing, and inventory with expiry dates drives what to cook. We build rather than adopt because no free tool links all of these, and friends shouldn't have to run or maintain a server.
+A phone-friendly web app for a small group of friends where each household has one shared kitchen. Ingredients, recipes, the meal plan and the grocery list are all linked. Stock changes are entered by hand, but every entry is pre-filled with a sensible default: what you bought adds to inventory, what you used subtracts from it, the meal plan generates the grocery list from what is missing, and inventory with expiry dates drives what to cook. We build rather than adopt because no free tool links all of these. The server is packaged to deploy in one step on a private VM, a friend's VM or a cloud host, so nobody depends on a particular provider.
 
 ## Key Hypothesis (proposed, needs confirmation)
 
-We believe an integrated inventory, recipe, meal-plan and grocery list that updates stock automatically will reduce food waste and keep inventory matching reality for a small group of friends' households.
+We believe an integrated inventory, recipe, meal-plan and grocery list whose entries are pre-filled with sensible defaults will reduce food waste and keep inventory matching reality for a small group of friends' households.
 We'll know we're right when, after 8 weeks of use, households report TBD% fewer thrown-away items than their baseline and a spot check of stock against the real fridge and pantry matches TBD% of items. Targets TBD - need a baseline first.
 
 ## What We're NOT Building
@@ -26,9 +26,10 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - Nutrition tracking - explicitly out of scope by the requester.
 - Store price comparison - explicitly out of scope by the requester.
 - Public launch, billing, ads or growth features - the audience is the requester's friends.
-- Native app-store apps - a phone-friendly web app is enough (assumption, default accepted by omission).
+- Native app-store apps - a phone-friendly web app is enough (assumption).
 - Recipe sharing between households - households are private in v1 (assumption).
-- Barcode scanning in v1 - possible later; manual entry plus catalog search first (assumption).
+- Barcode scanning in v1 - possible later; manual entry with defaults first (assumption).
+- A hosted service run by us - friends deploy their own instance or share one (see decisions).
 
 ## Success Metrics
 
@@ -37,19 +38,21 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 | Food thrown away per household | TBD - baseline needed | Self-logged discard events versus a two-week baseline |
 | Inventory accuracy | TBD - baseline needed | Periodic spot check of app stock against the real kitchen |
 | Weekly active households | TBD, proposed: all friend households active weekly after 8 weeks | Usage events |
-| Items added without manual stock entry | TBD | Share of inventory changes produced by buying or cooking rather than hand edits |
+| Entries accepted from the suggested default without editing | TBD | Share of shopped, consumed and expiry entries saved unchanged |
+| Time to deploy on a clean VM | TBD, proposed: under 30 minutes following the docs | Timed trial by someone other than the author |
 
 ## Open Questions
 
 - [ ] MVP scope, must-haves and hypothesis targets are proposals, not confirmed by the requester.
-- [ ] How are units and quantities handled? ("2 onions", "200 g flour", "a pinch of salt"). Needs a design spike before the schema is fixed.
-- [ ] Is the ingredient catalog one shared global catalog, or per household with shared defaults? Who can add or edit entries?
-- [ ] How are catalog entries translated between French and English, and what happens to user-created entries that exist in one language only?
-- [ ] Does one project with row-level security per household work within the free hosting tier's limits? Needs a technical spike.
-- [ ] How is the free tier's pause-after-inactivity behaviour handled (keep-alive request or accept a manual restart)?
-- [ ] Households: can a person belong to more than one? Who is the household admin?
-- [ ] Does cooking always subtract the planned amounts, or can the cook adjust what was really used?
-- [ ] How much manual entry per week will users tolerate? Not measured.
+- [ ] Can a recipe amount in grams be compared with stock counted in whole items (2 onions versus 300 g)? Proposal: an optional per-ingredient conversion ("1 onion is about 150 g"); without it the app shows the mismatch and asks.
+- [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice?
+- [ ] Where do the default expiry suggestions come from (a public shelf-life dataset, or hand-curated)? Does the default depend on where it is stored (fridge, freezer, pantry)? Source and licence need checking.
+- [ ] Where does the starter catalog of ingredients with French and English names come from (hand-curated, or an open multilingual food dataset)? Licence and coverage need checking.
+- [ ] One instance serving several households, or one instance per household? The data model keeps households separate either way; the deployment story differs.
+- [ ] How do friends sign in without an external provider (email and password, invite link)? How is a lost password handled?
+- [ ] How are backups and updates handled on a VM nobody administers full time?
+- [ ] Which technology stack? To decide at planning; it must satisfy the one-step deployment requirement.
+- [ ] How much manual entry per week will users tolerate, even with defaults? Not measured.
 
 ---
 
@@ -59,7 +62,7 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - **Who**: The requester and their friends, each with a household of one or more people.
 - **Current behavior**: Manage inventory, recipes, plans and lists manually, since paid tools aren't an option.
 - **Trigger**: Planning the week's meals or shopping, and discovering food that has gone off.
-- **Success state**: The app already knows what's in the kitchen and what is planned, so shopping and cooking need little extra effort.
+- **Success state**: The app already knows what's in the kitchen and what is planned, and each entry takes a few taps because the defaults are usually right.
 
 **Job to Be Done**
 When I'm planning meals or shopping, I want the app to already know what's in my kitchen and what I plan to cook, so I can waste less food and spend less effort on groceries.
@@ -71,6 +74,30 @@ The general public and commercial users. No support, billing or growth work is p
 
 ## Solution Detail
 
+### Quantities (decided by the requester)
+
+Quantities use measures that match how people think about each ingredient. Each catalog ingredient has one default measure type:
+
+| Measure type | Examples | Notes |
+|--------------|----------|-------|
+| Weight or volume | 300 g flour, 1 l milk | Metric units |
+| Whole items | 2 onions, 1 cauliflower | Counted, not weighed |
+| Level | salt, spices, oil: full, a lot left, a bit left, almost empty, out | For things not measured; level names are a proposal |
+
+### Languages (decided by the requester)
+
+Every ingredient must have both a French and an English name, including ingredients users add themselves: the app requires both before saving. The interface is available in both languages.
+
+### Manual entry with defaults (decided by the requester)
+
+Nothing updates inventory silently. Three kinds of entry are made by hand, and each is pre-filled with a suggestion for every ingredient:
+
+- **Shopped**: quantity (a typical pack size) and expiry date (typical shelf life for that ingredient).
+- **Consumed**: quantity (the recipe's planned amount, or one level step down for level items).
+- **Expiry dates**: suggested from the ingredient's typical shelf life, editable at any time.
+
+A user can accept a default in one tap or change it. Defaults are the main answer to the research finding that apps get abandoned when entry is too much work.
+
 ### Core Capabilities (MoSCoW)
 
 Priorities below are proposals except where marked as stated by the requester.
@@ -78,13 +105,15 @@ Priorities below are proposals except where marked as stated by the requester.
 | Priority | Capability | Rationale |
 |----------|------------|-----------|
 | Must | Households with private, shared data and sign-in | Several households, each private (stated) |
-| Must | Ingredient and recipe catalog | Stated in scope by the requester; the base for matching everything else |
-| Must | French and English interface and catalog names | Stated in scope by the requester |
-| Must | Inventory with quantities, units and manual expiry dates | Stated: expiration management with manual input |
-| Must | Recipes and a weekly meal plan, including meal prep sessions | Stated: manage recipes and plan meals |
+| Must | Ingredient and recipe catalog with French and English names on every ingredient | Stated; the base for matching everything else |
+| Must | French and English interface | Stated |
+| Must | Quantities as weight or volume, whole items or levels | Stated |
+| Must | Inventory with manual quantity and expiry entry, with default suggestions | Stated |
+| Must | Manual entry of shopped and consumed ingredients, pre-filled | Stated |
+| Must | Recipes and a weekly meal plan, including meal prep sessions | Stated |
 | Must | Grocery list generated from the plan minus inventory | Stated: groceries consider planned meals and inventory |
-| Must | Buying list items adds them to inventory; cooking a planned meal subtracts from it | The integration is the core idea (stated) |
-| Should | Recipe import from a URL | Reduces data entry, a known reason apps fail |
+| Must | Server that deploys in one step on a private VM, a friend's VM or a cloud host | Stated |
+| Should | Recipe import from a URL | Reduces data entry |
 | Should | "Use what expires soon" recipe and plan suggestions | Stated: inventory is used to optimise meal prep |
 | Should | Discard logging | Needed to measure food waste |
 | Could | Barcode scanning for adding items | Reduces entry effort; free lookup exists |
@@ -95,16 +124,16 @@ Priorities below are proposals except where marked as stated by the requester.
 
 ### MVP Scope
 
-Proposed: one household can sign in, build a small ingredient and recipe catalog in French or English, record inventory with expiry dates, plan a week of meals, get a grocery list of what is missing, tick items off to add them to inventory, and mark a meal cooked to subtract what it used. That is the smallest loop that tests the hypothesis. Several households and the suggestion features follow once the loop works for one.
+Proposed: one household can sign in on a server deployed from the packaged setup, keep a catalog of ingredients (with both names) and recipes, record inventory with default-assisted shopped, consumed and expiry entries, plan a week of meals, get a grocery list of what is missing, and see items nearing expiry. That is the smallest loop that tests the hypothesis. Several households and the suggestion features follow once the loop works for one.
 
 ### User Flow
 
-1. Add ingredients and recipes (or import a recipe from a URL).
-2. Add what's in the kitchen, with expiry dates.
+1. Add ingredients (both names) and recipes.
+2. Add what's in the kitchen: quantity and expiry arrive pre-filled.
 3. Plan the week, including a meal prep session.
 4. Open the grocery list: everything the plan needs that inventory doesn't cover.
-5. Shop and tick items off; they join inventory.
-6. Cook; the used amounts leave inventory.
+5. Shop, confirm what you bought (defaults pre-filled); it joins inventory.
+6. Cook, confirm what you used (defaults pre-filled); it leaves inventory.
 7. Items near expiry are surfaced when planning the next week.
 
 ---
@@ -114,23 +143,28 @@ Proposed: one household can sign in, build a small ingredient and recipe catalog
 **Feasibility**: HIGH
 
 **Architecture Notes**
-- Web app installable on phones (progressive web app), with no app-store publishing.
-- Managed database and sign-in on a free tier; each household's data separated with row-level security. Needs a spike to confirm (see open questions).
-- Quantities stored as a number plus a unit, with a "no exact amount" case, so planned meals, purchases and stock can be compared.
-- Ingredient catalog with names in French and English, so matching works across the two languages.
-- Recipe import from a URL using an open-source recipe parsing library that reads the structured recipe data many sites publish.
-- Optional later: free barcode lookup (Open Food Facts), which needs attribution and a custom User-Agent.
+- Server packaged as containers with one command to start, configured through environment variables, so it runs the same on a private VM, a friend's VM or a cloud host.
+- No dependency on a specific cloud provider or managed service. Sign-in, database and file storage run inside the deployment.
+- All persistent data in one place (a database volume), so backups and moves between hosts are simple.
+- Households are separate data spaces; whether one instance serves several of them is an open question.
+- Phone-friendly web app (installable), served by the same deployment.
+- Quantity model with three measure types (weight or volume, whole items, level) and an optional per-ingredient conversion.
+- Every ingredient stores a French and an English name; required on create.
+- Default suggestions (pack size, shelf life, consumption amount) are data attached to catalog ingredients and are editable.
+- Optional later: recipe import from a URL with an open-source parser, and free barcode lookup (Open Food Facts, which needs attribution and a custom User-Agent).
+- HTTPS and a domain name are left to the host (a reverse proxy in front); the docs should show a worked example.
 
 **Technical Risks**
 
 | Risk | Likelihood | Mitigation |
 |------|------------|------------|
-| Free project pauses after about a week without database activity | M | Scheduled keep-alive request, or accept a manual restart; revisit hosting if friends are affected |
-| Units and quantity matching produce wrong stock | H | Design spike on units before the schema; allow "no exact amount"; let users correct stock |
-| Inventory drifts because manual entry is too much work | H | Make buying and cooking update stock automatically; measure hand edits |
-| Row-level security per household is hard to get right | M | Spike early; test that one household cannot read another's data |
-| Free tier limits or terms change | L | Keep the data model portable (standard database) |
-| French/English catalog duplicates and mismatched names | M | One catalog entry with names in both languages; define how user-added entries translate |
+| Mixed measure types make planned amounts and stock hard to compare | H | Design spike before the schema; optional conversion per ingredient; show mismatches instead of guessing |
+| Defaults are wrong (bad shelf life) and users stop trusting dates | H | Show defaults as suggestions, let users edit and remember their correction per ingredient; check the data source |
+| Inventory drifts because manual entry is too much work | H | Pre-filled defaults, one-tap confirm, measure how often defaults are accepted |
+| Deployment is harder than expected for friends | M | One-command start, a documented clean-VM test, same setup for local, VM and cloud |
+| Data loss on a lightly administered VM | M | Simple documented backup of the single data volume; restore tested |
+| No managed provider means the app owns sign-in and security | M | Use a proven library; review sign-in and household isolation before sharing the instance |
+| Catalog completeness: both names required slows users down | M | Large starter catalog with both names; app suggests but never fills a name silently |
 | Recipe import is incomplete or inaccurate | M | Always let the user review and edit an imported recipe |
 
 ---
@@ -146,39 +180,39 @@ Proposed: one household can sign in, build a small ingredient and recipe catalog
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Foundation | Project setup, sign-in, households with private data, French/English, catalog and units design | pending | - | - | - |
-| 2 | Inventory | Stock with quantities, units and expiry dates, manual add and edit, discard logging | pending | with 3 | 1 | - |
+| 1 | Foundation and deployment | Packaged server, sign-in, households, French/English, bilingual catalog, quantity model | pending | - | - | - |
+| 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | pending | with 3 | 1 | - |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
-| 4 | Meal plan | Weekly plan including meal prep sessions, cook action that subtracts stock | pending | - | 2, 3 | - |
-| 5 | Grocery list | List generated from plan minus inventory, buying adds to inventory | pending | - | 4 | - |
+| 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
+| 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning | pending | with 7 | 5 | - |
-| 7 | Import and polish | Recipe import from a URL, offline lists, optional barcode scanning | pending | with 6 | 5 | - |
+| 7 | Import and polish | Recipe import from a URL, offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
 
 ### Phase Details
 
-**Phase 1: Foundation**
-- **Goal**: A working base where a household can sign in and see only its own data, in French or English.
-- **Scope**: App skeleton, sign-in, household creation and joining, row-level security, interface translations, catalog structure and the units design.
-- **Success signal**: Two test households cannot see each other's data; the interface switches between French and English.
+**Phase 1: Foundation and deployment**
+- **Goal**: A server anyone can start on their own machine, with sign-in, private households and both languages.
+- **Scope**: Containerized setup with one start command, sign-in, household creation and joining, French and English interface, ingredient catalog requiring both names with a starter set, the quantity model with its three measure types, default-suggestion data design.
+- **Success signal**: Someone other than the author follows the docs on a clean VM and has a running instance; two test households cannot see each other's data; the interface switches between French and English.
 
 **Phase 2: Inventory**
-- **Goal**: A household can record what it has and when it expires.
-- **Scope**: Add, edit and remove stock with quantity, unit and expiry date; discard logging; a view sorted by expiry.
-- **Success signal**: Stock can be entered and corrected quickly, and expiring items stand out.
+- **Goal**: A household can record what it has and when it expires, quickly.
+- **Scope**: Add, edit and remove stock in any of the three measure types; shopped and consumed entries pre-filled with defaults; expiry suggestions; a view sorted by expiry; discard logging.
+- **Success signal**: Entries can be confirmed in one tap, and expiring items stand out.
 
 **Phase 3: Recipes**
 - **Goal**: A household can keep a recipe catalog tied to the ingredient catalog.
-- **Scope**: Create and edit recipes with ingredients (quantity, unit), steps and servings.
+- **Scope**: Create and edit recipes with ingredients (amounts in the ingredient's measure type), steps and servings.
 - **Success signal**: A recipe's ingredients match catalog entries, in either language.
 
 **Phase 4: Meal plan**
 - **Goal**: A household can plan a week and see whether inventory covers it.
-- **Scope**: Weekly calendar, meal prep sessions, a cook action that subtracts used amounts, shortfall shown per meal.
-- **Success signal**: Marking a meal cooked updates inventory correctly.
+- **Scope**: Weekly calendar, meal prep sessions, a cooked entry pre-filled with the recipe's amounts, shortfall shown per meal.
+- **Success signal**: Confirming a cooked meal updates inventory with the amounts the cook agreed to.
 
 **Phase 5: Grocery list**
 - **Goal**: The grocery list reflects the plan and the inventory.
-- **Scope**: Generate the list from planned meals minus stock, merge duplicates, tick items to add them to inventory with an expiry date.
+- **Scope**: Generate the list from planned meals minus stock, merge duplicates, confirm what was bought with default quantity and expiry.
 - **Success signal**: A full loop of plan, shop and cook leaves inventory matching what really happened.
 
 **Phase 6: Smart suggestions**
@@ -187,9 +221,9 @@ Proposed: one household can sign in, build a small ingredient and recipe catalog
 - **Success signal**: Suggestions appear for items expiring soon and are judged useful by the friends.
 
 **Phase 7: Import and polish**
-- **Goal**: Cut data entry effort.
-- **Scope**: Import a recipe from a URL, offline lists, optional barcode scanning.
-- **Success signal**: A typical recipe imports with few manual edits.
+- **Goal**: Cut data entry effort and make the server easy to keep running.
+- **Scope**: Import a recipe from a URL, offline lists, backup and update guide, optional barcode scanning.
+- **Success signal**: A typical recipe imports with few manual edits; a backup can be restored on a new VM.
 
 ### Parallelism Notes
 
@@ -201,14 +235,14 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 
 | Decision | Choice | Alternatives | Rationale |
 |----------|--------|--------------|-----------|
-| Build or adopt | Build | Self-host Mealie, Tandoor or KitchenOwl | Requester wants one integrated app and no hosting chores; none of those track inventory in depth |
+| Build or adopt | Build | Self-host Mealie, Tandoor or KitchenOwl | Requester wants one integrated app; none of those track inventory in depth |
 | Audience | Requester and friends | Public product | Small trusted group; no billing or growth work |
-| Platform | Phone-friendly web app (assumed) | Native apps | No store publishing; accepted by omission |
-| Hosting | Managed free tier (assumed) | Self-hosted server | Fewer chores; accepted by omission |
+| Quantities | Weight or volume, whole items, and levels for feel-based items | One numeric unit for everything | Stated by the requester |
+| Languages | French and English names required on every ingredient | Optional translations | Stated by the requester |
+| Hosting | Packaged server deployable on a private VM, a friend's VM or a cloud host | Managed free-tier backend | Stated by the requester; avoids provider lock-in and free-tier pausing |
+| Stock changes | Manual entry for shopped, consumed and expiry, pre-filled with defaults | Automatic updates with no confirmation | Stated by the requester |
+| Platform | Phone-friendly web app (assumed) | Native apps | No store publishing |
 | Household privacy | Private per household (assumed) | Shared recipe pool | Simpler and safer for v1 |
-| Expiry dates | Kept, entered manually | Automatic only | Stated by the requester |
-| Languages | French and English | English only | Stated by the requester |
-| Catalog | Ingredient and recipe catalog included | Free-text items only | Stated by the requester; needed to match across inventory, recipes and lists |
 | Nutrition tracking | Out | In | Stated by the requester |
 | Store price comparison | Out | In | Stated by the requester |
 
@@ -217,12 +251,13 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 ## Research Summary
 
 **Market Context**
-Self-hosted tools (Mealie, Tandoor, KitchenOwl) are free and cover recipes, plans and lists, with Mealie building lists from plans. Apps with pantry tracking (Cooklist, PantrySmart, Cartplate, KitchenPal) exist, but sharing or planning sits behind paid tiers. No app found plans meals across several households around what is about to expire, though that comes from limited searching. Inventory apps are reportedly abandoned when upkeep outweighs benefit or expiry data is wrong; the evidence is anecdotal.
+Self-hosted tools (Mealie, Tandoor, KitchenOwl) are free and cover recipes, plans and lists, with Mealie building lists from plans; they are Docker-based, which is a useful model for the deployment requirement. Apps with pantry tracking (Cooklist, PantrySmart, Cartplate, KitchenPal) exist, but sharing or planning sits behind paid tiers. No app found plans meals across several households around what is about to expire, though that comes from limited searching. Inventory apps are reportedly abandoned when upkeep outweighs benefit or expiry data is wrong; the evidence is anecdotal.
 
 **Technical Context**
-The repository contains no application code, only ECC configuration. A managed free-tier database with sign-in is feasible (about 2 projects and 500 MB, pausing after about a week of inactivity, per third-party summaries to verify). Open-source recipe parsers can import from structured recipe data. Open Food Facts offers free barcode lookup at about 100 reads a minute with a custom User-Agent and data attribution.
+The repository contains no application code, only ECC configuration. A managed free-tier backend was researched first and dropped once the requester asked for a server deployable anywhere (free projects there pause after about a week of inactivity, per third-party summaries). Open-source recipe parsers can import from structured recipe data. Open Food Facts offers free barcode lookup at about 100 reads a minute with a custom User-Agent and data attribution. Sources for default shelf lives and a bilingual starter catalog have not been researched yet.
 
 ---
 
 *Generated: 2026-11-29*
+*Updated: 2026-11-29 (quantities, bilingual ingredients, deployable server, manual entry with defaults)*
 *Status: DRAFT - needs validation*
