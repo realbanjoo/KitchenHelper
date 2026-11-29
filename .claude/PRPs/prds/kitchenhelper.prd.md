@@ -30,6 +30,7 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - Recipe sharing between households - households are private in v1 (assumption).
 - Barcode scanning in v1 - possible later; manual entry with defaults first (assumption).
 - A hosted service run by us - friends deploy their own instance or share one (see decisions).
+- Google sign-in in v1 - deferred to later by the requester.
 
 ## Success Metrics
 
@@ -44,14 +45,14 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 ## Open Questions
 
 - [ ] MVP scope, must-haves and hypothesis targets are proposals, not confirmed by the requester.
-- [ ] How is a recipe written in other units (cups, tablespoons, "2 onions" when the catalog unit is grams) mapped to the ingredient's single unit, especially when imported from a URL? Needs a design spike; a review step before saving is the fallback.
+- [ ] Catalog recipes are written by admins in each ingredient's unit, so units match. Should recipe import from a URL be admin-only, with a review step that maps each line to a catalog ingredient and unit?
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice?
 - [ ] Does the default shelf life depend on where the item is stored (fridge, freezer, pantry)? Does the admin fill shelf lives by hand, or start from a public dataset (licence to check)?
-- [ ] Who can add or edit catalog ingredients: only the admin, or any household (with both names) subject to admin review?
+- [ ] Custom "other / not in catalog" ingredients: proposal is one name and a unit chosen by the user, with the admin adding the missing French or English name when merging. What unit choices do users get? When a merge changes the unit, how are the household's existing stock and recipes converted?
 - [ ] Where does the starter catalog of ingredients with French and English names come from (hand-curated, or an open multilingual food dataset)? Licence and coverage need checking.
-- [ ] Who is the instance admin, can a person belong to more than one household, and how does a household invite its members?
-- [ ] Google sign-in needs a stable HTTPS address and a Google developer app registered by whoever hosts the instance. How is a lost password handled for login/password accounts (email sending, or admin reset)?
-- [ ] Backups: a built-in nightly backup with an off-VM copy is proposed; requester to confirm. How are updates applied?
+- [ ] How are admins appointed (first account, then promotion by an existing admin)? Can a person belong to more than one household, and how does a household invite its members?
+- [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. Is an admin-generated reset link an acceptable fallback?
+- [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
 - [ ] Which technology stack? To decide at planning; it must satisfy the one-step deployment requirement.
 - [ ] How much manual entry per week will users tolerate, even with defaults? Not measured.
 
@@ -87,7 +88,15 @@ Quantities use measures that match how people think about each ingredient. Each 
 
 ### Languages (decided by the requester)
 
-Every ingredient must have both a French and an English name, including ingredients users add themselves: the app requires both before saving. The interface is available in both languages.
+Every catalog ingredient has both a French and an English name, and the app requires both before an admin can save it. Custom "other / not in catalog" items added by users need only one name (proposal); the admin supplies the missing name when merging the item into the catalog. The interface is available in both languages.
+
+### Catalog and custom items (decided by the requester)
+
+- The catalog (ingredients and recipes) is shared by the whole instance and owned by admins. There can be several admins.
+- Catalog recipes are written by admins in the units of the catalog ingredients, so units match.
+- Regular users cannot edit the catalog. They can add custom ingredients and recipes ("other / not in catalog"), visible only to their household.
+- Admins can edit custom entries and merge them into the catalog; households then use the catalog version.
+- Admins can export and import the catalog as files.
 
 ### Manual entry with defaults (decided by the requester)
 
@@ -105,10 +114,12 @@ Priorities below are proposals except where marked as stated by the requester.
 
 | Priority | Capability | Rationale |
 |----------|------------|-----------|
-| Must | One instance serving several households, each private, with sign-in by login/password or Google | Stated |
-| Must | Instance admin who configures the catalog, including default shelf lives | Stated |
+| Must | One instance serving several households, each private, with login/password sign-in and password reset by email | Stated |
+| Must | Several admins who edit the shared catalog, including default shelf lives | Stated |
+| Must | Users add custom "other / not in catalog" ingredients and recipes for their household; admins edit them and merge them into the catalog | Stated |
+| Must | Admin import and export of the catalog as files | Stated |
 | Must | Built-in nightly backup with a documented off-VM copy and restore | Proposed after the requester asked for advice |
-| Must | Ingredient and recipe catalog with French and English names on every ingredient | Stated; the base for matching everything else |
+| Must | Ingredient and recipe catalog with French and English names on every catalog ingredient | Stated; the base for matching everything else |
 | Must | French and English interface | Stated |
 | Must | Quantities as weight or volume, whole items or levels | Stated |
 | Must | Inventory with manual quantity and expiry entry, with default suggestions | Stated |
@@ -124,6 +135,7 @@ Priorities below are proposals except where marked as stated by the requester.
 | Won't | Nutrition tracking | Out of scope (stated) |
 | Won't | Store price comparison | Out of scope (stated) |
 | Won't | Recipe sharing between households | Deferred; privacy first |
+| Won't | Google sign-in (v1) | Deferred to later by the requester |
 
 ### MVP Scope
 
@@ -148,9 +160,10 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 **Architecture Notes**
 - Server packaged as containers with one command to start, configured through environment variables, so it runs the same on a private VM, a friend's VM or a cloud host.
 - No dependency on a specific cloud provider or managed service. Sign-in, database and file storage run inside the deployment.
-- Login/password sign-in works anywhere. Google sign-in is optional and switched on by configuration, because it needs a stable HTTPS address and a Google developer app registered by the host.
+- Login/password sign-in with password reset by email, which needs an outgoing mail (SMTP) account in the deployment settings. Google sign-in is deferred to later (it needs a stable HTTPS address and a Google developer app).
+- Catalog export and import use plain, readable files, so a catalog can be kept under version control (for example in a private Git repository) and used to seed a new instance.
 - All persistent data in one place (a database volume), so backups and moves between hosts are simple. A built-in scheduled job writes dated backup files there for copying off the VM (proposed).
-- One instance serves several households; each household is a separate data space, and an instance admin role manages the shared catalog.
+- One instance serves several households; each household is a separate data space, and admins manage the shared catalog. Users' custom entries stay inside their household until an admin merges them.
 - Phone-friendly web app (installable), served by the same deployment.
 - Quantity model with three measure types (weight or volume, whole items, level). Each ingredient has exactly one unit used everywhere, so there is no conversion logic.
 - Every ingredient stores a French and an English name; required on create.
@@ -167,7 +180,9 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | Inventory drifts because manual entry is too much work | H | Pre-filled defaults, one-tap confirm, measure how often defaults are accepted |
 | Deployment is harder than expected for friends | M | One-command start, a documented clean-VM test, same setup for local, VM and cloud |
 | Data loss on a lightly administered VM | M | Built-in nightly backup, copy kept off the VM, restore tested in phase 1 |
-| No managed provider means the app owns sign-in and security, and one instance now serves several households | M | Use a proven library; Google sign-in optional; review sign-in and household isolation before sharing the instance |
+| No managed provider means the app owns sign-in and security, and one instance now serves several households | M | Use a proven library; Google sign-in deferred; review sign-in and household isolation before sharing the instance |
+| Password reset emails don't arrive from a VM | M | Mail relay account set in the deployment settings; admin-generated reset link as a fallback |
+| Merging a custom item into the catalog changes its name or unit under a household's existing stock and recipes | M | Merge tool lists affected entries; the household's quantities are kept; a unit change needs an explicit conversion by the admin |
 | Catalog completeness: both names required slows users down | M | Large starter catalog with both names; app suggests but never fills a name silently |
 | Recipe import is incomplete or inaccurate | M | Always let the user review and edit an imported recipe |
 
@@ -184,29 +199,30 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Foundation and deployment | Packaged server, login/password and Google sign-in, admin role, households, French/English, bilingual catalog, quantity model, nightly backup | pending | - | - | - |
+| 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, several admins, households, French/English, bilingual catalog, quantity model, catalog import/export, nightly backup | pending | - | - | - |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | pending | with 3 | 1 | - |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning | pending | with 7 | 5 | - |
 | 7 | Import and polish | Recipe import from a URL, offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
+| 8 | Catalog curation | Admins edit custom entries and merge them into the catalog | pending | with 4-7 | 3 | - |
 
 ### Phase Details
 
 **Phase 1: Foundation and deployment**
 - **Goal**: A server anyone can start on their own machine, with sign-in, private households and both languages.
-- **Scope**: Containerized setup with one start command, login/password and optional Google sign-in, instance admin role with catalog and shelf-life configuration, household creation and joining, nightly backup with a tested restore, French and English interface, ingredient catalog requiring both names with a starter set, the quantity model with its three measure types, default-suggestion data design.
+- **Scope**: Containerized setup with one start command, login/password sign-in with password reset by email, several admins who edit the catalog and default shelf lives, catalog import and export, household creation and joining, nightly backup with a tested restore, French and English interface, ingredient catalog requiring both names with a starter set, the quantity model with its three measure types, default-suggestion data design.
 - **Success signal**: Someone other than the author follows the docs on a clean VM and has a running instance and can restore a backup onto a second VM; two test households cannot see each other's data; the interface switches between French and English.
 
 **Phase 2: Inventory**
 - **Goal**: A household can record what it has and when it expires, quickly.
-- **Scope**: Add, edit and remove stock in any of the three measure types; shopped and consumed entries pre-filled with defaults; expiry suggestions; a view sorted by expiry; discard logging.
+- **Scope**: Add, edit and remove stock in any of the three measure types, including custom "other / not in catalog" items; shopped and consumed entries pre-filled with defaults; expiry suggestions; a view sorted by expiry; discard logging.
 - **Success signal**: Entries can be confirmed in one tap, and expiring items stand out.
 
 **Phase 3: Recipes**
 - **Goal**: A household can keep a recipe catalog tied to the ingredient catalog.
-- **Scope**: Create and edit recipes with ingredients (amounts in the ingredient's measure type), steps and servings.
+- **Scope**: Admin-written catalog recipes and users' custom recipes, with ingredients (amounts in the ingredient's own unit), steps and servings; recipe export and import for admins.
 - **Success signal**: A recipe's ingredients match catalog entries, in either language.
 
 **Phase 4: Meal plan**
@@ -226,12 +242,17 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 7: Import and polish**
 - **Goal**: Cut data entry effort and make the server easy to keep running.
-- **Scope**: Import a recipe from a URL, offline lists, update guide and off-site backup guide, optional barcode scanning.
+- **Scope**: Import a recipe from a URL, offline lists, update guide and off-site backup guide, optional scheduled push of the catalog export to a private Git repository, optional barcode scanning.
 - **Success signal**: A typical recipe imports with few manual edits.
+
+**Phase 8: Catalog curation**
+- **Goal**: The catalog grows from what households actually use.
+- **Scope**: Admin view of custom ingredients and recipes added by users, editing, merging into the catalog (with the missing French or English name and the unit), and the effect on the household's existing stock and recipes.
+- **Success signal**: A custom item merged into the catalog keeps the household's quantities and appears with both names.
 
 ### Parallelism Notes
 
-Phases 2 and 3 can run together once the foundation exists: inventory and recipes share only the catalog. Phases 6 and 7 can run together after the grocery list, since suggestions and import don't depend on each other.
+Phases 2 and 3 can run together once the foundation exists: inventory and recipes share only the catalog. Phases 6 and 7 can run together after the grocery list, since suggestions and import don't depend on each other. Phase 8 only needs recipes and custom items, so it can run alongside phases 4 to 7.
 
 ---
 
@@ -249,8 +270,11 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Units | One unit per ingredient, used in stock, recipes and lists | Conversions between units | Stated by the requester; avoids conversion logic |
 | Shelf life | Default configured in the catalog by the admin | Per-household values, public dataset only | Stated by the requester |
 | Instances | One instance serves several households | One instance per household | Stated by the requester |
-| Sign-in | Login/password or Google | One method only | Stated by the requester; Google needs HTTPS and host setup, so it is optional |
+| Sign-in | Login/password with password reset by email; Google later | Google in v1 | Stated by the requester; Google needs HTTPS and host setup |
 | Backups | Built-in nightly backup with an off-VM copy (proposed) | VM snapshots only, manual backups | Requester asked for advice; pending confirmation |
+| Catalog ownership | Shared catalog owned by several admins; users cannot edit it | Every user edits the catalog | Stated by the requester |
+| Custom entries | Users add custom ingredients and recipes; admins merge them into the catalog | Users only pick from the catalog | Stated by the requester |
+| Catalog backup | Admin export and import as files; optional push to a private Git repository (proposed) | Database backup only | Requester asked whether GitHub can be used |
 | Platform | Phone-friendly web app (assumed) | Native apps | No store publishing |
 | Household privacy | Private per household (assumed) | Shared recipe pool | Simpler and safer for v1 |
 | Nutrition tracking | Out | In | Stated by the requester |
@@ -271,4 +295,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Generated: 2026-11-29*
 *Updated: 2026-11-29 (quantities, bilingual ingredients, deployable server, manual entry with defaults)*
 *Updated: 2026-11-29 (single unit per ingredient, admin-configured shelf lives, multi-household instance, sign-in methods, backup proposal)*
+*Updated: 2026-11-29 (Google sign-in deferred, admin-owned catalog with custom user entries and merging, password reset by email, catalog import/export)*
 *Status: DRAFT - needs validation*
