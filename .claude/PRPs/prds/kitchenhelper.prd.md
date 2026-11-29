@@ -48,10 +48,10 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - [ ] Catalog recipes are written by admins in each ingredient's unit, so units match. Should recipe import from a URL be admin-only, with a review step that maps each line to a catalog ingredient and unit?
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice?
 - [ ] Does the default shelf life depend on where the item is stored (fridge, freezer, pantry)? Does the admin fill shelf lives by hand, or start from a public dataset (licence to check)?
-- [ ] Custom "other / not in catalog" ingredients: proposal is one name and a unit chosen by the user, with the admin adding the missing French or English name when merging. What unit choices do users get? When a merge changes the unit, how are the household's existing stock and recipes converted?
+- [ ] Custom "other / not in catalog" ingredients: proposal is one name and a unit chosen by the user, with the admin adding the missing French or English name when merging. What unit choices do users get? At merge the admin sets the conversion; can it only be a multiplying factor within a measure type, or also between types (whole items to grams, levels to amounts)?
 - [ ] Where does the starter catalog of ingredients with French and English names come from (hand-curated, or an open multilingual food dataset)? Licence and coverage need checking.
 - [ ] How are admins appointed (first account, then promotion by an existing admin)? Can a person belong to more than one household, and how does a household invite its members?
-- [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. Is an admin-generated reset link an acceptable fallback?
+- [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. The admin-generated reset link fallback is accepted by the requester.
 - [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
 - [ ] Which technology stack? To decide at planning; it must satisfy the one-step deployment requirement.
 - [ ] How much manual entry per week will users tolerate, even with defaults? Not measured.
@@ -95,7 +95,7 @@ Every catalog ingredient has both a French and an English name, and the app requ
 - The catalog (ingredients and recipes) is shared by the whole instance and owned by admins. There can be several admins.
 - Catalog recipes are written by admins in the units of the catalog ingredients, so units match.
 - Regular users cannot edit the catalog. They can add custom ingredients and recipes ("other / not in catalog"), visible only to their household.
-- Admins can edit custom entries and merge them into the catalog; households then use the catalog version.
+- Admins can edit custom entries and merge them into the catalog; households then use the catalog version. When a merge changes the unit, the admin sets how to convert the household's existing stock and recipes.
 - Admins can export and import the catalog as files.
 
 ### Manual entry with defaults (decided by the requester)
@@ -160,7 +160,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 **Architecture Notes**
 - Server packaged as containers with one command to start, configured through environment variables, so it runs the same on a private VM, a friend's VM or a cloud host.
 - No dependency on a specific cloud provider or managed service. Sign-in, database and file storage run inside the deployment.
-- Login/password sign-in with password reset by email, which needs an outgoing mail (SMTP) account in the deployment settings. Google sign-in is deferred to later (it needs a stable HTTPS address and a Google developer app).
+- Login/password sign-in with password reset by email, which needs an outgoing mail (SMTP) account in the deployment settings; admins can also generate a reset link by hand. Google sign-in is deferred to later (it needs a stable HTTPS address and a Google developer app).
 - Catalog export and import use plain, readable files, so a catalog can be kept under version control (for example in a private Git repository) and used to seed a new instance.
 - All persistent data in one place (a database volume), so backups and moves between hosts are simple. A built-in scheduled job writes dated backup files there for copying off the VM (proposed).
 - One instance serves several households; each household is a separate data space, and admins manage the shared catalog. Users' custom entries stay inside their household until an admin merges them.
@@ -182,7 +182,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | Data loss on a lightly administered VM | M | Built-in nightly backup, copy kept off the VM, restore tested in phase 1 |
 | No managed provider means the app owns sign-in and security, and one instance now serves several households | M | Use a proven library; Google sign-in deferred; review sign-in and household isolation before sharing the instance |
 | Password reset emails don't arrive from a VM | M | Mail relay account set in the deployment settings; admin-generated reset link as a fallback |
-| Merging a custom item into the catalog changes its name or unit under a household's existing stock and recipes | M | Merge tool lists affected entries; the household's quantities are kept; a unit change needs an explicit conversion by the admin |
+| Merging a custom item into the catalog changes its name or unit under a household's existing stock and recipes | M | Merge tool lists affected entries; the household's quantities are kept; when the unit changes the admin sets the conversion, shown as a preview, before the merge applies |
 | Catalog completeness: both names required slows users down | M | Large starter catalog with both names; app suggests but never fills a name silently |
 | Recipe import is incomplete or inaccurate | M | Always let the user review and edit an imported recipe |
 
@@ -247,8 +247,8 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 8: Catalog curation**
 - **Goal**: The catalog grows from what households actually use.
-- **Scope**: Admin view of custom ingredients and recipes added by users, editing, merging into the catalog (with the missing French or English name and the unit), and the effect on the household's existing stock and recipes.
-- **Success signal**: A custom item merged into the catalog keeps the household's quantities and appears with both names.
+- **Scope**: Admin view of custom ingredients and recipes added by users, editing, merging into the catalog (with the missing French or English name and the unit), and, when the unit changes, the conversion the admin sets for the household's existing stock and recipes.
+- **Success signal**: A custom item merged into the catalog keeps the household's quantities (converted by the admin's rule if the unit changed) and appears with both names.
 
 ### Parallelism Notes
 
@@ -275,6 +275,8 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Catalog ownership | Shared catalog owned by several admins; users cannot edit it | Every user edits the catalog | Stated by the requester |
 | Custom entries | Users add custom ingredients and recipes; admins merge them into the catalog | Users only pick from the catalog | Stated by the requester |
 | Catalog backup | Admin export and import as files; optional push to a private Git repository (proposed) | Database backup only | Requester asked whether GitHub can be used |
+| Password reset | Email reset link, with an admin-generated link as fallback | Email only | Stated by the requester |
+| Merge unit changes | Admin sets the conversion at merge time | Automatic guess; block merges that change the unit | Stated by the requester |
 | Platform | Phone-friendly web app (assumed) | Native apps | No store publishing |
 | Household privacy | Private per household (assumed) | Shared recipe pool | Simpler and safer for v1 |
 | Nutrition tracking | Out | In | Stated by the requester |
@@ -296,4 +298,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-29 (quantities, bilingual ingredients, deployable server, manual entry with defaults)*
 *Updated: 2026-11-29 (single unit per ingredient, admin-configured shelf lives, multi-household instance, sign-in methods, backup proposal)*
 *Updated: 2026-11-29 (Google sign-in deferred, admin-owned catalog with custom user entries and merging, password reset by email, catalog import/export)*
+*Updated: 2026-11-29 (admin reset link accepted, admin sets conversion when a merge changes the unit)*
 *Status: DRAFT - needs validation*
