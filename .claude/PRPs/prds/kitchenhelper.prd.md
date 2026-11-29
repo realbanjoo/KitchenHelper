@@ -50,8 +50,7 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice?
 - [ ] Workbook layout for custom ingredients and recipes: proposal is one Excel (.xlsx) file with an ingredients sheet and a recipes sheet, with a row per recipe ingredient line. Should CSV also be offered? The admin catalog export as CSV is useful for versioning in Git, because text files show changes and workbooks don't.
 - [ ] Custom "other / not in catalog" ingredients: proposal is one name and a unit chosen by the user, with the admin adding the missing French or English name when merging. What unit choices do users get? At merge the admin sets the conversion; can it only be a multiplying factor within a measure type, or also between types (whole items to grams, levels to amounts)?
-- [ ] Who produces the starter catalog CSV (both names, unit, shelf life and storage location for each ingredient): hand-curated, or derived from an open dataset (licence to check)? Which GitHub repository and address, and is it public? A private repository needs an access token in the deployment settings. Should the CSV be pinned to a version so deployments are reproducible?
-- [ ] Admins are seeded at deployment: can an existing admin promote more admins (proposal: yes)? Is a household with no members left deleted automatically, or by an admin?
+- [ ] The starter catalog draft (about 120 ingredients) is in `starter-catalog/` and needs the requester's review, especially the shelf lives, which are rough defaults from general knowledge and not an authoritative source. Which private repository and address will it live in, and how is the read-only access token set up (limited to that one repository)?
 - [ ] Admins can see and do everything, including inside every household. How are users told (for example a notice at sign-up)? No admin action log for now.
 - [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. The admin-generated reset link fallback is accepted by the requester.
 - [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
@@ -101,9 +100,9 @@ Every catalog ingredient has both a French and an English name, and the app requ
 - Admins can export and import the catalog as files. Any user can import and export their household's custom ingredients and recipes as a workbook (Excel file); only an admin can apply anything to the catalog.
 - Each catalog ingredient's definition holds its default shelf life and default storage location (fridge, cellar, freezer, etc.), set by the admin.
 - Any user can create a household and belong to several. The creator is its moderator by default. Moderators can invite others by link (valid for 24 hours), remove members, promote members to moderator and demote moderators. A household always has at least one moderator. Only admins can block users.
-- Admins can see and do everything, in every household and in the catalog, including assigning a moderator, blocking users and deleting households.
+- Admins can see and do everything, in every household and in the catalog, including assigning a moderator, promoting other admins, blocking users and deleting households (empty households are deleted by an admin for now).
 - Admins are seeded at deployment and must change their password at first login.
-- The starting catalog is imported at seeding from a CSV file on GitHub.
+- The starting catalog is imported at seeding from a CSV file in a private GitHub repository (the latest version, not pinned), using an access token the requester sets up in the deployment settings.
 
 ### Manual entry with defaults (decided by the requester)
 
@@ -122,7 +121,7 @@ Priorities below are proposals except where marked as stated by the requester.
 | Priority | Capability | Rationale |
 |----------|------------|-----------|
 | Must | One instance serving several households, each private, with login/password sign-in and password reset by email; any user can create a household and belong to several; moderators (the creator by default) invite by link valid for 24 hours, remove members, and promote or demote moderators, always keeping at least one; only admins can block users | Stated |
-| Must | Several admins who can see and do everything, including editing the shared catalog, default shelf lives and storage locations, assigning moderators, blocking users and deleting households | Stated |
+| Must | Several admins who can see and do everything, including editing the shared catalog, default shelf lives and storage locations, assigning moderators, promoting other admins, blocking users and deleting households (empty ones included) | Stated |
 | Must | Admin seeded at deployment with a forced password change at first login; starter catalog imported from a CSV on GitHub at seeding | Stated |
 | Must | Users add custom "other / not in catalog" ingredients and recipes for their household; admins edit them and merge them into the catalog | Stated |
 | Must | Admin import and export of the catalog as files | Stated |
@@ -178,7 +177,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 - Every ingredient stores a French and an English name; required on create.
 - Default suggestions (pack size, shelf life, storage location) are data attached to catalog ingredients, set by the admin. The consumption suggestion comes from the recipe and the portions cooked.
 - Optional later: free barcode lookup (Open Food Facts, which needs attribution and a custom User-Agent). Recipe import from a URL is out for now.
-- Seeding at deployment: an admin account is created from the deployment settings (initial password supplied there, never in code, and changed at first login), and the starter catalog is loaded from a CSV file at a configured GitHub address. Seeding can be repeated safely and never overwrites existing entries. The deployment therefore needs outbound access to GitHub.
+- Seeding at deployment: an admin account is created from the deployment settings (initial password supplied there, never in code, and changed at first login), and the starter catalog is loaded from the latest CSV file at a configured address in a private GitHub repository, using a read-only access token supplied in the deployment settings (never in code). Each ingredient row has a stable key, so repeated seeding adds new rows and leaves existing ones alone. Seeding can be repeated safely and never overwrites existing entries. The deployment therefore needs outbound access to GitHub.
 - HTTPS and a domain name are left to the host (a reverse proxy in front); the docs should show a worked example.
 
 **Technical Risks**
@@ -197,7 +196,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | Admins can see all households' private data | M | Tell users plainly; keep the number of admins small; no admin action log for now (requester decision) |
 | Merging a custom item into the catalog changes its name or unit under a household's existing stock and recipes | M | Merge tool lists affected entries; the household's quantities are kept; when the unit changes the admin sets the conversion, shown as a preview, before the merge applies |
 | Catalog completeness: both names required slows users down | M | Large starter catalog with both names; app suggests but never fills a name silently |
-| Seeding the starter catalog fails (GitHub unreachable, bad CSV rows) or overwrites admin edits on redeploy | M | Validate rows and report errors; seeding never overwrites existing entries; the app starts without the catalog if the fetch fails, and an admin can retry or import a file |
+| Seeding the starter catalog fails (GitHub unreachable, bad CSV rows, expired token) or a bad commit in the catalog repository reaches new deployments (the latest version is used, not a pinned one) | M | Validate rows and report errors; seeding never overwrites existing entries; the app starts without the catalog if the fetch fails, and an admin can retry or import a file; the token is read-only and limited to that repository |
 | The seeded admin password leaks or stays at its initial value | M | Initial password comes from the deployment settings, never from code; forced change at first login |
 
 ---
@@ -288,8 +287,8 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Import/export format | Excel workbook for users; CSV also for the admin catalog export; applying to the catalog is admin-only | CSV only | Requester prefers a workbook if easier; the risk changes in kind (see risks), it isn't removed |
 | Blocking | Only admins can block users | Moderators can block | Stated by the requester |
 | Admin log | None for now | Log of admin actions | Stated by the requester |
-| Admin accounts | Seeded at deployment, forced password change at first login; admins assign moderators and delete households | Self-registered first admin | Stated by the requester |
-| Starter catalog | Imported from a CSV on GitHub at seeding | Entered by hand; bundled with the app | Stated by the requester |
+| Admin accounts | Seeded at deployment, forced password change at first login; admins assign moderators, promote other admins and delete households (empty ones included) | Self-registered first admin | Stated by the requester |
+| Starter catalog | Imported at seeding from the latest CSV in a private GitHub repository; first draft in `starter-catalog/` for the requester to improve | Pinned version; entered by hand; bundled with the app | Stated by the requester |
 | Recipe import from a URL | Not for now | Admin-only import | Stated by the requester |
 | Storage movement | Freezing and unfreezing entered by hand; fixed location list | Automatic shelf-life change, configurable locations | Stated by the requester, for now |
 | Instances | One instance serves several households | One instance per household | Stated by the requester |
@@ -326,4 +325,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-29 (admins see and do all, household moderators, 24-hour invites, CSV import/export, fixed location list)*
 *Updated: 2026-11-29 (member removal, admin-only blocking, always one moderator, workbook import/export, no admin log)*
 *Updated: 2026-11-29 (seeded admin with forced password change, starter catalog from a GitHub CSV, admins assign moderators and delete households, no URL import)*
+*Updated: 2026-11-29 (admins can promote admins, empty households deleted by admins, starter catalog from the latest CSV in a private repository, draft in starter-catalog/)*
 *Status: DRAFT - needs validation*
