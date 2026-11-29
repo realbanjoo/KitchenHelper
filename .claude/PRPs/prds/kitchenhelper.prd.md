@@ -47,10 +47,11 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 
 - [ ] MVP scope, must-haves and hypothesis targets are proposals, not confirmed by the requester.
 - [ ] Catalog recipes are written by admins in each ingredient's unit, so units match. Recipe import from a URL is out for now; if added later, imported lines must map to catalog ingredients and units.
+- [ ] Household measures per ingredient (tablespoon, teaspoon, cup, yogurt pot) that convert to the ingredient's unit when a user types a custom recipe: v1 or later? They need a source for grams or millilitres per measure for each ingredient.
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice? The starter recipes assume the manual choice: recipe lines for level ingredients have no quantity, so cooking suggests no level change for them (proposal).
 - [ ] Workbook layout for custom ingredients and recipes: proposal is one Excel (.xlsx) file with an ingredients sheet and a recipes sheet, with a row per recipe ingredient line. Should CSV also be offered? The admin catalog export as CSV is useful for versioning in Git, because text files show changes and workbooks don't.
 - [ ] Custom "other / not in catalog" ingredients: proposal is one name and a unit chosen by the user, with the admin adding the missing French or English name when merging. What unit choices do users get? At merge the admin sets the conversion; can it only be a multiplying factor within a measure type, or also between types (whole items to grams, levels to amounts)?
-- [ ] The starter catalog draft (113 ingredients and 12 recipes) is in `starter-catalog/` and needs the requester's review, especially the shelf lives and recipe quantities, which are rough defaults from general knowledge and not an authoritative source. Which private repository and address will it live in, and how is the read-only access token set up (limited to that one repository)?
+- [ ] The starter catalog draft (114 ingredients and 12 recipes) is in `starter-catalog/` and needs the requester's review, especially the shelf lives and recipe quantities, which are rough defaults from general knowledge and not an authoritative source. Which private repository and address will it live in, and how is the read-only access token set up (limited to that one repository)?
 - [ ] Admins can see and do everything, including inside every household. How are users told (for example a notice at sign-up)? No admin action log for now.
 - [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. The admin-generated reset link fallback is accepted by the requester.
 - [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
@@ -103,6 +104,9 @@ Every catalog ingredient has both a French and an English name, and the app requ
 - Admins can see and do everything, in every household and in the catalog, including assigning a moderator, promoting other admins, blocking users and deleting households (empty households are deleted by an admin for now).
 - Admins are seeded at deployment and must change their password at first login.
 - The starting catalog (ingredients, then recipes) is imported at seeding from CSV files in a private GitHub repository (the latest version, not pinned), using an access token the requester sets up in the deployment settings.
+- Catalog recipes may only use catalog ingredients. Only users' custom recipes can use custom "other / not in catalog" ingredients. A custom recipe can be merged into the catalog only once all its ingredients are catalog ingredients, so an admin merges the custom ingredients first. Seeding rejects and reports a catalog recipe that refers to an unknown ingredient.
+- Ingredients that are always at hand, such as water, are catalog ingredients flagged as always available: they appear in recipes but never on grocery lists, never as missing, and are never subtracted from stock.
+- A recipe line can carry an optional display measure next to its quantity in the ingredient's unit (for example 3 yogurt pots next to 225 g of flour). Stock calculations use only the quantity in the ingredient's unit; the display measure scales with the portions and helps the cook where a household measure is the point of the recipe.
 
 ### Manual entry with defaults (decided by the requester)
 
@@ -137,8 +141,10 @@ Priorities below are proposals except where marked as stated by the requester.
 | Must | Server that deploys in one step on a private VM, a friend's VM or a cloud host | Stated |
 | Should | "Use what expires soon" recipe and plan suggestions | Stated: inventory is used to optimise meal prep |
 | Should | Discard logging | Needed to measure food waste |
+| Should | Display measure on recipe lines (for example 3 yogurt pots next to 225 g) | Requested: where a household measure is the point of the recipe |
 | Could | Barcode scanning for adding items | Reduces entry effort; free lookup exists |
 | Could | Offline use of lists | Useful in stores |
+| Could | Household measures per ingredient (tablespoon, cup, yogurt pot) that convert to the ingredient's unit when typing a custom recipe | Option raised; decide later |
 | Won't | Nutrition tracking | Out of scope (stated) |
 | Won't | Store price comparison | Out of scope (stated) |
 | Won't | Recipe sharing between households | Deferred; privacy first |
@@ -177,7 +183,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 - Every ingredient stores a French and an English name; required on create.
 - Default suggestions (pack size, shelf life, storage location) are data attached to catalog ingredients, set by the admin. The consumption suggestion comes from the recipe and the portions cooked.
 - Optional later: free barcode lookup (Open Food Facts, which needs attribution and a custom User-Agent). Recipe import from a URL is out for now.
-- Seeding at deployment: an admin account is created from the deployment settings (initial password supplied there, never in code, and changed at first login), and the starter catalog (ingredients first, then recipes that refer to them by key) is loaded from the latest CSV files at a configured address in a private GitHub repository, using a read-only access token supplied in the deployment settings (never in code). Each ingredient row has a stable key, so repeated seeding adds new rows and leaves existing ones alone. Seeding can be repeated safely and never overwrites existing entries. The deployment therefore needs outbound access to GitHub.
+- Seeding at deployment: an admin account is created from the deployment settings (initial password supplied there, never in code, and changed at first login), and the starter catalog (ingredients first, then recipes that refer to them by key) is loaded from the latest CSV files at a configured address in a private GitHub repository, using a read-only access token supplied in the deployment settings (never in code). Each ingredient row has a stable key, so repeated seeding adds new rows and leaves existing ones alone. A recipe that refers to an unknown ingredient is rejected and reported. Seeding can be repeated safely and never overwrites existing entries. The deployment therefore needs outbound access to GitHub.
 - HTTPS and a domain name are left to the host (a reverse proxy in front); the docs should show a worked example.
 
 **Technical Risks**
@@ -235,7 +241,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 3: Recipes**
 - **Goal**: A household can keep a recipe catalog tied to the ingredient catalog.
-- **Scope**: Admin-written catalog recipes (the starter recipes are loaded at seeding) and users' custom recipes, with ingredients (amounts in the ingredient's own unit), steps and servings; workbook import and export of custom recipes and ingredients for all users (applying anything to the catalog stays admin-only).
+- **Scope**: Admin-written catalog recipes (the starter recipes are loaded at seeding) and users' custom recipes, with ingredients (amounts in the ingredient's own unit, plus an optional display measure such as 3 yogurt pots), steps and servings; catalog recipes may only use catalog ingredients; workbook import and export of custom recipes and ingredients for all users (applying anything to the catalog stays admin-only).
 - **Success signal**: A recipe's ingredients match catalog entries, in either language.
 
 **Phase 4: Meal plan**
@@ -260,7 +266,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 8: Catalog curation**
 - **Goal**: The catalog grows from what households actually use.
-- **Scope**: Admin view of custom ingredients and recipes added by users, editing, merging into the catalog (with the missing French or English name and the unit), and, when the unit changes, the conversion the admin sets for the household's existing stock and recipes.
+- **Scope**: Admin view of custom ingredients and recipes added by users, editing, merging into the catalog (with the missing French or English name and the unit; a custom recipe only once all its ingredients are in the catalog), and, when the unit changes, the conversion the admin sets for the household's existing stock and recipes.
 - **Success signal**: A custom item merged into the catalog keeps the household's quantities (converted by the admin's rule if the unit changed) and appears with both names.
 
 ### Parallelism Notes
@@ -290,6 +296,9 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Admin accounts | Seeded at deployment, forced password change at first login; admins assign moderators, promote other admins and delete households (empty ones included) | Self-registered first admin | Stated by the requester |
 | Starter catalog | Imported at seeding from the latest CSV in a private GitHub repository; first draft of ingredients and recipes in `starter-catalog/` for the requester to improve | Pinned version; entered by hand; bundled with the app | Stated by the requester |
 | Recipe import from a URL | Not for now | Admin-only import | Stated by the requester |
+| Catalog recipe ingredients | Catalog recipes use only catalog ingredients; custom recipes may use custom ones | Custom ingredients allowed in catalog recipes | Stated by the requester |
+| Water and similar | Catalog ingredient flagged always available | Free text in steps only | Stated by the requester |
+| Measuring aids | Display measure on recipe lines now; household measures per ingredient later | Free-text notes only | Requested; see open questions |
 | Storage movement | Freezing and unfreezing entered by hand; fixed location list | Automatic shelf-life change, configurable locations | Stated by the requester, for now |
 | Instances | One instance serves several households | One instance per household | Stated by the requester |
 | Sign-in | Login/password with password reset by email; Google later | Google in v1 | Stated by the requester; Google needs HTTPS and host setup |
@@ -327,4 +336,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-29 (seeded admin with forced password change, starter catalog from a GitHub CSV, admins assign moderators and delete households, no URL import)*
 *Updated: 2026-11-29 (admins can promote admins, empty households deleted by admins, starter catalog from the latest CSV in a private repository, draft in starter-catalog/)*
 *Updated: 2026-11-29 (starter recipe catalog added to starter-catalog/)*
+*Updated: 2026-11-29 (water and always-available ingredients, catalog recipes limited to catalog ingredients, display measures on recipe lines)*
 *Status: DRAFT - needs validation*
