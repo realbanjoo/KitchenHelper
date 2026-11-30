@@ -87,11 +87,13 @@ class StockItem(models.Model):
     ingredient = models.ForeignKey(
         Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="stock_lines"
     )
+    # RESTRICT: a custom ingredient in use cannot be deleted on its own, but it goes together with
+    # its household (PROTECT would also block deleting the whole household).
     custom_ingredient = models.ForeignKey(
         CustomIngredient,
         null=True,
         blank=True,
-        on_delete=models.PROTECT,
+        on_delete=models.RESTRICT,
         related_name="stock_lines",
     )
     name = models.CharField(_("dish name"), max_length=120, blank=True)

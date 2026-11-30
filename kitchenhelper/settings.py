@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "accounts",
     "households",
     "inventory",
+    "recipes",
     "catalog",
     "backups",
 ]
