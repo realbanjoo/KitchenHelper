@@ -83,3 +83,9 @@ def test_the_servings_from_the_address_are_clamped_to_something_sensible(
     raw: str | None, expected: int
 ) -> None:
     assert clamp_servings(raw, default=4) == expected
+
+
+def test_a_tiny_weight_is_never_shown_as_zero() -> None:
+    from catalog.measures import MeasureType
+
+    assert tidy_amount(MeasureType.WEIGHT, Decimal("0.005")) == Decimal("0.1")

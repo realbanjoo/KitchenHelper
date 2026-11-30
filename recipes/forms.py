@@ -21,12 +21,15 @@ from inventory.models import CustomIngredient, OwnedTool
 from recipes.models import Recipe
 from recipes.scaling import MAX_SERVINGS
 from recipes.services import (
+    MAX_INGREDIENT_LINES,
     MAX_KEEPS_DAYS,
     MAX_MEASURE_LENGTH,
     MAX_MINUTES,
     MAX_NAME_LENGTH,
     MAX_NOTE_LENGTH,
     MAX_STEP_TEXT,
+    MAX_STEPS,
+    MAX_TOOL_LINES,
     IngredientInput,
     RecipeInput,
     StepInput,
@@ -137,8 +140,13 @@ class ToolRowForm(forms.Form):
         return bool(self.data.get(self.add_prefix("tool"), "").strip())
 
 
-def _factory(form: type[forms.Form], extra: int) -> type[BaseFormSet[Any]]:
-    return formset_factory(form, extra=extra)
+MAX_ROWS_SLACK = 20  # beyond the service limits, so the service can give the friendly message
+
+
+def _factory(form: type[forms.Form], extra: int, limit: int) -> type[BaseFormSet[Any]]:
+    """A formset that refuses forged row counts instead of building thousands of forms."""
+    cap = limit + MAX_ROWS_SLACK
+    return formset_factory(form, extra=extra, max_num=cap, absolute_max=cap)
 
 
 def ingredient_formset(
@@ -148,7 +156,9 @@ def ingredient_formset(
     extra: int | None = None,
 ) -> BaseFormSet[Any]:
     rows = NEW_INGREDIENT_ROWS if extra is None else extra
-    return _factory(IngredientRowForm, rows)(data, initial=initial, prefix=ING_PREFIX)
+    return _factory(IngredientRowForm, rows, MAX_INGREDIENT_LINES)(
+        data, initial=initial, prefix=ING_PREFIX
+    )
 
 
 def step_formset(
@@ -158,7 +168,7 @@ def step_formset(
     extra: int | None = None,
 ) -> BaseFormSet[Any]:
     rows = NEW_STEP_ROWS if extra is None else extra
-    return _factory(StepRowForm, rows)(data, initial=initial, prefix=STEP_PREFIX)
+    return _factory(StepRowForm, rows, MAX_STEPS)(data, initial=initial, prefix=STEP_PREFIX)
 
 
 def tool_formset(
@@ -168,7 +178,7 @@ def tool_formset(
     extra: int | None = None,
 ) -> BaseFormSet[Any]:
     rows = NEW_TOOL_ROWS if extra is None else extra
-    return _factory(ToolRowForm, rows)(data, initial=initial, prefix=TOOL_PREFIX)
+    return _factory(ToolRowForm, rows, MAX_TOOL_LINES)(data, initial=initial, prefix=TOOL_PREFIX)
 
 
 # --- Between forms and the service -----------------------------------------------------------

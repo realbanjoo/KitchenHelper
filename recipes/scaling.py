@@ -31,7 +31,10 @@ def tidy_amount(measure_type: MeasureType, amount: Decimal) -> Decimal:
     if measure_type in (MeasureType.WEIGHT, MeasureType.VOLUME):
         if amount >= WHOLE_NUMBER_FROM:
             return amount.quantize(ONE, ROUND_HALF_UP)
-        return amount.quantize(ONE_PLACE, ROUND_HALF_UP).normalize() + 0
+        tenths = amount.quantize(ONE_PLACE, ROUND_HALF_UP)
+        if amount > 0 and tenths == 0:
+            return ONE_PLACE  # a real amount is never shown as zero
+        return tenths.normalize() + 0
     quarters = (amount / QUARTER).quantize(ONE, ROUND_HALF_UP) * QUARTER
     if amount > 0 and quarters == 0:
         return QUARTER

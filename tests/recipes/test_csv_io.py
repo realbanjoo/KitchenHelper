@@ -189,3 +189,28 @@ def test_a_file_with_missing_columns_is_rejected_whole() -> None:
         )
     with pytest.raises(CatalogFileError):
         parse_recipe_files(recipes="", ingredients=LINES, steps=STEPS, tools=TOOLS)
+
+
+@pytest.mark.parametrize(
+    ("kwargs"),
+    [
+        {"lines": "pancakes,flour,250,,,,,,extra\n"},
+        {"steps": 'pancakes,1,"Mix.","Mélanger.",extra\n'},
+        {"tools": "pancakes,pan,true,extra\n"},
+    ],
+)
+def test_a_row_with_too_many_fields_drops_the_recipe_it_names(kwargs: dict[str, str]) -> None:
+    result = parse(**kwargs)
+    assert result.recipes == () and len(result.errors) == 1
+    assert "wrong number of fields" in result.errors[0].message
+
+
+@pytest.mark.parametrize("quantity", ["1_0", "1e2", "٣", "1.2345"])
+def test_amounts_must_be_plain_numbers(quantity: str) -> None:
+    result = parse(lines=f"pancakes,flour,{quantity},,,,,\n")
+    assert result.recipes == () and result.errors
+
+
+def test_a_zero_display_measure_is_refused() -> None:
+    result = parse(lines="pancakes,flour,250,0,pot,pot,,\n")
+    assert result.recipes == () and "greater than zero" in result.errors[0].message

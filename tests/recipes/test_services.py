@@ -445,3 +445,32 @@ def test_ingredients_in_use_are_never_lost_when_a_recipe_is_deleted(
     recipe = create(ana, household)
     services.delete_recipe(actor=ana, household=household, recipe=recipe)
     assert Ingredient.objects.filter(pk=flour.pk).exists()
+
+
+def test_a_double_tapped_copy_picks_the_next_free_name_instead_of_failing(
+    ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    taken = services.copy_to_household(actor=ana, household=household, recipe=source)
+    real = services._copy_name
+    names = iter([taken.name_en])  # the first guess was taken by the other tap a moment ago
+    monkeypatch.setattr(services, "_copy_name", lambda h, n: next(names, None) or real(h, n))
+    second = services.copy_to_household(actor=ana, household=household, recipe=source)
+    assert second.name_en != taken.name_en and second.household == household
+
+
+def test_a_tool_listed_twice_is_needed_if_either_row_says_so(
+    ana: Any, household: Any, flour: Any, pan: Any
+) -> None:
+    data = RecipeInput(
+        "Two pans",
+        2,
+        None,
+        None,
+        None,
+        (IngredientInput("Wheat flour", Decimal(100)),),
+        (),
+        (ToolInput("Pan", False), ToolInput("Pan", True)),
+    )
+    recipe = services.create_recipe(actor=ana, household=household, data=data)
+    assert recipe.tools.get().required is True

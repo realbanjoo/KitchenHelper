@@ -5,6 +5,9 @@ and is reported with its file, line and field, while the other recipes still loa
 missing columns (or an unreadable one) is rejected whole.
 """
 
+import csv
+import io
+import re
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -157,7 +160,12 @@ def _optional_whole(value: str, *, high: int) -> tuple[int | None, bool]:
     return number, number is not None
 
 
+DECIMAL_TEXT = re.compile(r"^[0-9]{1,10}(\.[0-9]{1,3})?$")
+
+
 def _decimal(value: str) -> Decimal | None:
+    if not DECIMAL_TEXT.match(value):
+        return None
     try:
         number = Decimal(value)
     except InvalidOperation:
@@ -297,15 +305,37 @@ def _unknown(
     return True
 
 
+def _first_fields(text: str) -> dict[int, str]:
+    """The first cell of every row, by the line the row ends on (used to blame a broken row)."""
+    reader = csv.reader(io.StringIO(text.lstrip("\ufeff"), newline=""))
+    found: dict[int, str] = {}
+    try:
+        for record in reader:
+            found[reader.line_num] = record[0].strip() if record else ""
+    except csv.Error:
+        pass
+    return found
+
+
+def _malformed(
+    errors: _Errors, filename: str, text: str, line: int, heads: dict[str, _Head]
+) -> None:
+    """Report a row with the wrong number of fields, and drop the recipe it belongs to."""
+    key = _first_fields(text).get(line, "")
+    message = _("This row has the wrong number of fields.")
+    if key in heads:
+        errors.add(filename, line, "row", message, key)
+    else:
+        errors.all.append(RowError(line, f"{filename}:row", message))
+
+
 def _read_lines(
     text: str, heads: dict[str, _Head], errors: _Errors
 ) -> dict[str, list[IngredientLine]]:
     found: dict[str, list[IngredientLine]] = defaultdict(list)
     for line, row in _records(LINES_FILE, text, LINE_COLUMNS):
         if row is None:
-            errors.all.append(
-                RowError(line, f"{LINES_FILE}:row", _("This row has the wrong number of fields."))
-            )
+            _malformed(errors, LINES_FILE, text, line, heads)
             continue
         key = row["recipe_key"]
         if _unknown(errors, LINES_FILE, line, heads, key):
@@ -328,6 +358,9 @@ def _read_lines(
             measure = _decimal(row["measure_quantity"])
             if measure is None:
                 problem("measure_quantity", _("Use a number of 0 or more with at most 3 decimals."))
+                ok = False
+            elif measure == 0:
+                problem("measure_quantity", _("The measure amount must be greater than zero."))
                 ok = False
         names = bool(row["measure_en"] or row["measure_fr"])
         if row["measure_quantity"] and not names:
@@ -366,9 +399,7 @@ def _read_steps(text: str, heads: dict[str, _Head], errors: _Errors) -> dict[str
     found: dict[str, list[StepLine]] = defaultdict(list)
     for line, row in _records(STEPS_FILE, text, STEP_COLUMNS):
         if row is None:
-            errors.all.append(
-                RowError(line, f"{STEPS_FILE}:row", _("This row has the wrong number of fields."))
-            )
+            _malformed(errors, STEPS_FILE, text, line, heads)
             continue
         key = row["recipe_key"]
         if _unknown(errors, STEPS_FILE, line, heads, key):
@@ -409,9 +440,7 @@ def _read_tools(text: str, heads: dict[str, _Head], errors: _Errors) -> dict[str
     found: dict[str, list[ToolLine]] = defaultdict(list)
     for line, row in _records(TOOLS_FILE, text, TOOL_COLUMNS):
         if row is None:
-            errors.all.append(
-                RowError(line, f"{TOOLS_FILE}:row", _("This row has the wrong number of fields."))
-            )
+            _malformed(errors, TOOLS_FILE, text, line, heads)
             continue
         key = row["recipe_key"]
         if _unknown(errors, TOOLS_FILE, line, heads, key):

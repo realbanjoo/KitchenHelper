@@ -48,7 +48,7 @@ def test_the_edit_page_does_not_offer_household_only_fields(admin_client: Client
     assert "custom_ingredient" not in page and "custom_name" not in page
 
 
-def test_a_catalog_recipe_can_be_added_with_a_line(admin_client: Client, flour: Any) -> None:
+def admin_data(flour: Any, **overrides: str) -> dict[str, str]:
     data = {
         "key": "porridge",
         "name_en": "Porridge",
@@ -64,6 +64,12 @@ def test_a_catalog_recipe_can_be_added_with_a_line(admin_client: Client, flour: 
         "tools-TOTAL_FORMS": "0",
         "tools-INITIAL_FORMS": "0",
     }
+    data.update(overrides)
+    return data
+
+
+def test_a_catalog_recipe_can_be_added_with_a_line(admin_client: Client, flour: Any) -> None:
+    data = admin_data(flour)
     response = admin_client.post(reverse("admin:recipes_recipe_add"), data)
     assert response.status_code == 302
     recipe = Recipe.objects.get(key="porridge")
@@ -74,3 +80,29 @@ def test_ordinary_members_cannot_use_the_recipe_admin(client: Client, ana: Any) 
     client.force_login(ana)
     response = client.get(reverse("admin:recipes_recipe_changelist"))
     assert response.status_code in (302, 403)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"name_fr": ""},
+        {"key": ""},
+        {"ingredients-0-ingredient": ""},
+        {"ingredients-0-quantity": ""},
+        {"ingredients-0-measure_en": "pot"},
+    ],
+)
+def test_incomplete_admin_forms_give_a_form_error_not_a_crash(
+    admin_client: Client, flour: Any, bad: dict[str, str]
+) -> None:
+    data = admin_data(flour, **bad)
+    if "ingredients-0-ingredient" in bad:
+        data["ingredients-0-quantity"] = "5"
+    response = admin_client.post(reverse("admin:recipes_recipe_add"), data)
+    assert response.status_code == 200 and not Recipe.objects.filter(key="porridge").exists()
+
+
+def test_a_by_feel_ingredient_takes_no_amount_in_the_admin(admin_client: Client, salt: Any) -> None:
+    data = admin_data(salt, **{"ingredients-0-ingredient": str(salt.pk)})
+    response = admin_client.post(reverse("admin:recipes_recipe_add"), data)
+    assert response.status_code == 200 and not Recipe.objects.filter(key="porridge").exists()

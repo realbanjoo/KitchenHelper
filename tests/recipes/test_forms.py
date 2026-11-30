@@ -250,3 +250,9 @@ def test_the_ingredient_and_tool_name_suggestions_are_in_the_active_language(
         suggestions = forms.suggestions_for(household)
     assert "Farine de blé" in suggestions.ingredients and "Zaatar" in suggestions.ingredients
     assert "Poêle" in suggestions.tools and "Wheat flour" not in suggestions.ingredients
+
+
+def test_forged_row_counts_are_capped() -> None:
+    data = {"ing-TOTAL_FORMS": "2000", "ing-INITIAL_FORMS": "0"}
+    formset = forms.ingredient_formset(data)
+    assert len(formset.forms) <= services.MAX_INGREDIENT_LINES + forms.MAX_ROWS_SLACK

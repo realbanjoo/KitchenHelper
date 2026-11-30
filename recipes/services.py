@@ -7,7 +7,7 @@ transaction, so a recipe is never saved half way.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
@@ -233,6 +233,12 @@ def _validated_steps(data: RecipeInput) -> list[str]:
     return texts
 
 
+def _tool_key(line: _ToolLine) -> str:
+    if line.tool is not None:
+        return f"tool:{line.tool.pk}"
+    return f"name:{normalize(line.custom_name)}"
+
+
 def _validated_tools(data: RecipeInput, names: _Names) -> list[_ToolLine]:
     if len(data.tools) > MAX_TOOL_LINES:
         raise LimitReachedError(
@@ -248,7 +254,11 @@ def _validated_tools(data: RecipeInput, names: _Names) -> list[_ToolLine]:
         tool = names.tools.get(normalize(text))
         key = f"tool:{tool.pk}" if tool is not None else f"name:{normalize(text)}"
         if key in seen:
-            continue  # the same tool twice is just one tool
+            # The same tool twice is just one tool, and needed if either row says so.
+            if entry.required:
+                index = next(i for i, line in enumerate(found) if _tool_key(line) == key)
+                found[index] = replace(found[index], required=True)
+            continue
         seen.add(key)
         found.append(_ToolLine(tool, "" if tool is not None else text, entry.required))
     return found
@@ -411,6 +421,27 @@ def _copy_name(household: Household, name: str) -> str:
     raise LimitReachedError(_("You have as many recipes as are allowed."))
 
 
+COPY_ATTEMPTS = 3
+
+
+def _create_copy(household: Household, source: Recipe, language: str | None) -> Recipe:
+    """Create the empty copy; if a double tap took the name a moment ago, pick the next one."""
+    for _attempt in range(COPY_ATTEMPTS):
+        try:
+            with transaction.atomic():
+                return Recipe.objects.create(
+                    household=household,
+                    name_en=_copy_name(household, source.name_for(language)),
+                    servings=source.servings,
+                    prep_minutes=source.prep_minutes,
+                    cook_minutes=source.cook_minutes,
+                    keeps_days=source.keeps_days,
+                )
+        except IntegrityError:
+            continue
+    raise InvalidRecipeError(_("Could not copy the recipe. Please try again."))
+
+
 @transaction.atomic
 def copy_to_household(*, actor: User, household: Household, recipe: Recipe) -> Recipe:
     """Copy a catalog recipe, or one of the household's own, into a new custom recipe.
@@ -426,20 +457,13 @@ def copy_to_household(*, actor: User, household: Household, recipe: Recipe) -> R
         raise RecipeNotFoundError(_("That recipe does not exist (any more).")) from None
     _ensure_room(household)
     language = translation.get_language()
-    copy = Recipe.objects.create(
-        household=household,
-        name_en=_copy_name(household, source.name_for(language)),
-        servings=source.servings,
-        prep_minutes=source.prep_minutes,
-        cook_minutes=source.cook_minutes,
-        keeps_days=source.keeps_days,
-    )
+    copy = _create_copy(household, source, language)
     RecipeIngredient.objects.bulk_create(
         RecipeIngredient(
             recipe=copy,
             position=line.position,
-            ingredient=line.ingredient,
-            custom_ingredient=line.custom_ingredient,
+            ingredient_id=line.ingredient_id,
+            custom_ingredient_id=line.custom_ingredient_id,
             quantity=line.quantity,
             measure_quantity=line.measure_quantity,
             measure_en=pick_name(line.measure_en, line.measure_fr, language),
@@ -457,7 +481,7 @@ def copy_to_household(*, actor: User, household: Household, recipe: Recipe) -> R
     )
     RecipeTool.objects.bulk_create(
         RecipeTool(
-            recipe=copy, tool=tool.tool, custom_name=tool.custom_name, required=tool.required
+            recipe=copy, tool_id=tool.tool_id, custom_name=tool.custom_name, required=tool.required
         )
         for tool in source.tools.all()
     )
