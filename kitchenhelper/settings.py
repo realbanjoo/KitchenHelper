@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 from kitchenhelper import env
 
@@ -37,6 +38,7 @@ INSTALLED_APPS = [
     "accounts",
     "households",
     "catalog",
+    "backups",
 ]
 
 MIDDLEWARE = [
@@ -95,6 +97,22 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Backups (SQLite file only; other databases are backed up with their own tools) -----------
+_database_name = str(DATABASES["default"].get("NAME", ""))
+BACKUP_DB_PATH = (
+    _database_name
+    if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3"
+    and _database_name not in ("", ":memory:")
+    else ""
+)
+BACKUP_DIR = Path(env.optional("KH_BACKUP_DIR", str(BASE_DIR / "backups")))
+BACKUP_HOUR = env.integer("KH_BACKUP_HOUR", 3)
+BACKUP_KEEP = env.integer("KH_BACKUP_KEEP", 14)
+if not 0 <= BACKUP_HOUR <= 23:
+    raise ImproperlyConfigured("KH_BACKUP_HOUR must be a whole number from 0 to 23")
+if BACKUP_KEEP < 1:
+    raise ImproperlyConfigured("KH_BACKUP_KEEP must be at least 1")
 
 AUTH_USER_MODEL = "accounts.User"
 
