@@ -237,7 +237,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `.claude/PRPs/reports/kitchenhelper-foundation-deployment-report.md` | `.claude/PRPs/plans/completed/kitchenhelper-foundation-deployment.plan.md` |
-| 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | pending | with 3 | 1 | - |
+| 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | in-progress | with 3 | 1 | `.claude/PRPs/plans/kitchenhelper-inventory.plan.md` |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
@@ -325,6 +325,11 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Reusing cooked food | Extra stock lines at cooking time (v1), component lines later (phase 6), cooked staples as catalog ingredients | No reuse tracking | Recommendation agreed by the requester |
 | Technology stack | Python 3.13, Django 5.2 LTS, SQLite (WAL) with a database URL setting for Postgres later, server-rendered pages, Docker Compose | Node/Next.js, FastAPI, Postgres from the start | Proposed in the Phase 1 plan; Django covers sign-in, password reset, translations and the admin site; SQLite keeps deployment and backup simple; confirmed by the requester after comparing Rails, Laravel, TypeScript, FastAPI and PocketBase |
 | Code quality safeguards | Type checking (mypy with Django stubs), CI on every push, written conventions before the first feature, code and security review before each commit | Tests and linting only | Requested for the best results from coding agents |
+| Stock model | Stock is a set of lines (lots), each with its own location and expiry; using stock takes from the earliest-expiring line; amount lines at zero are removed, level lines stay at "out" | One total per ingredient | Proposed in the Phase 2 plan; keeps expiry accurate and lets Phase 5 treat "out" as "needs buying" |
+| Custom item units | A custom item has one name and one of the four measure types; the unit follows from the type; the admin fixes names and conversions at merge | Free-form units | Phase 2 plan, taking the PRD's own proposal |
+| Expiring soon | Within 3 days (a constant) | Per-ingredient thresholds | Phase 2 plan; easy to change |
+| Household navigation | A section tab bar (Stock, Tools, Members; Recipes, Plan and Groceries to come), at the bottom on phones; the household card opens Stock | Single page per household | Phase 2 plan, from the UX review |
+| Default acceptance metric | Each shopped entry records whether the default was accepted unchanged | Not measured | Needed for the PRD success metric |
 | Sign-up | Self-service sign-up only through a household invitation link; admins can also create accounts | Open registration | Confirmed by the requester |
 | Invitation links | Single use, valid 24 hours | Reusable until they expire | Confirmed by the requester |
 | Sign-in identifier | Email address | Separate username | Confirmed by the requester |
@@ -375,4 +380,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (private catalog repository also holds the recipe files; recipes load from Phase 3)*
 *Updated: 2026-11-30 (sign-up, invitation, sign-in, blocking and catalog repository assumptions confirmed)*
 *Updated: 2026-11-30 (Django stack confirmed; type checking, CI and written conventions added to the plan)*
+*Updated: 2026-11-30 (Phase 2 inventory plan written; stock lines, custom item units, expiry threshold, tab bar and acceptance metric proposed)*
 *Status: DRAFT - needs validation*
