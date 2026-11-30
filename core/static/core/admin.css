@@ -1,0 +1,19 @@
+/* Colours for the Django admin site so it looks like part of KitchenHelper. */
+:root {
+  --primary: #5f9a78;
+  --secondary: #265a3c;
+  --accent: #f0c36a;
+  --primary-fg: #ffffff;
+  --header-color: #ffffff;
+  --header-branding-color: #ffffff;
+  --link-fg: #25583a;
+  --link-hover-color: #14391f;
+  --button-bg: #2f6b45;
+  --button-hover-bg: #265a3c;
+  --default-button-bg: #265a3c;
+  --default-button-hover-bg: #1d4630;
+  --breadcrumbs-bg: #2f6b45;
+  --object-tools-bg: #2f6b45;
+  --object-tools-hover-bg: #265a3c;
+}
+#site-name a { font-family: "Iowan Old Style", Palatino, Georgia, serif; letter-spacing: 0; }

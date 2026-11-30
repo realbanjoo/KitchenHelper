@@ -4,16 +4,19 @@
 {% block content %}
   <h1>{% trans "My households" %}</h1>
   {% for membership in memberships %}
-    <div class="card card-row">
-      <div>
-        <a href="{% url 'households:detail' household_id=membership.household_id %}"><strong>{{ membership.household.name }}</strong></a>
-        <span class="badge">{{ membership.get_role_display }}</span>
-      </div>
-    </div>
+    <a class="card card-link" href="{% url 'households:detail' household_id=membership.household_id %}">
+      <span><span class="card-title">{{ membership.household.name }}</span> <span class="badge">{{ membership.get_role_display }}</span></span>
+    </a>
   {% empty %}
-    <p>{% trans "You are not in a household yet. Create one, or open an invitation link someone sent you." %}</p>
+    <div class="empty-state">
+      <h2>{% trans "No households yet" %}</h2>
+      <p>{% trans "A household is the group that shares a kitchen. Create one, or open an invitation link someone sent you." %}</p>
+      <p><a class="button" href="{% url 'households:create' %}">{% trans "Create your first household" %}</a></p>
+    </div>
   {% endfor %}
-  <p><a class="button" href="{% url 'households:create' %}">{% trans "New household" %}</a></p>
+  {% if memberships %}
+    <p><a class="button secondary" href="{% url 'households:create' %}">{% trans "New household" %}</a></p>
+  {% endif %}
 
   {% if all_households %}
     <h2>{% trans "All households (admin)" %}</h2>

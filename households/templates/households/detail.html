@@ -9,13 +9,13 @@
 
   <h2>{% trans "Members" %}</h2>
   {% for member in members %}
-    <div class="card card-row">
+    <div class="card member">
       <div>
-        <strong>{{ member.user.display_name }}</strong>
+        <span class="card-title">{{ member.user.display_name }}</span>
         <span class="badge">{{ member.get_role_display }}</span>
       </div>
       {% if can_moderate %}
-        <div>
+        <div class="member-actions">
           {% if member.role == "member" %}
             <form class="inline-form" method="post" action="{% url 'households:promote' household_id=household.pk user_id=member.user_id %}">
               {% csrf_token %}<button type="submit" class="secondary">{% trans "Make moderator" %}</button>
@@ -25,9 +25,7 @@
               {% csrf_token %}<button type="submit" class="secondary">{% trans "Remove moderator role" %}</button>
             </form>
           {% endif %}
-          <form class="inline-form" method="post" action="{% url 'households:remove' household_id=household.pk user_id=member.user_id %}">
-            {% csrf_token %}<button type="submit" class="danger">{% trans "Remove from household" %}</button>
-          </form>
+          <a class="button quiet danger-text" href="{% url 'households:remove' household_id=household.pk user_id=member.user_id %}">{% trans "Remove from household" %}</a>
         </div>
       {% endif %}
     </div>
@@ -36,22 +34,26 @@
   {% if can_moderate %}
     <h2>{% trans "Invite someone" %}</h2>
     {% if invite_link %}
-      <div class="card">
-        <p>{% trans "Send this link. It works once and expires after 24 hours. It will not be shown again." %}</p>
-        <p class="invite-link">{{ invite_link }}</p>
+      <div class="card invite-card">
+        <p class="invite-title">{% trans "Your invite link is ready" %}</p>
+        <label class="visually-hidden" for="invite-link">{% trans "Invite link" %}</label>
+        <input id="invite-link" type="text" value="{{ invite_link }}" readonly>
+        <div class="actions">
+          <button type="button" data-copy-target="invite-link">{% trans "Copy link" %}</button>
+          <button type="button" class="secondary" data-share-target="invite-link"
+                  data-share-title="{% blocktrans with name=household.name %}Join {{ name }} on KitchenHelper{% endblocktrans %}" hidden>{% trans "Share" %}</button>
+        </div>
+        <p class="invite-warning">{% trans "Valid for 24 hours and works once. Copy it now: it will not be shown again." %}</p>
       </div>
     {% endif %}
     <form method="post" action="{% url 'households:invite' household_id=household.pk %}">
       {% csrf_token %}
-      <button type="submit" class="primary">{% trans "Create invite link" %}</button>
+      <button type="submit"{% if invite_link %} class="secondary"{% endif %}>{% trans "Create invite link" %}</button>
     </form>
   {% endif %}
 
   {% if membership %}
     <h2>{% trans "Leave" %}</h2>
-    <form method="post" action="{% url 'households:leave' household_id=household.pk %}">
-      {% csrf_token %}
-      <button type="submit" class="danger">{% trans "Leave this household" %}</button>
-    </form>
+    <a class="button quiet danger-text" href="{% url 'households:leave' household_id=household.pk %}">{% trans "Leave this household" %}</a>
   {% endif %}
 {% endblock %}

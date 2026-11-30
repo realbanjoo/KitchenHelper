@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 09:07+0000\n"
+"POT-Creation-Date: 2026-11-30 13:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -50,6 +50,10 @@ msgstr "Les utilisateurs sélectionnés sont maintenant administrateurs."
 
 msgid "Show a password reset link"
 msgstr "Afficher un lien de réinitialisation du mot de passe"
+
+#| msgid "The two passwords do not match."
+msgid "Email or password is not right."
+msgstr "L'adresse e-mail ou le mot de passe n'est pas correct."
 
 msgid "Email address"
 msgstr "Adresse e-mail"
@@ -217,7 +221,6 @@ msgstr "Le fichier est vide."
 msgid "Missing columns: %(columns)s"
 msgstr "Colonnes manquantes : %(columns)s"
 
-#| msgid "The file is not UTF-8 text."
 msgid "The file is not valid CSV."
 msgstr "Le fichier n'est pas un CSV valide."
 
@@ -422,17 +425,39 @@ msgstr "Page introuvable"
 msgid "This page does not exist, or you do not have access to it."
 msgstr "Cette page n’existe pas, ou vous n’y avez pas accès."
 
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Skip to content"
+msgstr "Aller au contenu"
+
 msgid "Main navigation"
 msgstr "Navigation principale"
 
 msgid "Households"
 msgstr "Foyers"
 
+msgid "Menu"
+msgstr "Menu"
+
 msgid "Admin"
 msgstr "Administration"
 
+#| msgid "language"
+msgid "Language"
+msgstr "Langue"
+
 msgid "Sign out"
 msgstr "Se déconnecter"
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Hide"
+msgstr "Masquer"
+
+msgid "Copied"
+msgstr "Copié"
 
 msgid "Inventory, recipes, meal plans and grocery lists for your household."
 msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
@@ -517,6 +542,9 @@ msgstr ""
 msgid "Choose a stronger password: "
 msgstr "Choisissez un mot de passe plus robuste : "
 
+msgid "Cancel"
+msgstr "Annuler"
+
 msgid "New household"
 msgstr "Nouveau foyer"
 
@@ -543,12 +571,33 @@ msgstr "Retirer du foyer"
 msgid "Invite someone"
 msgstr "Inviter quelqu’un"
 
+#| msgid "Create invite link"
+msgid "Your invite link is ready"
+msgstr "Votre lien d'invitation est prêt"
+
+#| msgid "Invitation link"
+msgid "Invite link"
+msgstr "Lien d'invitation"
+
+msgid "Copy link"
+msgstr "Copier le lien"
+
+#, python-format
+#| msgid "Join %(name)s"
+msgid "Join %(name)s on KitchenHelper"
+msgstr "Rejoignez %(name)s sur KitchenHelper"
+
+msgid "Share"
+msgstr "Partager"
+
+#| msgid ""
+#| "Send this link. It works once and expires after 24 hours. It will not be "
+#| "shown again."
 msgid ""
-"Send this link. It works once and expires after 24 hours. It will not be "
-"shown again."
+"Valid for 24 hours and works once. Copy it now: it will not be shown again."
 msgstr ""
-"Envoyez ce lien. Il ne fonctionne qu’une fois et expire après 24 heures. Il "
-"ne sera plus affiché."
+"Valable 24 heures et utilisable une seule fois. Copiez-le maintenant : il ne"
+" sera plus affiché."
 
 msgid "Create invite link"
 msgstr "Créer un lien d’invitation"
@@ -598,12 +647,23 @@ msgstr ""
 msgid "My households"
 msgstr "Mes foyers"
 
+#| msgid "My households"
+msgid "No households yet"
+msgstr "Pas encore de foyer"
+
+#| msgid ""
+#| "You are not in a household yet. Create one, or open an invitation link "
+#| "someone sent you."
 msgid ""
-"You are not in a household yet. Create one, or open an invitation link "
-"someone sent you."
+"A household is the group that shares a kitchen. Create one, or open an "
+"invitation link someone sent you."
 msgstr ""
-"Vous n’êtes pas encore dans un foyer. Créez-en un, ou ouvrez un lien "
-"d’invitation que l’on vous a envoyé."
+"Un foyer est le groupe qui partage une cuisine. Créez-en un, ou ouvrez un "
+"lien d'invitation que l'on vous a envoyé."
+
+#| msgid "Create household"
+msgid "Create your first household"
+msgstr "Créer votre premier foyer"
 
 msgid "All households (admin)"
 msgstr "Tous les foyers (administration)"
@@ -613,6 +673,22 @@ msgstr "Nom"
 
 msgid "Household created."
 msgstr "Foyer créé."
+
+#, python-format
+#| msgid "Join %(name)s"
+msgid "Remove %(name)s?"
+msgstr "Retirer %(name)s ?"
+
+#, python-format
+msgid ""
+"%(name)s will lose access to %(household)s. They can only come back with a "
+"new invitation link."
+msgstr ""
+"%(name)s n'aura plus accès à %(household)s. Cette personne ne pourra revenir"
+" qu'avec un nouveau lien d'invitation."
+
+msgid "Yes, remove"
+msgstr "Oui, retirer"
 
 #, python-format
 msgid "%(name)s is now a moderator."
@@ -625,6 +701,17 @@ msgstr "%(name)s n’est plus modérateur."
 #, python-format
 msgid "%(name)s was removed from the household."
 msgstr "%(name)s a été retiré du foyer."
+
+#, python-format
+#| msgid "Leave this household"
+msgid "Leave %(household)s?"
+msgstr "Quitter %(household)s ?"
+
+msgid "You will need a new invitation link to come back."
+msgstr "Il vous faudra un nouveau lien d'invitation pour revenir."
+
+msgid "Yes, leave"
+msgstr "Oui, quitter"
 
 msgid "You left the household."
 msgstr "Vous avez quitté le foyer."
