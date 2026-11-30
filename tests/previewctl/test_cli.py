@@ -157,7 +157,9 @@ def test_a_saved_admin_password_is_sent_and_the_forced_change_is_switched_off(
 ) -> None:
     monkeypatch.setenv("PREVIEW_ADMIN_PASSWORD", "  a-long-unique-passphrase-77  ")
     assert cli.admin_settings() == (
-        "KH_ADMIN_PASSWORD=a-long-unique-passphrase-77\nKH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+        "KH_ADMIN_PASSWORD=a-long-unique-passphrase-77\n"
+        "KH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+        "KH_ADMIN_SYNC_PASSWORD=true\n"
     )
 
 
@@ -202,3 +204,33 @@ def test_the_address_is_handed_to_the_next_job_through_the_github_output_file(
     assert cli.main(["up"]) == 0
     assert output.read_text() == "earlier=1\nurl=http://203.0.113.5\ncatalog=OK\n"
     assert "abc" not in output.read_text()
+
+
+def test_the_preview_name_comes_from_the_option_then_the_environment(
+    configured: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+    result = cli.service.PreviewResult("http://203.0.113.5:8001", "", False, "")
+
+    def fake_up(*args: object, **kwargs: object) -> object:
+        seen.append(str(kwargs["name"]))
+        return result
+
+    monkeypatch.setattr(cli.service, "up", fake_up)
+    monkeypatch.setenv("PREVIEW_NAME", "claude/ecc-guide")
+    assert cli.main(["up"]) == 0
+    assert cli.main(["up", "--name", "feature-x"]) == 0
+    monkeypatch.delenv("PREVIEW_NAME")
+    assert cli.main(["up"]) == 0
+    assert seen == ["claude/ecc-guide", "feature-x", "preview"]
+
+
+def test_destroy_removes_everything_and_says_how_many(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cli.service, "destroy_all", lambda client: 2)
+    assert cli.main(["destroy"]) == 0
+    assert "Removed 2 preview server(s)" in capsys.readouterr().out
+    monkeypatch.setattr(cli.service, "destroy_all", lambda client: 0)
+    assert cli.main(["destroy"]) == 0
+    assert "Nothing to remove" in capsys.readouterr().out

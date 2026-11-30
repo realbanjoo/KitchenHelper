@@ -55,7 +55,13 @@ def admin_settings() -> str:
             "PREVIEW_ADMIN_PASSWORD must be at least 12 characters, using only letters, digits "
             "and _ . / : @ + = ! % ^ * ( ) ~ -"
         )
-    return f"KH_ADMIN_PASSWORD={password}\nKH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+    # SYNC makes every deploy set the admin's password from the secret, even on a server whose
+    # database already has the admin (otherwise a changed secret would never take effect).
+    return (
+        f"KH_ADMIN_PASSWORD={password}\n"
+        "KH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+        "KH_ADMIN_SYNC_PASSWORD=true\n"
+    )
 
 
 def _notice(result: service.PreviewResult) -> str:
@@ -95,7 +101,12 @@ def _summary(result: service.PreviewResult) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="previewctl")
-    parser.add_argument("command", choices=["up", "watch", "sweep"])
+    parser.add_argument("command", choices=["up", "watch", "sweep", "destroy"])
+    parser.add_argument(
+        "--name",
+        default=os.environ.get("PREVIEW_NAME", "preview"),
+        help='name of this preview (default: PREVIEW_NAME, else "preview")',
+    )
     parser.add_argument("--source", default=".", help="project folder to copy to the server")
     parser.add_argument("--summary", default="", help="file to write the result summary to")
     args = parser.parse_args(argv)
@@ -119,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
                 source=args.source,
                 public_key=public_key,
                 now=time.time(),
+                name=args.name,
                 server_env=catalog_settings() + admin_settings(),
             )
             if os.environ.get("GITHUB_ACTIONS"):
@@ -139,6 +151,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.summary:
                 with open(args.summary, "a", encoding="utf-8") as handle:
                     handle.write(_summary(result))
+        elif args.command == "destroy":
+            removed = service.destroy_all(client)
+            print(f"Removed {removed} preview server(s)." if removed else "Nothing to remove.")
         elif args.command == "watch":
             print(f"Watch ended: {service.watch(client, make_remote=make_remote)}")
         else:

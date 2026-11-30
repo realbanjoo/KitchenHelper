@@ -60,6 +60,17 @@ def create_admin(
 
 
 @transaction.atomic
+def set_admin_password(*, user: User, password: str, must_change_password: bool) -> User:
+    """Set an admin's password from deployment settings, and make sure the account can sign in."""
+    user.set_password(password)
+    user.must_change_password = must_change_password
+    user.is_active = True
+    user.save(update_fields=["password", "must_change_password", "is_active"])
+    logger.info("admin password set from settings", extra={"user_id": user.pk})
+    return user
+
+
+@transaction.atomic
 def block_user(*, actor: User, target: User) -> User:
     """Stop ``target`` from signing in. Their household memberships are kept."""
     require_admin(actor)

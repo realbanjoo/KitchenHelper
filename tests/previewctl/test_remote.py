@@ -60,13 +60,14 @@ def test_waiting_gives_up_after_the_attempts(tmp_path: Path) -> None:
 
 def test_sync_copies_the_project_but_keeps_the_servers_own_files(tmp_path: Path) -> None:
     run = FakeRun()
-    remote(run, tmp_path).sync(tmp_path / "project")
+    remote(run, tmp_path).sync(tmp_path / "project", "/opt/kh/main/src")
     command = run.calls[0]
     assert command[0] == "rsync"
     assert "--delete" in command
     assert "--exclude=/.env" in command
     assert "--exclude=.git" in command
-    assert command[-1] == "root@203.0.113.9:/opt/kitchenhelper/"
+    assert command[-1] == "root@203.0.113.9:/opt/kh/main/src/"
+    assert "mkdir -p /opt/kh/main/src" in " ".join(command)
     assert command[-2].endswith("project/")
 
 
