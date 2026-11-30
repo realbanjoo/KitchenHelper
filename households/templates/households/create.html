@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "New household" %} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "New household" %}</h1>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label>{{ form.name.label }} {{ form.name }} {{ form.name.errors }}</label>
+    <button type="submit" class="primary">{% trans "Create household" %}</button>
+  </form>
+  <p class="muted">{% trans "You become its moderator and can invite others with a link." %}</p>
+{% endblock %}

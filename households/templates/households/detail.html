@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{{ household.name }}</h1>
+  {% if viewing_as_admin %}
+    <p class="message">{% trans "You are viewing this household as an admin." %}</p>
+  {% endif %}
+
+  <h2>{% trans "Members" %}</h2>
+  {% for member in members %}
+    <div class="card card-row">
+      <div>
+        <strong>{{ member.user.display_name }}</strong>
+        <span class="badge">{{ member.get_role_display }}</span>
+      </div>
+      {% if can_moderate %}
+        <div>
+          {% if member.role == "member" %}
+            <form class="inline-form" method="post" action="{% url 'households:promote' household_id=household.pk user_id=member.user_id %}">
+              {% csrf_token %}<button type="submit" class="secondary">{% trans "Make moderator" %}</button>
+            </form>
+          {% else %}
+            <form class="inline-form" method="post" action="{% url 'households:demote' household_id=household.pk user_id=member.user_id %}">
+              {% csrf_token %}<button type="submit" class="secondary">{% trans "Remove moderator role" %}</button>
+            </form>
+          {% endif %}
+          <form class="inline-form" method="post" action="{% url 'households:remove' household_id=household.pk user_id=member.user_id %}">
+            {% csrf_token %}<button type="submit" class="danger">{% trans "Remove from household" %}</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  {% if can_moderate %}
+    <h2>{% trans "Invite someone" %}</h2>
+    {% if invite_link %}
+      <div class="card">
+        <p>{% trans "Send this link. It works once and expires after 24 hours. It will not be shown again." %}</p>
+        <p class="invite-link">{{ invite_link }}</p>
+      </div>
+    {% endif %}
+    <form method="post" action="{% url 'households:invite' household_id=household.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="primary">{% trans "Create invite link" %}</button>
+    </form>
+  {% endif %}
+
+  {% if membership %}
+    <h2>{% trans "Leave" %}</h2>
+    <form method="post" action="{% url 'households:leave' household_id=household.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="danger">{% trans "Leave this household" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}

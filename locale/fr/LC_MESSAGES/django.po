@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:38+0000\n"
+"POT-Creation-Date: 2026-11-30 08:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,9 +94,8 @@ msgstr "Seuls les administrateurs peuvent faire cela."
 msgid "You cannot block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
-#| msgid "Sign out"
 msgid "Sign in"
-msgstr "Se déconnecter"
+msgstr "Se connecter"
 
 msgid "Forgot your password?"
 msgstr "Mot de passe oublié ?"
@@ -213,3 +212,219 @@ msgstr "Se déconnecter"
 
 msgid "Inventory, recipes, meal plans and grocery lists for your household."
 msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
+
+msgid "A household needs at least one moderator."
+msgstr "Un foyer doit avoir au moins un modérateur."
+
+msgid "members"
+msgstr "membres"
+
+msgid "No members"
+msgstr "Aucun membre"
+
+msgid "Members"
+msgstr "Membres"
+
+#| msgid "Households"
+msgid "Household name"
+msgstr "Nom du foyer"
+
+msgid "Your name"
+msgstr "Votre nom"
+
+#| msgid "Password changed"
+msgid "Password"
+msgstr "Mot de passe"
+
+#| msgid "Reset your password"
+msgid "Repeat the password"
+msgstr "Répétez le mot de passe"
+
+msgid "The two passwords do not match."
+msgstr "Les deux mots de passe ne correspondent pas."
+
+msgid "Moderator"
+msgstr "Modérateur"
+
+msgid "Member"
+msgstr "Membre"
+
+msgid "name"
+msgstr "nom"
+
+msgid "created"
+msgstr "création"
+
+msgid "role"
+msgstr "rôle"
+
+#| msgid "date joined"
+msgid "joined"
+msgstr "arrivée"
+
+#| msgid "Only admins can do this."
+msgid "Only a moderator of this household can do this."
+msgstr "Seul un modérateur de ce foyer peut faire cela."
+
+msgid "That person is not a member of this household."
+msgstr "Cette personne n’est pas membre de ce foyer."
+
+msgid ""
+"A household needs at least one moderator. Make someone else a moderator "
+"first."
+msgstr ""
+"Un foyer doit avoir au moins un modérateur. Nommez d’abord un autre "
+"modérateur."
+
+msgid "You are not a member of this household."
+msgstr "Vous n’êtes pas membre de ce foyer."
+
+msgid "This invitation link is not valid."
+msgstr "Ce lien d’invitation n’est pas valide."
+
+#| msgid "The link has expired or was already used."
+msgid "This invitation link was already used."
+msgstr "Ce lien d’invitation a déjà été utilisé."
+
+msgid "This invitation link has expired."
+msgstr "Ce lien d’invitation a expiré."
+
+msgid "You are already a member of this household."
+msgstr "Vous êtes déjà membre de ce foyer."
+
+msgid "An account with this email already exists. Sign in instead."
+msgstr ""
+"Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt."
+
+#| msgid "Choose a new password"
+msgid "Choose a stronger password: "
+msgstr "Choisissez un mot de passe plus robuste : "
+
+#| msgid "Households"
+msgid "New household"
+msgstr "Nouveau foyer"
+
+#| msgid "Households"
+msgid "Create household"
+msgstr "Créer le foyer"
+
+msgid "You become its moderator and can invite others with a link."
+msgstr ""
+"Vous en devenez le modérateur et pouvez inviter d’autres personnes avec un "
+"lien."
+
+msgid "You are viewing this household as an admin."
+msgstr "Vous consultez ce foyer en tant qu’administrateur."
+
+msgid "Make moderator"
+msgstr "Nommer modérateur"
+
+msgid "Remove moderator role"
+msgstr "Retirer le rôle de modérateur"
+
+msgid "Remove from household"
+msgstr "Retirer du foyer"
+
+msgid "Invite someone"
+msgstr "Inviter quelqu’un"
+
+#| msgid ""
+#| "Open this link to choose a new password (it works once and expires after 24 "
+#| "hours):"
+msgid ""
+"Send this link. It works once and expires after 24 hours. It will not be "
+"shown again."
+msgstr ""
+"Envoyez ce lien. Il ne fonctionne qu’une fois et expire après 24 heures. Il "
+"ne sera plus affiché."
+
+msgid "Create invite link"
+msgstr "Créer un lien d’invitation"
+
+msgid "Leave"
+msgstr "Quitter"
+
+msgid "Leave this household"
+msgstr "Quitter ce foyer"
+
+#| msgid "Households"
+msgid "Join a household"
+msgstr "Rejoindre un foyer"
+
+#, python-format
+msgid "Join %(name)s"
+msgstr "Rejoindre %(name)s"
+
+msgid "Open the household"
+msgstr "Ouvrir le foyer"
+
+msgid "Join this household"
+msgstr "Rejoindre ce foyer"
+
+msgid ""
+"Create your account to join. Already have one? Sign in first, then open this"
+" link again."
+msgstr ""
+"Créez votre compte pour rejoindre. Vous en avez déjà un ? Connectez-vous "
+"d’abord, puis rouvrez ce lien."
+
+msgid "Create my account and join"
+msgstr "Créer mon compte et rejoindre"
+
+msgid "Invitation link"
+msgstr "Lien d’invitation"
+
+#| msgid "This link no longer works"
+msgid "This invitation link does not work"
+msgstr "Ce lien d’invitation ne fonctionne pas"
+
+#| msgid "The link has expired or was already used."
+msgid ""
+"The link has expired or was already used. Ask a moderator of the household "
+"for a new one."
+msgstr ""
+"Le lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à un "
+"modérateur du foyer."
+
+#| msgid "Households"
+msgid "My households"
+msgstr "Mes foyers"
+
+#| msgid "New here? Ask a household moderator for an invitation link."
+msgid ""
+"You are not in a household yet. Create one, or open an invitation link "
+"someone sent you."
+msgstr ""
+"Vous n’êtes pas encore dans un foyer. Créez-en un, ou ouvrez un lien "
+"d’invitation que l’on vous a envoyé."
+
+msgid "All households (admin)"
+msgstr "Tous les foyers (administration)"
+
+msgid "Name"
+msgstr "Nom"
+
+#| msgid "Households"
+msgid "Household created."
+msgstr "Foyer créé."
+
+#, python-format
+msgid "%(name)s is now a moderator."
+msgstr "%(name)s est maintenant modérateur."
+
+#, python-format
+msgid "%(name)s is no longer a moderator."
+msgstr "%(name)s n’est plus modérateur."
+
+#, python-format
+msgid "%(name)s was removed from the household."
+msgstr "%(name)s a été retiré du foyer."
+
+msgid "You left the household."
+msgstr "Vous avez quitté le foyer."
+
+msgid "You joined the household."
+msgstr "Vous avez rejoint le foyer."
+
+msgid "Welcome! You joined the household."
+msgstr "Bienvenue ! Vous avez rejoint le foyer."

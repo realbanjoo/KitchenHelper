@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Invitation link" %} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "This invitation link does not work" %}</h1>
+  <p>{% trans "The link has expired or was already used. Ask a moderator of the household for a new one." %}</p>
+  <p><a href="{% url 'core:home' %}">{% trans "Back to the start" %}</a></p>
+{% endblock %}

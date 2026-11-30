@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "accounts",
+    "households",
 ]
 
 MIDDLEWARE = [
@@ -103,9 +104,9 @@ RATELIMIT_RESET_EMAIL = "3/h"
 RATELIMIT_RESET_IP = "10/h"
 RATELIMIT_INVITE_IP = "30/h"
 
-# --- Sign-in redirects (URL names). The household list replaces the landing page in Checkpoint C.
+# --- Sign-in redirects (URL names) ---------------------------------------------------------
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:password_change"
+LOGIN_REDIRECT_URL = "households:list"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
 # --- Passwords ------------------------------------------------------------------------------
