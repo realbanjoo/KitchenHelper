@@ -102,6 +102,11 @@ disallow_any_generics = true
 warn_return_any = true
 no_implicit_optional = true
 
+[[tool.mypy.overrides]]
+# Django's ModelAdmin cannot be subscripted at runtime, so the admin modules use it plain.
+module = ["inventory.admin"]
+disallow_any_generics = false
+
 [tool.django-stubs]
 django_settings_module = "kitchenhelper.settings"
 

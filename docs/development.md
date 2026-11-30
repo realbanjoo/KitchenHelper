@@ -26,6 +26,7 @@ Flat Django apps at the repository root:
 - `accounts`: users, sign-in, password rules, admin seeding.
 - `households`: households, membership, moderators, invitations.
 - `catalog`: ingredients, tools, quantity model, CSV import and export, seeding.
+- `inventory`: household stock, expiry, custom items, dishes, history and the tool list.
 - `backups`: database backup and restore.
 - `kitchenhelper`: project settings and URLs.
 - `tests/<app>/`: tests mirror the apps.
@@ -60,6 +61,15 @@ Every page that belongs to a household uses `HouseholdMemberRequiredMixin` (in `
 class PantryView(HouseholdMemberRequiredMixin, TemplateView):
     template_name = "pantry/list.html"
 ```
+
+## Inventory (`inventory/`)
+
+- **Stock is a set of lines (lots).** Each purchase is its own `StockItem` with its own place and expiry date. A line is an ingredient (catalog or household custom) or a dish counted in portions (`kind`). Amounts are in the ingredient's unit (g, ml, item); level items hold a level instead of an amount.
+- **Rules live in three modules.** `services.py` puts food in (add, edit, custom items, dishes), `removal.py` takes it out (use, move with splitting, discard), `tools.py` keeps the tool list. Every function starts with `check_access`, re-reads the line with `locked_item` (locked, and only if it is in the same household) and writes a `StockEvent`.
+- **Pure helpers** (no database): `defaults.py` (display, expiry state, suggestions, `is_default`) and `search.py` (accent-insensitive name search).
+- **Amount lines at zero are deleted; level lines stay at "out"** (the grocery list will read that as "needs buying").
+- **Pages** inherit `StockPageView` (it uses `HouseholdMemberRequiredMixin`) and every query filters by `self.household`. A line or custom item of another household is a 404.
+- **The tab bar** (`households/_tabs.html`) is added by extending `households/household_base.html` and setting `active_tab`.
 
 ## Errors and logging
 
