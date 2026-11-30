@@ -28,7 +28,7 @@ You never type the tokens again.
 
 1. GitHub → **Actions** → **Preview** → **Run workflow** → Run.
 2. Open the run. After a few minutes (a minute or two if the server is reused), its **summary**
-   shows the address to open and the temporary admin password.
+   shows the address to open and the temporary admin password. It appears as soon as the server is ready (the first job finishes), while a second job keeps watching for idleness.
 3. Sign in as the admin, choose your own password, and explore.
 4. When you stop visiting, the server is deleted after an hour. A cleanup job also runs every six
    hours as a safety net.

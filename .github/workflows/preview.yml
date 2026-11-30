@@ -15,10 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
+  start:
     name: Start or reuse the preview server
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -33,6 +33,20 @@ jobs:
           KH_CATALOG_GITHUB_REPO: realbanjoo/kitchen-catalog
           KH_CATALOG_GITHUB_TOKEN: ${{ secrets.KH_CATALOG_GITHUB_TOKEN }}
         run: python -m previewctl up --source . --summary "$GITHUB_STEP_SUMMARY"
+
+  # A separate job, so the summary above is shown as soon as the server is ready instead of
+  # after the (up to hours long) wait for it to go idle.
+  watch:
+    name: Delete the server after an hour without visits
+    needs: start
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install cryptography
       - name: Stay until nobody has used it for an hour, then delete it
         env:
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
