@@ -14,6 +14,7 @@ from django.utils import translation
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views import View
+from django.views.decorators.cache import never_cache
 from django.views.generic import FormView, TemplateView
 from django_ratelimit import ALL
 from django_ratelimit.decorators import ratelimit
@@ -82,6 +83,7 @@ class HouseholdDetailView(HouseholdMemberRequiredMixin, TemplateView):
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class InviteCreateView(HouseholdDetailView):
     """Create an invitation link and show it once, on the response to this request.
 

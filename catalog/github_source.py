@@ -123,7 +123,7 @@ def source_from_settings() -> CatalogSource | None:
     repo = str(settings.CATALOG_GITHUB_REPO).strip()
     if not repo:
         return None
-    if not REPO_PATTERN.match(repo):
+    if not REPO_PATTERN.match(repo) or {".", ".."} & set(repo.split("/")):
         raise CatalogFetchError(_("KH_CATALOG_GITHUB_REPO must look like owner/name."))
     return GitHubSource(
         repo=repo,

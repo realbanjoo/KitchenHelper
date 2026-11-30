@@ -4,7 +4,6 @@
 .venv
 .env
 data
-backups
 staticfiles
 tests
 docs

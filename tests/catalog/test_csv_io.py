@@ -170,3 +170,9 @@ def test_an_export_escapes_dangerous_names_and_still_round_trips() -> None:
     assert "'=HYPERLINK(1)" in text
     assert text.splitlines()[0] == ",".join(TOOL_COLUMNS)
     assert parse_tools(text).rows == (row,)
+
+
+def test_a_cell_larger_than_the_csv_module_allows_is_a_file_error_not_a_crash() -> None:
+    huge = "x" * 200_000
+    with pytest.raises(CatalogFileError, match="not valid CSV"):
+        parse_tools(f"key,name_en,name_fr\npan,{huge},Poele\n")

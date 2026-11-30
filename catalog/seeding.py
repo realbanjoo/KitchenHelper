@@ -4,6 +4,8 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from django.utils.translation import gettext as _
+
 from catalog.csv_io import CatalogFileError, RowError, parse_ingredients, parse_tools
 from catalog.github_source import CatalogFetchError, CatalogSource
 from catalog.services import apply_ingredients, apply_tools
@@ -35,15 +37,21 @@ class SeedReport:
         lines: list[str] = []
         for dataset in self.datasets:
             lines.append(
-                f"{dataset.name}: {dataset.added} added, {dataset.existing} already there, "
-                f"{len(dataset.invalid)} invalid rows"
+                _("%(name)s: %(added)d added, %(existing)d already there, %(invalid)d invalid rows")
+                % {
+                    "name": dataset.name,
+                    "added": dataset.added,
+                    "existing": dataset.existing,
+                    "invalid": len(dataset.invalid),
+                }
             )
             lines.extend(
-                f"  line {error.line}, {error.field}: {error.message}"
+                _("  line %(line)d, %(field)s: %(message)s")
+                % {"line": error.line, "field": error.field, "message": error.message}
                 for error in dataset.invalid[:MAX_ERRORS_SHOWN]
             )
         if self.failure:
-            lines.append(f"seeding failed: {self.failure}")
+            lines.append(_("seeding failed: %(reason)s") % {"reason": self.failure})
         return lines
 
 

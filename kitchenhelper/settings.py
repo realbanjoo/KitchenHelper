@@ -19,7 +19,15 @@ logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # --- Core -----------------------------------------------------------------------------------
+MIN_SECRET_KEY_LENGTH = 50
 SECRET_KEY = env.required("KH_SECRET_KEY")
+if len(SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
+    raise ImproperlyConfigured(
+        f"KH_SECRET_KEY must be at least {MIN_SECRET_KEY_LENGTH} characters long "
+        "(see .env.example for a command that makes one)"
+    )
+# Request bodies larger than this are refused before they are read (catalog files are far smaller).
+MAX_REQUEST_BYTES = 5 * 1024 * 1024
 DEBUG = env.flag("KH_DEBUG")
 # Loopback names are always allowed so the container health check can reach the app.
 ALLOWED_HOSTS = [*env.required_csv_list("KH_ALLOWED_HOSTS"), "127.0.0.1", "localhost"]
@@ -42,6 +50,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.RequestSizeLimitMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -106,7 +115,7 @@ BACKUP_DB_PATH = (
     and _database_name not in ("", ":memory:")
     else ""
 )
-BACKUP_DIR = Path(env.optional("KH_BACKUP_DIR", str(BASE_DIR / "backups")))
+BACKUP_DIR = Path(env.optional("KH_BACKUP_DIR", str(DATA_DIR / "backups")))
 BACKUP_HOUR = env.integer("KH_BACKUP_HOUR", 3)
 BACKUP_KEEP = env.integer("KH_BACKUP_KEEP", 14)
 if not 0 <= BACKUP_HOUR <= 23:

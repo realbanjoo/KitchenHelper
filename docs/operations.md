@@ -106,3 +106,10 @@ Try this once now, before you need it.
   limit is a little looser than the numbers in the settings.
 - The web address, the first admin and the catalog source are read from `.env` at start-up.
 - Admin actions are not logged yet.
+
+## Things worth knowing
+
+- **Logs hide secret links.** The web log replaces the token in `/join/<token>` and password-reset addresses with `<hidden>`.
+- **Restoring a backup rolls back accounts too.** Users blocked after the backup become active again and passwords return to their older values. Tell friends who changed their password since.
+- **Accounts cannot be deleted in the admin site.** Block them instead, which keeps household history intact. The last active admin cannot be blocked or demoted.
+- **Behind a proxy**, keep `KH_BIND=127.0.0.1` so only the proxy can reach the app; client addresses (used for rate limits) are read from `X-Forwarded-For`, which is only trustworthy when nothing else can connect directly.

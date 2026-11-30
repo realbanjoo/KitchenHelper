@@ -151,3 +151,13 @@ def test_a_repository_name_must_look_like_owner_slash_name(
     settings.CATALOG_GITHUB_REPO = "not a repo"  # type: ignore[attr-defined]
     with pytest.raises(CatalogFetchError, match="owner/name"):
         source_from_settings()
+
+
+@pytest.mark.parametrize("repo", ["../..", "owner/..", "./name", "a/b/c", "owner/"])
+def test_repository_names_that_could_point_elsewhere_are_refused(
+    settings: pytest.FixtureRequest, repo: str
+) -> None:
+    settings.CATALOG_DIR = ""  # type: ignore[attr-defined]
+    settings.CATALOG_GITHUB_REPO = repo  # type: ignore[attr-defined]
+    with pytest.raises(CatalogFetchError):
+        source_from_settings()

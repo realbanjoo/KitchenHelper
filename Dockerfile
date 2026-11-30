@@ -12,9 +12,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 # Throwaway values so Django can load its settings during the build; nothing is kept.
-RUN KH_SECRET_KEY=build-time-placeholder KH_ALLOWED_HOSTS=localhost KH_DATA_DIR=/tmp/build-data \
+RUN KH_SECRET_KEY=build-time-placeholder-not-a-secret-0123456789-abcdefghijklmnop KH_ALLOWED_HOSTS=localhost KH_DATA_DIR=/tmp/build-data \
     /app/.venv/bin/python manage.py compilemessages \
-    && KH_SECRET_KEY=build-time-placeholder KH_ALLOWED_HOSTS=localhost KH_DATA_DIR=/tmp/build-data \
+    && KH_SECRET_KEY=build-time-placeholder-not-a-secret-0123456789-abcdefghijklmnop KH_ALLOWED_HOSTS=localhost KH_DATA_DIR=/tmp/build-data \
     /app/.venv/bin/python manage.py collectstatic --noinput
 
 # --- Runtime stage: small image, non-root user ----------------------------------------------

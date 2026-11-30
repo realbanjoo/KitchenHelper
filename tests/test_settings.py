@@ -158,3 +158,12 @@ def test_sqlite_options_enable_wal_on_a_real_file(tmp_path: Path) -> None:
         connection.close()
     assert mode == "wal"
     assert options["transaction_mode"] == "IMMEDIATE"
+
+
+@pytest.mark.integration
+def test_a_short_secret_key_is_refused_without_echoing_it() -> None:
+    result = run_settings({"KH_SECRET_KEY": "changeme"})
+    assert result.returncode != 0
+    assert "KH_SECRET_KEY" in result.stderr
+    assert "at least 50" in result.stderr
+    assert "changeme" not in result.stderr.replace("KH_SECRET_KEY", "")

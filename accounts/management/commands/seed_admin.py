@@ -16,7 +16,7 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         user_model = get_user_model()
-        if user_model.objects.filter(is_superuser=True).exists():
+        if user_model.objects.filter(is_staff=True, is_superuser=True).exists():
             self.stdout.write("An admin already exists; nothing to do.")
             return
 

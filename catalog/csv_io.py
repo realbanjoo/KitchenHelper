@@ -120,14 +120,17 @@ def _records(text: str, required: Sequence[str]) -> Iterator[tuple[int, dict[str
     missing = [column for column in required if column not in fields]
     if missing:
         raise CatalogFileError(_("Missing columns: %(columns)s") % {"columns": ", ".join(missing)})
-    for record in reader:
-        if None in record or None in record.values():
-            yield reader.line_num, None
-            continue
-        row = {name: unsanitize_cell(str(value).strip()) for name, value in record.items()}
-        if not any(row.values()):
-            continue  # a blank line
-        yield reader.line_num, row
+    try:
+        for record in reader:
+            if None in record or None in record.values():
+                yield reader.line_num, None
+                continue
+            row = {name: unsanitize_cell(str(value).strip()) for name, value in record.items()}
+            if not any(row.values()):
+                continue  # a blank line
+            yield reader.line_num, row
+    except csv.Error as error:  # for example a single cell larger than the csv module allows
+        raise CatalogFileError(_("The file is not valid CSV.")) from error
 
 
 def _check_key(row: dict[str, str], line: int, seen: set[str], errors: list[RowError]) -> None:

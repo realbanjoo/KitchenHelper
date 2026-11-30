@@ -82,3 +82,11 @@ def test_a_weak_password_is_refused_without_echoing_it(
 
 def test_the_command_output_never_contains_the_password(admin_env: None) -> None:
     assert STRONG_PASSWORD not in run_command()
+
+
+def test_a_superuser_who_is_not_staff_does_not_count_as_an_admin(
+    admin_env: None, make_user: Callable[..., Any]
+) -> None:
+    make_user(email="odd@example.org", is_superuser=True, is_staff=False)
+    run_command()
+    assert User.objects.filter(email="admin@example.org", is_staff=True).exists()

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:52+0000\n"
+"POT-Creation-Date: 2026-11-30 09:07+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -56,6 +56,9 @@ msgstr "Adresse e-mail"
 
 msgid "Choose a password that is different from the current one."
 msgstr "Choisissez un mot de passe différent de l’actuel."
+
+msgid "There must always be at least one active admin."
+msgstr "Il doit toujours y avoir au moins un administrateur actif."
 
 msgid "email address"
 msgstr "adresse e-mail"
@@ -214,6 +217,10 @@ msgstr "Le fichier est vide."
 msgid "Missing columns: %(columns)s"
 msgstr "Colonnes manquantes : %(columns)s"
 
+#| msgid "The file is not UTF-8 text."
+msgid "The file is not valid CSV."
+msgstr "Le fichier n'est pas un CSV valide."
+
 msgid ""
 "Use lowercase letters, digits and underscores, starting with a letter or "
 "digit."
@@ -224,7 +231,6 @@ msgstr ""
 msgid "This key is already used earlier in the file."
 msgstr "Cette clé est déjà utilisée plus haut dans le fichier."
 
-#| msgid "This invitation link has expired."
 msgid "This name is required."
 msgstr "Ce nom est obligatoire."
 
@@ -275,7 +281,6 @@ msgid "Invalid catalog file name."
 msgstr "Nom de fichier de catalogue invalide."
 
 #, python-format
-#| msgid "%(name)s was removed from the household."
 msgid "%(name)s was not found in the catalog folder."
 msgstr "%(name)s est introuvable dans le dossier du catalogue."
 
@@ -311,7 +316,6 @@ msgstr ""
 msgid "English name"
 msgstr "Nom en anglais"
 
-#| msgid "Your name"
 msgid "French name"
 msgstr "Nom en français"
 
@@ -338,6 +342,22 @@ msgstr ""
 "Toujours sous la main (comme l’eau) : jamais sur une liste de courses ni en "
 "stock."
 
+#, python-format
+msgid ""
+"%(name)s: %(added)d added, %(existing)d already there, %(invalid)d invalid "
+"rows"
+msgstr ""
+"%(name)s : %(added)d ajoutés, %(existing)d déjà présents, %(invalid)d lignes"
+" invalides"
+
+#, python-format
+msgid "  line %(line)d, %(field)s: %(message)s"
+msgstr "  ligne %(line)d, %(field)s : %(message)s"
+
+#, python-format
+msgid "seeding failed: %(reason)s"
+msgstr "échec de l'initialisation : %(reason)s"
+
 msgid "Import CSV"
 msgstr "Importer un CSV"
 
@@ -354,7 +374,6 @@ msgstr ""
 "Choisissez un fichier CSV avec les mêmes colonnes qu’un export. Un fichier "
 "contenant une erreur ne modifie rien."
 
-#| msgid "Check your email"
 msgid "Check or import"
 msgstr "Vérifier ou importer"
 

@@ -101,3 +101,57 @@ def test_accounts_created_in_the_admin_must_change_their_password_at_first_sign_
     )
     created = User.objects.get(email="new@example.org")
     assert created.must_change_password is True
+
+
+# --- Keeping at least one working admin, and never deleting accounts ----------------------------
+
+
+def test_the_last_active_admin_cannot_be_blocked(make_admin: Callable[..., Any]) -> None:
+    from accounts import services
+
+    first, second = make_admin(email="a@example.org"), make_admin(email="b@example.org")
+    services.block_user(actor=first, target=second)  # fine: the first admin stays active
+    with pytest.raises(services.LastAdminError):
+        services.block_user(actor=second, target=first)  # would leave nobody
+    first.refresh_from_db()
+    assert first.is_active is True
+
+
+def test_the_admin_form_will_not_remove_the_last_admins_rights(
+    make_admin: Callable[..., Any],
+) -> None:
+    from django.forms.models import model_to_dict
+
+    from accounts.forms import AdminUserChangeForm
+
+    only_admin = make_admin(email="solo@example.org")
+    data = model_to_dict(only_admin)
+    data["is_superuser"] = False
+    form = AdminUserChangeForm(data, instance=only_admin)
+    assert not form.is_valid()
+    assert "at least one active admin" in str(form.errors)
+
+
+def test_the_admin_form_allows_changes_while_another_admin_remains(
+    make_admin: Callable[..., Any],
+) -> None:
+    from django.forms.models import model_to_dict
+
+    from accounts.forms import AdminUserChangeForm
+
+    make_admin(email="other@example.org")
+    admin = make_admin(email="me@example.org")
+    data = model_to_dict(admin)
+    data["is_superuser"] = False
+    assert AdminUserChangeForm(data, instance=admin).is_valid()
+
+
+def test_accounts_cannot_be_deleted_in_the_admin(
+    client: Client, signed_in_admin: Any, make_user: Callable[..., Any]
+) -> None:
+    friend = make_user()
+    delete_page = client.get(reverse("admin:accounts_user_delete", args=[friend.pk]))
+    assert delete_page.status_code == 403
+    changelist = client.get(reverse(CHANGELIST))
+    assert "delete_selected" not in changelist.content.decode()
+    assert User.objects.filter(pk=friend.pk).exists()

@@ -1,7 +1,6 @@
 # Secrets and local data
 .env
-data/
-backups/
+/data/
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm

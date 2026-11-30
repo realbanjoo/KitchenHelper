@@ -16,4 +16,5 @@ python manage.py seed_catalog || echo "WARNING: catalog seeding failed; continui
 exec gunicorn kitchenhelper.wsgi:application \
     --bind 0.0.0.0:8000 \
     --workers "${KH_WEB_WORKERS:-2}" \
-    --access-logfile -
+    --access-logfile - \
+    --logger-class core.gunicorn_logging.RedactingLogger

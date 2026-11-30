@@ -25,6 +25,19 @@ class SelfBlockError(DomainError):
     """An admin tried to block their own account."""
 
 
+class LastAdminError(DomainError):
+    """The change would leave the site without an active admin."""
+
+
+def other_active_admin_exists(excluding: User) -> bool:
+    """Is there an admin who can sign in, other than ``excluding``?"""
+    return (
+        User.objects.filter(is_staff=True, is_superuser=True, is_active=True)
+        .exclude(pk=excluding.pk)
+        .exists()
+    )
+
+
 def require_admin(actor: User) -> None:
     """Refuse the action unless ``actor`` is an admin."""
     if not actor.is_admin:
@@ -52,6 +65,8 @@ def block_user(*, actor: User, target: User) -> User:
     require_admin(actor)
     if actor.pk == target.pk:
         raise SelfBlockError(_("You cannot block yourself."))
+    if target.is_admin and target.is_active and not other_active_admin_exists(target):
+        raise LastAdminError(_("There must always be at least one active admin."))
     target.is_active = False
     target.save(update_fields=["is_active"])
     return target

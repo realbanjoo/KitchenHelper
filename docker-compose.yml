@@ -22,7 +22,15 @@ services:
     build: .
     image: kitchenhelper:local
     restart: unless-stopped
-    env_file: .env
+    # Only what the backup job needs: it never sees the GitHub token, the SMTP password or the
+    # first admin's password. Values are read from .env.
+    environment:
+      KH_SECRET_KEY: ${KH_SECRET_KEY:-}
+      KH_ALLOWED_HOSTS: ${KH_ALLOWED_HOSTS:-localhost}
+      KH_TIME_ZONE: ${KH_TIME_ZONE:-UTC}
+      KH_BACKUP_HOUR: ${KH_BACKUP_HOUR:-3}
+      KH_BACKUP_KEEP: ${KH_BACKUP_KEEP:-14}
+      KH_LOG_LEVEL: ${KH_LOG_LEVEL:-INFO}
     entrypoint: []
     command: ["python", "manage.py", "backup_scheduler"]
     healthcheck:

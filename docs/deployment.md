@@ -22,7 +22,7 @@ Edit `.env`. The settings that matter on day one:
 
 | Setting | What to put |
 |---------|-------------|
-| `KH_SECRET_KEY` | A long random string: `python3 -c "import secrets; print(secrets.token_urlsafe(64))"` |
+| `KH_SECRET_KEY` | At least 50 random characters: `python3 -c "import secrets; print(secrets.token_urlsafe(64))"` |
 | `KH_ALLOWED_HOSTS` | The host names people will use, comma separated (for example `kitchen.example.org`) |
 | `KH_ADMIN_EMAIL` | The first admin's email address |
 | `KH_ADMIN_NAME` | Their display name |

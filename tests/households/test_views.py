@@ -293,3 +293,12 @@ def test_the_detail_page_shows_buttons_only_to_moderators(
     assert "Create invite link" in client.get(detail(shared)).content.decode()
     client.force_login(marc)
     assert "Create invite link" not in client.get(detail(shared)).content.decode()
+
+
+def test_the_page_with_a_new_invite_link_is_never_cached(
+    client: Client, ana: Any, two_households: tuple[Any, Any]
+) -> None:
+    mine, _ = two_households
+    client.force_login(ana)
+    response = client.post(reverse("households:invite", kwargs={"household_id": mine.pk}))
+    assert "no-store" in response["Cache-Control"]

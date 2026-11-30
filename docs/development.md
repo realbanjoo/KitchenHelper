@@ -12,7 +12,7 @@ This is the short guide every contributor and coding agent reads first. When a p
 | Browser test | `uv run pytest -m e2e` |
 | Lint and format | `uv run ruff check .` and `uv run ruff format .` |
 | Type check | `uv run mypy .` (needs the `KH_*` placeholders that `scripts/checks.sh` sets) |
-| Run the dev server | `KH_SECRET_KEY=dev KH_ALLOWED_HOSTS=localhost KH_DEBUG=true uv run python manage.py runserver` |
+| Run the dev server | `KH_SECRET_KEY=$(python3 -c "print('d'*60)") KH_ALLOWED_HOSTS=localhost KH_DEBUG=true uv run python manage.py runserver` |
 | New migration | `uv run python manage.py makemigrations` (commit the file) |
 | Update French text | `uv run python manage.py makemessages -l fr --no-location --no-obsolete --ignore=.venv --ignore=.claude --ignore=staticfiles --ignore=tests`, fill in the empty `msgstr` entries in `locale/fr/LC_MESSAGES/django.po`, then `uv run python manage.py compilemessages` |
 

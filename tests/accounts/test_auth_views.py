@@ -169,3 +169,30 @@ def test_a_weak_new_password_is_refused(
     assert response.status_code == 200
     user.refresh_from_db()
     assert user.must_change_password is True
+
+
+# --- The admin site's own sign-in page has no rate limit, so it is not used ----------------------
+
+
+def test_the_admin_sign_in_page_hands_over_to_the_app_sign_in_and_keeps_next(
+    client: Client,
+) -> None:
+    response = client.get("/admin/login/?next=/admin/")
+    assert response.status_code == 302
+    assert response["Location"] == "/accounts/login/?next=/admin/"
+
+
+def test_posting_credentials_to_the_admin_sign_in_page_does_not_sign_anyone_in(
+    client: Client, make_admin: Callable[..., Any], default_password: str
+) -> None:
+    make_admin(email="root@example.org")
+    response = client.post(
+        "/admin/login/", {"username": "root@example.org", "password": default_password}
+    )
+    assert response.status_code == 302
+    assert "_auth_user_id" not in client.session
+
+
+def test_a_visitor_sent_to_the_admin_lands_on_the_rate_limited_page(client: Client) -> None:
+    response = client.get("/admin/", follow=True)
+    assert response.redirect_chain[-1][0].startswith("/accounts/login/")

@@ -67,6 +67,11 @@ class UserAdmin(DjangoUserAdmin):
         """The user actions are for admins (superusers) only."""
         return bool(request.user.is_superuser)
 
+    def has_delete_permission(self, request: HttpRequest, obj: User | None = None) -> bool:
+        """Accounts are blocked, never deleted: deleting one could leave a household with no
+        moderator, and would remove the person's history."""
+        return False
+
     def save_model(self, request: HttpRequest, obj: User, form: ModelForm, change: bool) -> None:
         if not change:
             obj.must_change_password = True  # accounts made here choose their own password

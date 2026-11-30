@@ -10,6 +10,7 @@ from django.contrib.auth.forms import (
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import User
+from accounts.services import other_active_admin_exists
 
 
 class EmailAuthenticationForm(AuthenticationForm):
@@ -37,11 +38,22 @@ class DifferentPasswordChangeForm(PasswordChangeForm):
 
 
 class AdminUserChangeForm(UserChangeForm):
-    """Edit an account in the admin site."""
+    """Edit an account in the admin site. The last active admin cannot lose admin rights."""
 
     class Meta:
         model = User
         fields = "__all__"
+
+    def clean(self) -> dict[str, object]:
+        cleaned = super().clean() or {}
+        user = self.instance
+        if user.pk and user.is_admin and user.is_active:
+            keeps_admin_rights = all(
+                cleaned.get(flag, True) for flag in ("is_active", "is_staff", "is_superuser")
+            )
+            if not keeps_admin_rights and not other_active_admin_exists(user):
+                raise forms.ValidationError(_("There must always be at least one active admin."))
+        return dict(cleaned)
 
 
 class AdminUserCreationForm(UserCreationForm):
