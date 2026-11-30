@@ -36,7 +36,7 @@ You never type the tokens again.
 `https://github.com/realbanjoo/KitchenHelper/actions/workflows/preview.yml`
 
 1. Open the link → **Run workflow** → Run.
-2. Open the run. The address is in the title of the second job ("Preview at http://..."), which
+2. Open the run. The address is in the title of the second job ("Preview at http://... · catalog OK"), which
    the GitHub mobile app shows. The first job's log also has it, and in a browser the run page has
    a notice and a Summary with the address and, if you did not save one, the temporary password. After a few minutes (a minute or two if the server is reused), its **summary**
    shows the address to open and the temporary admin password. It appears as soon as the server is ready (the first job finishes), while a second job keeps watching for idleness.
@@ -71,3 +71,11 @@ and an SSH key worked out from the token, so there is no second secret to store.
 copied over, `deploy/preview/remote_up.sh` writes a throwaway `.env` with fresh random secrets on
 the first run and builds the image, and the server is considered idle when the web log shows no
 requests (other than health checks and static files) for an hour.
+
+## Checking the private catalog
+
+With `KH_CATALOG_GITHUB_TOKEN` saved, the preview should load the catalog from your private
+repository. The second job's title ends in `catalog OK` when it did (116 ingredients, 23 tools,
+loaded from GitHub). `catalog CHECK LOG` means something is off: open the first job's log, the
+line starting `Catalog:` says what (for example "GitHub refused the token", or "not from GitHub"
+when the bundled copy was used instead).

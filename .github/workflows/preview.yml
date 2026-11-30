@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       url: ${{ steps.up.outputs.url }}
+      catalog: ${{ steps.up.outputs.catalog }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -43,7 +44,7 @@ jobs:
   # after the (up to hours long) wait for it to go idle.
   watch:
     # The address shows up in this title (the mobile app shows job titles, not summaries).
-    name: "Preview at ${{ needs.start.outputs.url }} (deleted after an hour without visits)"
+    name: "Preview at ${{ needs.start.outputs.url }} · catalog ${{ needs.start.outputs.catalog }} · deleted after 1 h idle"
     needs: start
     runs-on: ubuntu-latest
     timeout-minutes: 350

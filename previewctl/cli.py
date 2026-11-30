@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from previewctl import service
+from previewctl.catalog_report import summarize
 from previewctl.hetzner import Hetzner, HetznerError, urllib_request
 from previewctl.keys import derive_keypair
 from previewctl.remote import Remote, RemoteError
@@ -123,10 +124,18 @@ def main(argv: list[str] | None = None) -> int:
             if os.environ.get("GITHUB_ACTIONS"):
                 print(_notice(result))
             print(f"Preview is ready at {result.url}")
+            wants_github = bool(os.environ.get("KH_CATALOG_GITHUB_TOKEN", "").strip())
+            verdict = summarize(result.catalog, expect_github=wants_github)
+            print(f"Catalog: {verdict.text}")
+            if not verdict.ok:
+                print(f"::warning title=Catalog::{verdict.text}")
             if os.environ.get("GITHUB_OUTPUT"):
-                # Only the address: it becomes the title of the next job, which anyone can see.
+                # Only the address and a one-word catalog verdict: they become the title of the
+                # next job, which anyone can see. Never a password.
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
-                    handle.write(f"url={result.url}\n")
+                    handle.write(
+                        f"url={result.url}\ncatalog={'OK' if verdict.ok else 'CHECK LOG'}\n"
+                    )
             if args.summary:
                 with open(args.summary, "a", encoding="utf-8") as handle:
                     handle.write(_summary(result))

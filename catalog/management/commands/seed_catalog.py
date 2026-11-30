@@ -5,10 +5,26 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from catalog.github_source import CatalogFetchError, source_from_settings
+from catalog.github_source import (
+    CatalogFetchError,
+    CatalogSource,
+    DirectorySource,
+    GitHubSource,
+    source_from_settings,
+)
 from catalog.seeding import seed_catalog
 
 logger = logging.getLogger(__name__)
+
+
+def _describe(source: CatalogSource) -> str:
+    """Where the catalog comes from. Never includes the token."""
+    if isinstance(source, GitHubSource):
+        folder = f"/{source.path}" if source.path else ""
+        return f"GitHub {source.repo}{folder}"
+    if isinstance(source, DirectorySource):
+        return f"folder {source.root}"
+    return "unknown"
 
 
 class Command(BaseCommand):
@@ -32,6 +48,7 @@ class Command(BaseCommand):
         if source is None:
             self.stdout.write("Seeding skipped: no catalog source configured.")
             return
+        self.stdout.write(f"Catalog source: {_describe(source)}")
         report = seed_catalog(source)
         for line in report.lines():
             self.stdout.write(line)
