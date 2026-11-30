@@ -82,6 +82,7 @@ class FakeRemote:
         self.unreachable = unreachable
         self.commands: list[str] = []
         self.synced = 0
+        self.files: dict[str, str] = {}
 
     def wait_until_ready(self) -> None:
         if self.unreachable:
@@ -90,10 +91,16 @@ class FakeRemote:
     def sync(self, source: Any) -> None:
         self.synced += 1
 
+    def write_file(self, path: str, content: str) -> None:
+        self.files[path] = content
+        self.commands.append(f"write {path}")
+
     def run(self, command: str) -> str:
         self.commands.append(command)
         if self.unreachable or (self.fail_deploy and "remote_up" in command):
             raise RemoteError("deploy failed")
+        if "grep" in command:
+            return "catalog: ingredients: 116 added, 0 already there, 0 invalid rows\n"
         if "logs" in command:
             line = '1.2.3.4 - - [x] "GET /accounts/login/ HTTP/1.1" 200 5 "-" "x"\n'
             return line * self.requests
@@ -102,7 +109,7 @@ class FakeRemote:
         return ""
 
 
-def run_up(client: FakeClient, remotes: list[FakeRemote]) -> Any:
+def run_up(client: FakeClient, remotes: list[FakeRemote], catalog_env: str = "") -> Any:
     queue = list(remotes)
     return up(
         client,
@@ -110,6 +117,7 @@ def run_up(client: FakeClient, remotes: list[FakeRemote]) -> Any:
         source=".",
         public_key="ssh-ed25519 AAA",
         now=NOW,
+        catalog_env=catalog_env,
     )
 
 
@@ -123,6 +131,22 @@ def test_with_no_server_a_new_cheapest_one_is_created_and_deployed() -> None:
     assert remote.synced == 1
     assert any("remote_up" in c for c in remote.commands)
     assert client.labels[51]["touched"] == str(int(NOW))
+
+
+def test_catalog_settings_are_written_before_the_start_script_and_the_outcome_is_reported() -> None:
+    remote = FakeRemote()
+    result = run_up(FakeClient(), [remote], catalog_env="KH_CATALOG_GITHUB_TOKEN=s3cret\n")
+    assert remote.files == {"/opt/kh-preview/catalog.env": "KH_CATALOG_GITHUB_TOKEN=s3cret\n"}
+    write_at = remote.commands.index("write /opt/kh-preview/catalog.env")
+    start_at = next(i for i, c in enumerate(remote.commands) if "remote_up" in c)
+    assert write_at < start_at
+    assert "116 added" in result.catalog
+
+
+def test_without_catalog_settings_no_file_is_written() -> None:
+    remote = FakeRemote()
+    run_up(FakeClient(), [remote])
+    assert remote.files == {}
 
 
 def test_a_sold_out_type_falls_back_to_the_next_one() -> None:

@@ -41,7 +41,9 @@ def configured(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 def test_up_prints_the_address_and_writes_the_summary(
     configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    result = cli.service.PreviewResult("http://203.0.113.5", "Temporary password: abc", False)
+    result = cli.service.PreviewResult(
+        "http://203.0.113.5", "Temporary password: abc", False, "catalog: 116 added"
+    )
     monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: result)
     summary = configured / "summary.md"
     assert cli.main(["up", "--summary", str(summary)]) == 0
@@ -49,6 +51,7 @@ def test_up_prints_the_address_and_writes_the_summary(
     text = summary.read_text()
     assert "http://203.0.113.5" in text
     assert "Temporary password: abc" in text
+    assert "catalog: 116 added" in text
     assert "deleted automatically after an hour" in text
 
 
@@ -89,3 +92,25 @@ def test_the_remote_is_built_from_the_servers_address(
     monkeypatch.setattr(cli.service, "check_idle", fake_sweep)
     assert cli.main(["sweep"]) == 0
     assert built == ["203.0.113.8"]
+
+
+def test_catalog_settings_need_a_token_and_a_plain_repository_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("KH_CATALOG_GITHUB_TOKEN", raising=False)
+    monkeypatch.setenv("KH_CATALOG_GITHUB_REPO", "acme/catalog")
+    assert cli.catalog_settings() == ""
+    monkeypatch.setenv("KH_CATALOG_GITHUB_TOKEN", "  tok_123  ")
+    assert cli.catalog_settings() == (
+        "KH_CATALOG_GITHUB_REPO=acme/catalog\nKH_CATALOG_GITHUB_TOKEN=tok_123\n"
+    )
+
+
+@pytest.mark.parametrize("bad", ["a\nKH_SECRET_KEY=x", "tok en", "tok'quote"])
+def test_catalog_values_that_could_break_the_settings_file_are_refused(
+    monkeypatch: pytest.MonkeyPatch, bad: str
+) -> None:
+    monkeypatch.setenv("KH_CATALOG_GITHUB_REPO", "acme/catalog")
+    monkeypatch.setenv("KH_CATALOG_GITHUB_TOKEN", bad)
+    with pytest.raises(cli.HetznerError, match="KH_CATALOG_GITHUB_TOKEN"):
+        cli.catalog_settings()

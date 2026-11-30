@@ -23,6 +23,7 @@ from previewctl.remote import REMOTE_DIR, RemoteError
 
 SERVER_NAME = "kitchenhelper-preview"
 CREDENTIALS_FILE = "/opt/kh-preview/summary.txt"
+CATALOG_ENV_FILE = "/opt/kh-preview/catalog.env"
 UNAVAILABLE_CODES = {"resource_unavailable", "placement_error", "unsupported_error"}
 WATCH_INTERVAL_SECONDS = 300
 MAX_WATCH_SECONDS = 5.5 * 3600  # GitHub stops jobs after 6 hours
@@ -42,6 +43,7 @@ class Client(Protocol):
 class RemoteLike(Protocol):
     def wait_until_ready(self) -> None: ...
     def sync(self, source: Path | str) -> None: ...
+    def write_file(self, path: str, content: str) -> None: ...
     def run(self, command: str) -> str: ...
 
 
@@ -53,6 +55,7 @@ class PreviewResult:
     url: str
     credentials: str
     reused: bool
+    catalog: str = ""
 
 
 def _ip(server: dict[str, Any]) -> str:
@@ -76,14 +79,22 @@ def _create(client: Client, public_key: str) -> dict[str, Any]:
     raise HetznerError("No server type is available right now. Try again in a few minutes.")
 
 
-def _deploy(remote: RemoteLike, source: Path | str) -> None:
+def _deploy(remote: RemoteLike, source: Path | str, catalog_env: str) -> None:
     remote.wait_until_ready()
     remote.sync(source)
+    if catalog_env:
+        remote.write_file(CATALOG_ENV_FILE, catalog_env)
     remote.run(f"cd {REMOTE_DIR} && sh deploy/preview/remote_up.sh")
 
 
 def up(
-    client: Client, *, make_remote: MakeRemote, source: Path | str, public_key: str, now: float
+    client: Client,
+    *,
+    make_remote: MakeRemote,
+    source: Path | str,
+    public_key: str,
+    now: float,
+    catalog_env: str = "",
 ) -> PreviewResult:
     """Make sure a preview server is running the current code and return how to reach it."""
     current = plan(client.servers())
@@ -95,7 +106,7 @@ def up(
         _touch(client, server, now)  # so the idle sweep leaves it alone while we deploy
         remote = make_remote(_ip(server))
         try:
-            _deploy(remote, source)
+            _deploy(remote, source, catalog_env)
         except RemoteError:
             client.delete_server(server["id"])
             server, reused = None, False
@@ -103,10 +114,14 @@ def up(
         server = _create(client, public_key)
         _touch(client, server, now)
         remote = make_remote(_ip(server))
-        _deploy(remote, source)
+        _deploy(remote, source, catalog_env)
 
     credentials = remote.run(f"cat {CREDENTIALS_FILE} 2>/dev/null || true")
-    return PreviewResult(f"http://{_ip(server)}", credentials, reused)
+    catalog = remote.run(
+        f"cd {REMOTE_DIR} && docker compose logs --no-log-prefix web 2>&1"
+        " | grep -iE 'catalog|seeding|already there' | tail -8 || true"
+    )
+    return PreviewResult(f"http://{_ip(server)}", credentials, reused, catalog.strip())
 
 
 def check_idle(client: Client, *, make_remote: MakeRemote, now: float) -> str:

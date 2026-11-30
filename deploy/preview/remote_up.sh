@@ -20,10 +20,17 @@ KH_ADMIN_NAME=Preview Admin
 KH_ADMIN_PASSWORD=$PASS
 KH_PORT=80
 KH_BIND=0.0.0.0
-KH_CATALOG_DIR=/app/starter-catalog
 ENV
   printf 'Address: http://%s\nAdmin email: admin@preview.example.org\nTemporary password: %s\n' \
     "$IP" "$PASS" > "$STATE/summary.txt"
+fi
+
+# Catalog source: the private repository when settings were sent, else the copy in the image.
+sed -i '/^KH_CATALOG_/d' .env
+if [ -f "$STATE/catalog.env" ]; then
+  cat "$STATE/catalog.env" >> .env
+else
+  echo "KH_CATALOG_DIR=/app/starter-catalog" >> .env
 fi
 
 docker compose up -d --build web

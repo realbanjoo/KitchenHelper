@@ -13,10 +13,16 @@ you get a fresh one.
 3. On GitHub, open the repository → Settings → Secrets and variables → Actions → **New repository
    secret**. Name: `HCLOUD_TOKEN`. Value: the token. Save.
    The token is stored encrypted, GitHub never shows it again, and only the preview workflows read it.
-4. The workflows only show up in GitHub once they are on the default branch (`main`), so merge the
+5. The workflows only show up in GitHub once they are on the default branch (`main`), so merge the
    branch that adds them.
 
-You never type the token again.
+4. **Optional: load the catalog from your private repository.** Create a fine-grained GitHub token
+   (GitHub → Settings → Developer settings → Fine-grained tokens): only repository
+   `kitchen-catalog`, permission Contents → Read-only. Add it as a second repository secret named
+   `KH_CATALOG_GITHUB_TOKEN`. Without it, previews use the catalog bundled with the app.
+   The run summary has a "Catalog loading" section showing what happened.
+
+You never type the tokens again.
 
 ## Using it
 

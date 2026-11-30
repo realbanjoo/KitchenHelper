@@ -51,6 +51,12 @@ class Remote:
     def run(self, command: str) -> str:
         return self._execute([*self._ssh, f"root@{self.host}", command])
 
+    def write_file(self, path: str, content: str) -> None:
+        """Write a file readable by root only. The content travels over stdin, not the command."""
+        directory = path.rsplit("/", 1)[0]
+        command = f"umask 077 && mkdir -p {shlex.quote(directory)} && cat > {shlex.quote(path)}"
+        self._execute([*self._ssh, f"root@{self.host}", command], stdin=content)
+
     def wait_until_ready(
         self,
         sleep: Callable[[float], Any] = time.sleep,
@@ -84,9 +90,14 @@ class Remote:
         ]
         self._execute(command)
 
-    def _execute(self, command: list[str]) -> str:
-        result = self._run( 
-            command, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SECONDS, check=False
+    def _execute(self, command: list[str], stdin: str | None = None) -> str:
+        result = self._run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=COMMAND_TIMEOUT_SECONDS,
+            check=False,
+            input=stdin,
         )
         if result.returncode != 0:
             tail = (result.stderr or result.stdout).strip()[-500:]

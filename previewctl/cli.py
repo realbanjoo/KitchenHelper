@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -25,6 +26,21 @@ def prepare_key(ssh_dir: Path) -> str:
     return public
 
 
+_SAFE_VALUE = re.compile(r"^[A-Za-z0-9_./:@+=-]+$")
+
+
+def catalog_settings() -> str:
+    """Settings that make the preview load the catalog from the private repository, or ""."""
+    token = os.environ.get("KH_CATALOG_GITHUB_TOKEN", "").strip()
+    if not token:
+        return ""
+    repo = os.environ.get("KH_CATALOG_GITHUB_REPO", "").strip()
+    for name, value in (("KH_CATALOG_GITHUB_REPO", repo), ("KH_CATALOG_GITHUB_TOKEN", token)):
+        if not _SAFE_VALUE.match(value):
+            raise HetznerError(f"{name} is empty or contains characters that are not allowed.")
+    return f"KH_CATALOG_GITHUB_REPO={repo}\nKH_CATALOG_GITHUB_TOKEN={token}\n"
+
+
 def _summary(result: service.PreviewResult) -> str:
     state = (
         "Reused the running preview server." if result.reused else "Started a new preview server."
@@ -39,6 +55,12 @@ def _summary(result: service.PreviewResult) -> str:
             "",
             "```",
             result.credentials.strip() or "Sign in with the admin you chose earlier.",
+            "```",
+            "",
+            "Catalog loading:",
+            "",
+            "```",
+            result.catalog or "no catalog messages found",
             "```",
             "",
             "The password only works until you first sign in (you then choose your own).",
@@ -74,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
                 source=args.source,
                 public_key=public_key,
                 now=time.time(),
+                catalog_env=catalog_settings(),
             )
             print(f"Preview is ready at {result.url}")
             if args.summary:
