@@ -5,7 +5,7 @@
   <h1>{% trans "Add to stock" %}</h1>
   <form method="get" class="stack" role="search">
     <label>{% trans "What did you buy?" %}
-      <input type="text" name="q" value="{{ q }}" autocomplete="off" autofocus>
+      <input type="search" name="q" value="{{ q }}" autocomplete="off" autofocus enterkeyhint="search">
     </label>
     <button type="submit">{% trans "Search" %}</button>
   </form>

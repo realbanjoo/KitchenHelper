@@ -116,8 +116,8 @@ class CatalogAdmin(admin.ModelAdmin):
             "new": sum(1 for row in parsed.rows if row.key not in existing),
             "existing": sum(1 for row in parsed.rows if row.key in existing),
         }
-        if form.cleaned_data["dry_run"]:
-            return
+        if "import" not in request.POST:
+            return  # "Check the file" (also what Enter does): never changes anything
         result = self.apply(parsed.rows, update_existing=form.cleaned_data["update_existing"])
         messages.success(
             request,

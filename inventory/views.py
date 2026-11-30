@@ -285,15 +285,15 @@ class StockUseView(ItemView):
         buttons = (
             []
             if level
-            else [{"name": "all", "value": "1", "label": _("Used it all"), "css": "secondary"}]
+            else [{"name": "all", "value": "1", "label": _("Use all"), "css": "secondary"}]
         )
         return self.form_page(
             request,
             item,
-            heading=_("Used %(name)s") % {"name": item.display_name},
+            heading=_("Use %(name)s") % {"name": item.display_name},
             intro=_("It will go one level down.") if level else _("How much did you use?"),
             form=form,
-            submit_label=_("One level down") if level else _("Used"),
+            submit_label=_("Lower the level") if level else _("Use"),
             extra_buttons=buttons,
         )
 

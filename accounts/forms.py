@@ -1,5 +1,7 @@
 """Forms for sign-in, password change and the admin site."""
 
+from typing import Any
+
 from django import forms
 from django.contrib.auth.forms import (
     AuthenticationForm,
@@ -25,6 +27,12 @@ class EmailAuthenticationForm(AuthenticationForm):
         label=_("Email address"),
         widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}),
     )
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # Phone keyboards label the Enter key from this: "Next" after the email, "Go" to sign in.
+        self.fields["username"].widget.attrs["enterkeyhint"] = "next"
+        self.fields["password"].widget.attrs["enterkeyhint"] = "go"
 
     def clean_username(self) -> str:
         return str(self.cleaned_data["username"]).strip().lower()

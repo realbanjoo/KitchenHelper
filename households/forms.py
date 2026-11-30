@@ -9,7 +9,12 @@ from accounts.models import User
 
 
 class HouseholdForm(forms.Form):
-    name = forms.CharField(label=_("Household name"), max_length=100, strip=True)
+    name = forms.CharField(
+        label=_("Household name"),
+        max_length=100,
+        strip=True,
+        widget=forms.TextInput(attrs={"enterkeyhint": "done"}),
+    )
 
 
 class InviteSignUpForm(forms.Form):

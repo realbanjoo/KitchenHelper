@@ -41,7 +41,9 @@ def _amount_field(label: StrOrPromise, *, required: bool = True) -> forms.Decima
         min_value=MIN_AMOUNT,
         max_digits=MAX_DIGITS,
         decimal_places=DECIMAL_PLACES,
-        widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+        widget=forms.TextInput(
+            attrs={"inputmode": "decimal", "autocomplete": "off", "enterkeyhint": "done"}
+        ),
     )
 
 
@@ -116,7 +118,7 @@ class UseForm(forms.Form):
         super().__init__(*args, **kwargs)
         if measure_type is not MeasureType.LEVEL:
             unit = unit_label or UNIT_FOR[measure_type]
-            self.fields["amount"] = _amount_field(_("Used (%(unit)s)") % {"unit": unit})
+            self.fields["amount"] = _amount_field(_("Amount used (%(unit)s)") % {"unit": unit})
 
 
 class MoveForm(forms.Form):

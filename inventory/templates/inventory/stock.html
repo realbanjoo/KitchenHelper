@@ -25,7 +25,7 @@
         {% if row.expiry.state != 'none' %} · <span class="expiry expiry-{{ row.expiry.state }}">{{ row.expiry|expiry_text }}</span>{% endif %}
       </div>
       <div class="stock-actions">
-        <a class="button secondary" href="{% url 'inventory:used' household_id=household.pk item_id=row.item.pk %}">{% trans "Used" %}</a>
+        <a class="button secondary" href="{% url 'inventory:used' household_id=household.pk item_id=row.item.pk %}">{% trans "Use" %}</a>
         <a class="button quiet" href="{% url 'inventory:move' household_id=household.pk item_id=row.item.pk %}">{% trans "Move" %}</a>
         <a class="button quiet" href="{% url 'inventory:edit' household_id=household.pk item_id=row.item.pk %}">{% trans "Edit" %}</a>
         <a class="button quiet danger-text" href="{% url 'inventory:discard' household_id=household.pk item_id=row.item.pk %}">{% trans "Throw away" %}</a>

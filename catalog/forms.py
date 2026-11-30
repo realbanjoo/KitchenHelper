@@ -8,18 +8,13 @@ from catalog.csv_io import MAX_CSV_BYTES
 
 
 class CatalogImportForm(forms.Form):
-    """Upload a CSV file; by default only check it."""
+    """Upload a CSV file. The button pressed decides: "Check the file" or "Import now"."""
 
     file = forms.FileField(label=_("CSV file"))
     update_existing = forms.BooleanField(
         required=False,
         label=_("Update entries that already exist"),
         help_text=_("Leave this off to add new entries only."),
-    )
-    dry_run = forms.BooleanField(
-        required=False,
-        initial=True,
-        label=_("Only check the file, change nothing"),
     )
 
     def clean_file(self) -> UploadedFile:

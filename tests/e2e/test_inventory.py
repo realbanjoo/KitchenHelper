@@ -69,9 +69,9 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
     expect(page.get_by_text("1 kg", exact=True)).to_be_visible()
 
     # Use 200 g.
-    page.get_by_role("link", name="Used", exact=True).click()
+    page.get_by_role("link", name="Use", exact=True).click()
     page.fill('input[name="amount"]', "200")
-    page.get_by_role("button", name="Used", exact=True).click()
+    page.get_by_role("button", name="Use", exact=True).click()
     expect(page.get_by_text("800 g", exact=True)).to_be_visible()
 
     # Add a level item and throw it away with a reason.
@@ -94,8 +94,8 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
 
     # Tools: tick the pan.
     page.get_by_role("link", name="Tools", exact=True).click()
-    page.get_by_role("button", name="I don't have it").click()
-    expect(page.get_by_role("button", name="I have it")).to_be_visible()
+    page.get_by_role("button", name="Mark as owned").click()
+    expect(page.get_by_role("button", name="Mark as missing")).to_be_visible()
 
     # Nothing forces sideways scrolling on the smallest phones.
     page.set_viewport_size({"width": 320, "height": 640})
