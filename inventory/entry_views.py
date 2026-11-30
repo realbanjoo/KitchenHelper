@@ -1,0 +1,112 @@
+"""Pages for adding something that is not in the catalog: custom ingredients and dishes."""
+
+from typing import Any
+
+from django.contrib import messages
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from catalog.measures import StorageLocation
+from core.errors import DomainError
+from inventory import services
+from inventory.defaults import suggest_dish
+from inventory.forms import CustomIngredientForm, DishForm
+from inventory.models import KnownDish
+from inventory.views import StockPageView, _user
+
+KNOWN_DISH_LIMIT = 10
+
+
+class CustomIngredientCreateView(StockPageView):
+    """Create an "other / not in the list" ingredient, then go straight to adding it."""
+
+    def _page(self, request: HttpRequest, form: CustomIngredientForm) -> HttpResponse:
+        return self.page(
+            request,
+            "inventory/form_page.html",
+            heading=_("Something that is not in the list"),
+            intro=_("Only your household sees it. An admin can add it to the shared list later."),
+            form=form,
+            submit_label=_("Continue"),
+            back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+        )
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        form = CustomIngredientForm(initial={"default_location": StorageLocation.PANTRY.value})
+        return self._page(request, form)
+
+    def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        form = CustomIngredientForm(request.POST)
+        if not form.is_valid():
+            return self._page(request, form)
+        data = form.cleaned_data
+        try:
+            custom = services.create_custom_ingredient(
+                actor=_user(request),
+                household=self.household,
+                name=data["name"],
+                measure_type=data["measure_type"],
+                default_location=data["default_location"],
+                default_shelf_life_days=data["shelf_life_days"],
+            )
+        except DomainError as error:
+            self.fail(request, error)
+            return self._page(request, form)
+        return redirect("inventory:add_custom", household_id=self.household.pk, custom_id=custom.pk)
+
+
+class DishAddView(StockPageView):
+    """A bought or hand-entered dish, counted in portions."""
+
+    def _known(self) -> list[KnownDish]:
+        return list(KnownDish.objects.filter(household=self.household)[:KNOWN_DISH_LIMIT])
+
+    def _page(self, request: HttpRequest, form: DishForm) -> HttpResponse:
+        return self.page(
+            request,
+            "inventory/dish_form.html",
+            heading=_("Add a dish"),
+            intro=_("A ready meal you bought, or something you cooked and want to keep track of."),
+            form=form,
+            submit_label=_("Add to stock"),
+            known_dishes=self._known(),
+            back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+        )
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        suggestion = suggest_dish()
+        initial: dict[str, object] = {
+            "portions": suggestion.amount,
+            "location": suggestion.location.value,
+        }
+        known_id = request.GET.get("known", "")
+        known = (
+            KnownDish.objects.filter(household=self.household, pk=int(known_id)).first()
+            if known_id.isdigit()
+            else None
+        )
+        if known is not None:
+            initial["name"] = known.name
+        return self._page(request, DishForm(initial=initial))
+
+    def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        form = DishForm(request.POST)
+        if not form.is_valid():
+            return self._page(request, form)
+        data = form.cleaned_data
+        try:
+            services.add_dish(
+                actor=_user(request),
+                household=self.household,
+                name=data["name"],
+                portions=data["portions"],
+                location=data["location"],
+                expiry_date=data["expiry_date"],
+            )
+        except DomainError as error:
+            self.fail(request, error)
+            return self._page(request, form)
+        messages.success(request, _("Added %(what)s.") % {"what": data["name"]})
+        return redirect(self.stock_url)

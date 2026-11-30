@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from inventory import views
+from inventory import entry_views, views
 
 app_name = "inventory"
 
@@ -17,4 +17,11 @@ urlpatterns = [
     path(f"{_H}/stock/<int:item_id>/used/", views.StockUseView.as_view(), name="used"),
     path(f"{_H}/stock/<int:item_id>/move/", views.StockMoveView.as_view(), name="move"),
     path(f"{_H}/stock/<int:item_id>/discard/", views.StockDiscardView.as_view(), name="discard"),
+    path(
+        f"{_H}/stock/custom/new/",
+        entry_views.CustomIngredientCreateView.as_view(),
+        name="custom_new",
+    ),
+    path(f"{_H}/stock/dish/new/", entry_views.DishAddView.as_view(), name="add_dish"),
+    path(f"{_H}/stock/history/", views.HistoryView.as_view(), name="history"),
 ]

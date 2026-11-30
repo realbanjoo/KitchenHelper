@@ -406,3 +406,13 @@ class StockDiscardView(ItemView):
             return self._page(request, item, form)
         messages.success(request, _("Thrown away."))
         return self.to_stock()
+
+
+# --- History ---------------------------------------------------------------------------------
+
+
+class HistoryView(StockPageView):
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        return self.page(
+            request, "inventory/history.html", rows=queries.history_rows(self.household)
+        )

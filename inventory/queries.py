@@ -5,9 +5,15 @@ from datetime import date
 
 from django.utils import timezone
 
-from catalog.measures import Level
+from catalog.measures import Level, MeasureType
 from households.models import Household
-from inventory.defaults import ExpiryStatus, expiry_status, format_portions, format_quantity
+from inventory.defaults import (
+    ExpiryStatus,
+    expiry_status,
+    format_portions,
+    format_quantity,
+    level_label,
+)
 from inventory.models import StockEvent, StockItem, StockKind
 
 DEFAULT_HISTORY_LIMIT = 50
@@ -59,3 +65,34 @@ def stock_for_household(
 def recent_events(household: Household, limit: int = DEFAULT_HISTORY_LIMIT) -> list[StockEvent]:
     """The latest changes to the household's stock, newest first."""
     return list(StockEvent.objects.filter(household=household).select_related("actor")[:limit])
+
+
+UNIT_MEASURE = {
+    "g": MeasureType.WEIGHT,
+    "ml": MeasureType.VOLUME,
+    "item": MeasureType.COUNT,
+}
+
+
+@dataclass(frozen=True)
+class EventRow:
+    """One history entry, ready to show."""
+
+    event: StockEvent
+    text: str
+
+
+def describe_event(event: StockEvent) -> str:
+    """The amount or level an event is about, in words ("200 g", "A bit left")."""
+    if event.level:
+        return level_label(Level(event.level))
+    if event.amount is None:
+        return ""
+    if event.unit == "portion":
+        return format_portions(event.amount)
+    measure = UNIT_MEASURE.get(event.unit, MeasureType.COUNT)
+    return format_quantity(measure, event.amount, None)
+
+
+def history_rows(household: Household, limit: int = DEFAULT_HISTORY_LIMIT) -> list[EventRow]:
+    return [EventRow(event, describe_event(event)) for event in recent_events(household, limit)]

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "History" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "History" %}</h1>
+  <p class="muted">{% trans "The latest changes to your stock, newest first." %}</p>
+  {% for row in rows %}
+    <div class="card">
+      <div class="stock-row-head">
+        <span class="stock-name">{{ row.event.get_kind_display }} · {{ row.event.item_name }}</span>
+        <span>{{ row.text }}</span>
+      </div>
+      <div class="stock-meta">
+        {% if row.event.reason %}{{ row.event.get_reason_display }} · {% endif %}
+        {% if row.event.actor %}{{ row.event.actor.display_name }} · {% endif %}
+        {{ row.event.created_at|date:"SHORT_DATETIME_FORMAT" }}
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty-state">
+      <h2>{% trans "Nothing yet" %}</h2>
+      <p>{% trans "Adding, using, moving and throwing away stock will show up here." %}</p>
+    </div>
+  {% endfor %}
+  <p><a class="button secondary" href="{% url 'inventory:stock' household_id=household.pk %}">{% trans "Back to stock" %}</a></p>
+{% endblock %}

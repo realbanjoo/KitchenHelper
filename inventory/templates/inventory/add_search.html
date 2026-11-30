@@ -19,4 +19,8 @@
       {% if q %}<p class="muted">{% trans "No match." %}</p>{% endif %}
     {% endfor %}
   </div>
+  <div class="page-actions">
+    <a class="button secondary" href="{% url 'inventory:custom_new' household_id=household.pk %}">{% trans "Add something that is not in the list" %}</a>
+    <a class="button secondary" href="{% url 'inventory:add_dish' household_id=household.pk %}">{% trans "Add a dish" %}</a>
+  </div>
 {% endblock %}

@@ -1,0 +1,220 @@
+"""Tests for custom ingredients, dishes and the history page."""
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from catalog.measures import MeasureType
+from inventory import removal, services
+from inventory.models import CustomIngredient, EventKind, KnownDish, StockEvent, StockItem
+
+pytestmark = [pytest.mark.integration, pytest.mark.django_db]
+
+
+def url(name: str, household: Any, **kwargs: Any) -> str:
+    return reverse(f"inventory:{name}", kwargs={"household_id": household.pk, **kwargs})
+
+
+# --- Custom ingredients ----------------------------------------------------------------------
+
+
+def test_the_search_page_links_to_custom_items_and_dishes(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("add", household) + "?q=zzz").content.decode()
+    assert "Add something that is not in the list" in page and url("custom_new", household) in page
+    assert "Add a dish" in page and url("add_dish", household) in page
+
+
+def test_a_custom_ingredient_is_created_and_leads_straight_to_the_add_form(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    response = client.post(
+        url("custom_new", household),
+        {
+            "name": "Zaatar",
+            "measure_type": "weight",
+            "default_location": "pantry",
+            "shelf_life_days": "365",
+        },
+    )
+    custom = CustomIngredient.objects.get()
+    assert (custom.unit, custom.default_shelf_life_days) == ("g", 365)
+    assert response["Location"] == url("add_custom", household, custom_id=custom.pk)
+    form = client.get(response["Location"]).content.decode()
+    assert "Add Zaatar" in form
+
+
+def test_a_duplicate_custom_name_shows_an_error_and_creates_nothing_new(
+    client: Client, ana: Any, household: Any
+) -> None:
+    services.create_custom_ingredient(
+        actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
+    )
+    client.force_login(ana)
+    page = client.post(
+        url("custom_new", household),
+        {"name": "zaatar", "measure_type": "count", "default_location": "pantry"},
+    ).content.decode()
+    assert "already have something" in page
+    assert CustomIngredient.objects.count() == 1
+
+
+def test_custom_items_are_private_to_their_household(
+    client: Client, ana: Any, marc: Any, household: Any, other_household: Any
+) -> None:
+    services.create_custom_ingredient(
+        actor=marc, household=other_household, name="Secret sauce", measure_type=MeasureType.VOLUME
+    )
+    client.force_login(ana)
+    assert "Secret sauce" not in client.get(url("add", household) + "?q=secret").content.decode()
+    assert client.get(url("custom_new", other_household)).status_code == 404
+
+
+# --- Dishes ----------------------------------------------------------------------------------
+
+
+def test_a_dish_is_added_with_portions_and_remembered(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    response = client.post(
+        url("add_dish", household),
+        {"name": "Pad thai", "portions": "2", "location": "fridge", "expiry_date": "2027-01-05"},
+    )
+    assert response["Location"] == url("stock", household)
+    dish = StockItem.objects.get()
+    assert (dish.display_name, dish.amount) == ("Pad thai", Decimal("2"))
+    assert KnownDish.objects.get().name == "Pad thai"
+    stock = client.get(response["Location"]).content.decode()
+    assert "Pad thai" in stock and "2 portions" in stock
+
+
+def test_dishes_entered_before_are_offered_and_prefill_the_name(
+    client: Client, ana: Any, household: Any
+) -> None:
+    services.add_dish(
+        actor=ana,
+        household=household,
+        name="Pad thai",
+        portions=Decimal(1),
+        location="fridge",
+        expiry_date=None,
+    )
+    known = KnownDish.objects.get()
+    client.force_login(ana)
+    page = client.get(url("add_dish", household)).content.decode()
+    assert "Dishes you entered before" in page and f"?known={known.pk}" in page
+    prefilled = client.get(url("add_dish", household) + f"?known={known.pk}").content.decode()
+    assert 'value="Pad thai"' in prefilled
+
+
+def test_known_dishes_of_another_household_are_never_listed_or_used(
+    client: Client, ana: Any, marc: Any, household: Any, other_household: Any
+) -> None:
+    services.add_dish(
+        actor=marc,
+        household=other_household,
+        name="Secret stew",
+        portions=Decimal(1),
+        location="fridge",
+        expiry_date=None,
+    )
+    theirs = KnownDish.objects.get()
+    client.force_login(ana)
+    page = client.get(url("add_dish", household) + f"?known={theirs.pk}").content.decode()
+    assert "Secret stew" not in page
+
+
+def test_a_dish_needs_a_name_and_portions(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    response = client.post(
+        url("add_dish", household), {"name": " ", "portions": "0", "location": "fridge"}
+    )
+    assert response.status_code == 200 and "errorlist" in response.content.decode()
+    assert not StockItem.objects.exists()
+
+
+def test_a_dish_can_be_used_moved_and_discarded_with_portions_wording(
+    client: Client, ana: Any, household: Any
+) -> None:
+    dish = services.add_dish(
+        actor=ana,
+        household=household,
+        name="Lasagna",
+        portions=Decimal(4),
+        location="fridge",
+        expiry_date=None,
+    )
+    client.force_login(ana)
+    assert "Used (portions)" in client.get(url("used", household, item_id=dish.pk)).content.decode()
+    client.post(url("used", household, item_id=dish.pk), {"amount": "1"})
+    client.post(
+        url("move", household, item_id=dish.pk),
+        {"location": "freezer", "expiry_date": "2027-03-01", "portions": "2"},
+    )
+    assert sorted(StockItem.objects.values_list("location", "amount")) == [
+        ("freezer", Decimal("2")),
+        ("fridge", Decimal("1")),
+    ]
+
+
+# --- History ---------------------------------------------------------------------------------
+
+
+def test_the_history_lists_what_happened_newest_first_with_who_and_why(
+    client: Client, ana: Any, household: Any, flour: Any, milk: Any
+) -> None:
+    first = services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=flour,
+        amount=Decimal(500),
+        level=None,
+        location="pantry",
+        expiry_date=None,
+    )
+    second = services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=milk,
+        amount=Decimal(1000),
+        level=None,
+        location="fridge",
+        expiry_date=None,
+    )
+    removal.discard_stock(actor=ana, household=household, item=second, reason="spoiled")
+    removal.use_stock(actor=ana, household=household, item=first, amount=Decimal(200))
+    client.force_login(ana)
+    page = client.get(url("history", household)).content.decode()
+    assert page.index("Used") < page.index("Discarded") < page.index("Added")
+    assert "Spoiled" in page and "200 g" in page and "1 l" in page and "Ana" in page
+
+
+def test_the_history_never_shows_another_households_events(
+    client: Client, ana: Any, marc: Any, household: Any, other_household: Any, flour: Any
+) -> None:
+    services.add_stock(
+        actor=marc,
+        household=other_household,
+        ingredient=flour,
+        amount=Decimal(500),
+        level=None,
+        location="pantry",
+        expiry_date=None,
+    )
+    client.force_login(ana)
+    page = client.get(url("history", household)).content.decode()
+    assert "Wheat flour" not in page and 'class="empty-state"' in page
+    assert StockEvent.objects.filter(kind=EventKind.SHOPPED).count() == 1
+    assert client.get(url("history", other_household)).status_code == 404
+
+
+def test_the_stock_page_links_to_the_history(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    assert url("history", household) in client.get(url("stock", household)).content.decode()
