@@ -238,7 +238,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `.claude/PRPs/reports/kitchenhelper-foundation-deployment-report.md` | `.claude/PRPs/plans/completed/kitchenhelper-foundation-deployment.plan.md` |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | complete | with 3 | 1 | `.claude/PRPs/reports/kitchenhelper-inventory-report.md` |
-| 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | in-progress | with 2 | 1 | `.claude/PRPs/plans/kitchenhelper-recipes.plan.md` |
+| 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | complete (workbook import/export is a follow-up) | with 2 | 1 | `.claude/PRPs/plans/completed/kitchenhelper-recipes.plan.md`, report `.claude/PRPs/reports/kitchenhelper-recipes-report.md` |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, component recipes | pending | with 7 | 5 | - |
@@ -385,5 +385,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (Django stack confirmed; type checking, CI and written conventions added to the plan)*
 *Updated: 2026-11-30 (Phase 2 inventory plan written; stock lines, custom item units, expiry threshold, tab bar and acceptance metric proposed)*
 *Updated: 2026-11-30 (Phase 2 inventory complete)*
-*Updated: 2026-11-30 (Phase 3 recipes plan written)*
+*Updated: 2026-11-30 (Phase 3 recipes built)*
 *Status: DRAFT - needs validation*
