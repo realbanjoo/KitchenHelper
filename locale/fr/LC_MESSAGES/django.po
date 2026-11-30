@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:30+0000\n"
+"POT-Creation-Date: 2026-11-30 08:38+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,187 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Access"
+msgstr "Accès"
+
+msgid "Dates"
+msgstr "Dates"
+
+msgid "Block selected users"
+msgstr "Bloquer les utilisateurs sélectionnés"
+
+#, python-format
+msgid "%(count)d user blocked."
+msgid_plural "%(count)d users blocked."
+msgstr[0] "%(count)d utilisateur bloqué."
+msgstr[1] "%(count)d utilisateurs bloqués."
+
+msgid "Unblock selected users"
+msgstr "Débloquer les utilisateurs sélectionnés"
+
+msgid "Selected users can sign in again."
+msgstr "Les utilisateurs sélectionnés peuvent se reconnecter."
+
+msgid "Promote selected users to admin"
+msgstr "Promouvoir les utilisateurs sélectionnés administrateurs"
+
+msgid "Selected users are now admins."
+msgstr "Les utilisateurs sélectionnés sont maintenant administrateurs."
+
+msgid "Show a password reset link"
+msgstr "Afficher un lien de réinitialisation du mot de passe"
+
+msgid "Email address"
+msgstr "Adresse e-mail"
+
+msgid "Choose a password that is different from the current one."
+msgstr "Choisissez un mot de passe différent de l’actuel."
+
+msgid "email address"
+msgstr "adresse e-mail"
+
+msgid "display name"
+msgstr "nom affiché"
+
+msgid "language"
+msgstr "langue"
+
+msgid "active"
+msgstr "actif"
+
+msgid "Untick this to block the user from signing in."
+msgstr "Décochez pour empêcher l’utilisateur de se connecter."
+
+msgid "staff status"
+msgstr "accès à l’administration"
+
+msgid "Can use the admin site."
+msgstr "Peut utiliser le site d’administration."
+
+msgid "must change password"
+msgstr "doit changer de mot de passe"
+
+msgid "The user must choose a new password at the next sign-in."
+msgstr ""
+"L’utilisateur doit choisir un nouveau mot de passe à la prochaine connexion."
+
+msgid "date joined"
+msgstr "date d’inscription"
+
+msgid "Only admins can do this."
+msgstr "Seuls les administrateurs peuvent faire cela."
+
+msgid "You cannot block yourself."
+msgstr "Vous ne pouvez pas vous bloquer vous-même."
+
+#| msgid "Sign out"
+msgid "Sign in"
+msgstr "Se déconnecter"
+
+msgid "Forgot your password?"
+msgstr "Mot de passe oublié ?"
+
+msgid "New here? Ask a household moderator for an invitation link."
+msgstr "Nouveau ici ? Demandez un lien d’invitation à un modérateur de foyer."
+
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+msgid "You must choose a new password before you can continue."
+msgstr "Vous devez choisir un nouveau mot de passe avant de continuer."
+
+msgid "Password changed"
+msgstr "Mot de passe modifié"
+
+msgid "Your new password is saved. You can sign in now."
+msgstr ""
+"Votre nouveau mot de passe est enregistré. Vous pouvez vous connecter."
+
+msgid "Choose a new password"
+msgstr "Choisissez un nouveau mot de passe"
+
+msgid "Save the new password"
+msgstr "Enregistrer le nouveau mot de passe"
+
+msgid "This link no longer works"
+msgstr "Ce lien ne fonctionne plus"
+
+msgid "The link has expired or was already used."
+msgstr "Le lien a expiré ou a déjà été utilisé."
+
+msgid "Ask for a new link"
+msgstr "Demander un nouveau lien"
+
+msgid "Check your email"
+msgstr "Vérifiez vos e-mails"
+
+msgid ""
+"If an account exists for that address, a link to choose a new password is on"
+" its way."
+msgstr ""
+"Si un compte existe pour cette adresse, un lien pour choisir un nouveau mot "
+"de passe vous est envoyé."
+
+msgid "Back to sign in"
+msgstr "Retour à la connexion"
+
+msgid "You asked to reset your KitchenHelper password."
+msgstr ""
+"Vous avez demandé la réinitialisation de votre mot de passe KitchenHelper."
+
+msgid ""
+"Open this link to choose a new password (it works once and expires after 24 "
+"hours):"
+msgstr ""
+"Ouvrez ce lien pour choisir un nouveau mot de passe (il ne fonctionne qu’une"
+" fois et expire après 24 heures) :"
+
+msgid "If you did not ask for this, you can ignore this message."
+msgstr "Si vous n’êtes pas à l’origine de cette demande, ignorez ce message."
+
+msgid "Reset your password"
+msgstr "Réinitialiser votre mot de passe"
+
+msgid ""
+"Enter your email address and we will send you a link to choose a new "
+"password."
+msgstr ""
+"Saisissez votre adresse e-mail et nous vous enverrons un lien pour choisir "
+"un nouveau mot de passe."
+
+msgid "Send the link"
+msgstr "Envoyer le lien"
+
+msgid "No email arrives? Ask an admin for a reset link."
+msgstr ""
+"Aucun e-mail ne vous parvient ? Demandez un lien de réinitialisation à un "
+"administrateur."
+
+msgid "Reset your KitchenHelper password"
+msgstr "Réinitialisez votre mot de passe KitchenHelper"
+
+msgid "Not allowed"
+msgstr "Accès refusé"
+
+msgid ""
+"You cannot do that, or you tried too many times. Wait a little and try "
+"again."
+msgstr ""
+"Vous ne pouvez pas faire cela, ou vous avez essayé trop de fois. Patientez "
+"un peu puis réessayez."
+
+msgid "Back to the start"
+msgstr "Retour à l’accueil"
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "This page does not exist, or you do not have access to it."
+msgstr "Cette page n’existe pas, ou vous n’y avez pas accès."
 
 msgid "Main navigation"
 msgstr "Navigation principale"

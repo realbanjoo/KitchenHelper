@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "core",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -44,6 +45,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.middleware.UserLanguageMiddleware",
+    "accounts.middleware.ForcePasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -91,9 +94,18 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# --- Sign-in redirects (URL names; the apps that define them arrive in later tasks) ---------
+AUTH_USER_MODEL = "accounts.User"
+
+# --- Rate limits (count POST requests; limits are per worker process, see docs/operations.md) -
+RATELIMIT_LOGIN_EMAIL = "5/15m"
+RATELIMIT_LOGIN_IP = "30/15m"
+RATELIMIT_RESET_EMAIL = "3/h"
+RATELIMIT_RESET_IP = "10/h"
+RATELIMIT_INVITE_IP = "30/h"
+
+# --- Sign-in redirects (URL names). The household list replaces the landing page in Checkpoint C.
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "households:list"
+LOGIN_REDIRECT_URL = "accounts:password_change"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
 # --- Passwords ------------------------------------------------------------------------------

@@ -33,6 +33,9 @@ extend-exclude = [".claude", "staticfiles", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N", "S", "ANN", "DJ"]
+# ANN401 would flag the pass-through *args/**kwargs of Django method overrides; elsewhere
+# avoid Any (see docs/development.md).
+ignore = ["ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "ANN"]
@@ -71,6 +74,10 @@ check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 exclude = ["/migrations/", "^tests/", "^\\.venv/", "^\\.claude/"]
+
+[[tool.mypy.overrides]]
+module = ["django_ratelimit.*"]
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = [

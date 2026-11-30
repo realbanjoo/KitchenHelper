@@ -3,11 +3,14 @@
 import logging
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import DatabaseError, connection
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
 from django.templatetags.static import static
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+from django.views.i18n import set_language as django_set_language
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +58,16 @@ def manifest(request: HttpRequest) -> JsonResponse:
         ],
     }
     return JsonResponse(data, content_type="application/manifest+json")
+
+
+@require_POST
+def set_language(request: HttpRequest) -> HttpResponse:
+    """Switch the interface language, and remember it on the account of a signed-in user."""
+    response = django_set_language(request)
+    code = request.POST.get("language", "")
+    if request.user.is_authenticated and code in dict(settings.LANGUAGES):
+        get_user_model().objects.filter(pk=request.user.pk).update(language=code)
+    return response
 
 
 def service_worker(request: HttpRequest) -> HttpResponse:
