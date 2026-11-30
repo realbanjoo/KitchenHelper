@@ -229,3 +229,19 @@ th, td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .stock-row.is-soon { border-left: 6px solid var(--accent); }
 .search-results { display: grid; gap: 8px; margin: 16px 0; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.tool-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+button.owned { background: var(--primary); color: var(--on-primary); }
+
+/* ---- Household section tabs: a bar at the bottom, like the apps people already use ---- */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+.tab {
+  display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 8px;
+  color: var(--muted); font-weight: 600; text-decoration: none;
+}
+.tab[aria-current="page"] { color: var(--link); box-shadow: inset 0 3px 0 var(--primary); }
+body:has(.tabs) .container { padding-bottom: 96px; }

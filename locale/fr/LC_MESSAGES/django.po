@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 15:27+0000\n"
+"POT-Creation-Date: 2026-11-30 15:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -540,6 +540,17 @@ msgstr ""
 msgid "Choose a stronger password: "
 msgstr "Choisissez un mot de passe plus robuste : "
 
+#| msgid "Join this household"
+msgid "This household"
+msgstr "Ce foyer"
+
+msgid "Stock"
+msgstr "Stock"
+
+#| msgid "tools"
+msgid "Tools"
+msgstr "Outils"
+
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -946,7 +957,6 @@ msgid "The latest changes to your stock, newest first."
 msgstr ""
 "Les derniers changements de votre stock, du plus récent au plus ancien."
 
-#| msgid "Nothing in stock yet"
 msgid "Nothing yet"
 msgstr "Rien pour l'instant"
 
@@ -955,12 +965,8 @@ msgstr ""
 "Les ajouts, utilisations, déplacements et mises à la poubelle apparaîtront "
 "ici."
 
-#| msgid "Add to stock"
 msgid "Back to stock"
 msgstr "Retour au stock"
-
-msgid "Stock"
-msgstr "Stock"
 
 msgid "All"
 msgstr "Tout"
@@ -986,6 +992,34 @@ msgid "Add your first item"
 msgstr "Ajouter votre premier article"
 
 #, python-format
+msgid "You own %(owned_count)s of %(total_count)s tools."
+msgstr "Vous possédez %(owned_count)s outils sur %(total_count)s."
+
+msgid ""
+"Tick what you have in your kitchen. Recipes will warn you when a tool is "
+"missing."
+msgstr ""
+"Cochez ce que vous avez dans votre cuisine. Les recettes vous préviendront "
+"quand un outil manque."
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "I have it"
+msgstr "Je l'ai"
+
+msgid "I don't have it"
+msgstr "Je ne l'ai pas"
+
+#| msgid "Add something that is not in the list"
+msgid "Add a tool that is not in the list"
+msgstr "Ajouter un outil qui n'est pas dans la liste"
+
+#| msgid "Add to stock"
+msgid "Add tool"
+msgstr "Ajouter l'outil"
+
+#, python-format
 msgid "expired %(n)s day ago"
 msgid_plural "expired %(n)s days ago"
 msgstr[0] "périmé depuis %(n)s jour"
@@ -1000,6 +1034,20 @@ msgstr "périme demain"
 #, python-format
 msgid "expires in %(n)s days"
 msgstr "périme dans %(n)s jours"
+
+msgid "Tool added."
+msgstr "Outil ajouté."
+
+#| msgid "Give the dish a name."
+msgid "Give the tool a name."
+msgstr "Donnez un nom à l'outil."
+
+msgid "That tool is already in the list: tick it there."
+msgstr "Cet outil est déjà dans la liste : cochez-le là."
+
+#| msgid "That item is no longer in your stock."
+msgid "That tool is not in your list."
+msgstr "Cet outil n'est pas dans votre liste."
 
 #, python-format
 msgid "Add %(name)s"
