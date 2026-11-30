@@ -236,7 +236,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | in-progress | - | - | `.claude/PRPs/plans/kitchenhelper-foundation-deployment.plan.md` |
+| 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `.claude/PRPs/reports/kitchenhelper-foundation-deployment-report.md` | `.claude/PRPs/plans/completed/kitchenhelper-foundation-deployment.plan.md` |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | pending | with 3 | 1 | - |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
