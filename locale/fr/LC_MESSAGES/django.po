@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 13:50+0000\n"
+"POT-Creation-Date: 2026-11-30 15:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -51,7 +51,6 @@ msgstr "Les utilisateurs sélectionnés sont maintenant administrateurs."
 msgid "Show a password reset link"
 msgstr "Afficher un lien de réinitialisation du mot de passe"
 
-#| msgid "The two passwords do not match."
 msgid "Email or password is not right."
 msgstr "L'adresse e-mail ou le mot de passe n'est pas correct."
 
@@ -443,7 +442,6 @@ msgstr "Menu"
 msgid "Admin"
 msgstr "Administration"
 
-#| msgid "language"
 msgid "Language"
 msgstr "Langue"
 
@@ -571,11 +569,9 @@ msgstr "Retirer du foyer"
 msgid "Invite someone"
 msgstr "Inviter quelqu’un"
 
-#| msgid "Create invite link"
 msgid "Your invite link is ready"
 msgstr "Votre lien d'invitation est prêt"
 
-#| msgid "Invitation link"
 msgid "Invite link"
 msgstr "Lien d'invitation"
 
@@ -583,16 +579,12 @@ msgid "Copy link"
 msgstr "Copier le lien"
 
 #, python-format
-#| msgid "Join %(name)s"
 msgid "Join %(name)s on KitchenHelper"
 msgstr "Rejoignez %(name)s sur KitchenHelper"
 
 msgid "Share"
 msgstr "Partager"
 
-#| msgid ""
-#| "Send this link. It works once and expires after 24 hours. It will not be "
-#| "shown again."
 msgid ""
 "Valid for 24 hours and works once. Copy it now: it will not be shown again."
 msgstr ""
@@ -647,13 +639,9 @@ msgstr ""
 msgid "My households"
 msgstr "Mes foyers"
 
-#| msgid "My households"
 msgid "No households yet"
 msgstr "Pas encore de foyer"
 
-#| msgid ""
-#| "You are not in a household yet. Create one, or open an invitation link "
-#| "someone sent you."
 msgid ""
 "A household is the group that shares a kitchen. Create one, or open an "
 "invitation link someone sent you."
@@ -661,7 +649,6 @@ msgstr ""
 "Un foyer est le groupe qui partage une cuisine. Créez-en un, ou ouvrez un "
 "lien d'invitation que l'on vous a envoyé."
 
-#| msgid "Create household"
 msgid "Create your first household"
 msgstr "Créer votre premier foyer"
 
@@ -675,7 +662,6 @@ msgid "Household created."
 msgstr "Foyer créé."
 
 #, python-format
-#| msgid "Join %(name)s"
 msgid "Remove %(name)s?"
 msgstr "Retirer %(name)s ?"
 
@@ -703,7 +689,6 @@ msgid "%(name)s was removed from the household."
 msgstr "%(name)s a été retiré du foyer."
 
 #, python-format
-#| msgid "Leave this household"
 msgid "Leave %(household)s?"
 msgstr "Quitter %(household)s ?"
 
@@ -721,3 +706,84 @@ msgstr "Vous avez rejoint le foyer."
 
 msgid "Welcome! You joined the household."
 msgstr "Bienvenue ! Vous avez rejoint le foyer."
+
+msgid "Full"
+msgstr "Plein"
+
+msgid "A lot left"
+msgstr "Il en reste beaucoup"
+
+msgid "A bit left"
+msgstr "Il en reste un peu"
+
+msgid "Almost empty"
+msgstr "Presque vide"
+
+msgid "Out"
+msgstr "Épuisé"
+
+#, python-format
+msgid "%(n)s piece"
+msgid_plural "%(n)s pieces"
+msgstr[0] "%(n)s pièce"
+msgstr[1] "%(n)s pièces"
+
+#, python-format
+msgid "%(n)s portion"
+msgid_plural "%(n)s portions"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
+#| msgid "ingredients"
+msgid "Ingredient"
+msgstr "Ingrédient"
+
+msgid "Dish"
+msgstr "Plat"
+
+msgid "Added"
+msgstr "Ajouté"
+
+msgid "Used"
+msgstr "Utilisé"
+
+msgid "Moved"
+msgstr "Déplacé"
+
+msgid "Edited"
+msgstr "Modifié"
+
+msgid "Discarded"
+msgstr "Jeté"
+
+msgid "Expired"
+msgstr "Périmé"
+
+msgid "Spoiled"
+msgstr "Abîmé"
+
+#| msgid "Not allowed"
+msgid "Not wanted"
+msgstr "Plus envie"
+
+msgid "Other"
+msgstr "Autre"
+
+#| msgid "English name"
+msgid "dish name"
+msgstr "nom du plat"
+
+msgid "amount"
+msgstr "quantité"
+
+msgid "level"
+msgstr "niveau"
+
+msgid "where"
+msgstr "où"
+
+msgid "expires"
+msgstr "périme le"
+
+msgid "note"
+msgstr "note"
