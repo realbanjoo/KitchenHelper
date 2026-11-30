@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Add to stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "Add to stock" %}</h1>
+  <form method="get" class="stack" role="search">
+    <label>{% trans "What did you buy?" %}
+      <input type="text" name="q" value="{{ q }}" autocomplete="off" autofocus>
+    </label>
+    <button type="submit">{% trans "Search" %}</button>
+  </form>
+
+  <div class="search-results">
+    {% for choice in choices %}
+      <a class="card card-link" href="{% if choice.kind == 'catalog' %}{% url 'inventory:add_catalog' household_id=household.pk key=choice.ref %}{% else %}{% url 'inventory:add_custom' household_id=household.pk custom_id=choice.ref %}{% endif %}">
+        <span><span class="card-title">{{ choice.label }}</span>{% if choice.hint %} <span class="muted">{{ choice.hint }}</span>{% endif %}</span>
+      </a>
+    {% empty %}
+      {% if q %}<p class="muted">{% trans "No match." %}</p>{% endif %}
+    {% endfor %}
+  </div>
+{% endblock %}

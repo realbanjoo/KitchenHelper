@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n inventory_ui %}
+{% block title %}{% trans "Stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{{ household.name }}</h1>
+  <div class="page-actions">
+    <a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add to stock" %}</a>
+  </div>
+  <nav class="chips" aria-label="{% trans 'Where' %}">
+    <a class="chip" href="{% url 'inventory:stock' household_id=household.pk %}"{% if not where %} aria-current="true"{% endif %}>{% trans "All" %}</a>
+    {% for value, label in places %}
+      <a class="chip" href="?where={{ value }}"{% if where == value %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% for row in rows %}
+    <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}">
+      <div class="stock-row-head">
+        <span class="stock-name">{{ row.label }}</span>
+        <span>{{ row.quantity_text }}</span>
+      </div>
+      <div class="stock-meta">
+        {{ row.item.location|place_name }}
+        {% if row.expiry.state != 'none' %} · <span class="expiry expiry-{{ row.expiry.state }}">{{ row.expiry|expiry_text }}</span>{% endif %}
+      </div>
+      <div class="stock-actions">
+        <a class="button secondary" href="{% url 'inventory:used' household_id=household.pk item_id=row.item.pk %}">{% trans "Used" %}</a>
+        <a class="button quiet" href="{% url 'inventory:move' household_id=household.pk item_id=row.item.pk %}">{% trans "Move" %}</a>
+        <a class="button quiet" href="{% url 'inventory:edit' household_id=household.pk item_id=row.item.pk %}">{% trans "Edit" %}</a>
+        <a class="button quiet danger-text" href="{% url 'inventory:discard' household_id=household.pk item_id=row.item.pk %}">{% trans "Throw away" %}</a>
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty-state">
+      <h2>{% trans "Nothing in stock yet" %}</h2>
+      <p>{% trans "Add what you have, and see at a glance what needs eating soon." %}</p>
+      <p><a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add your first item" %}</a></p>
+    </div>
+  {% endfor %}
+{% endblock %}

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 15:22+0000\n"
+"POT-Creation-Date: 2026-11-30 15:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -734,11 +734,84 @@ msgid_plural "%(n)s portions"
 msgstr[0] "%(n)s portion"
 msgstr[1] "%(n)s portions"
 
-msgid "Ingredient"
-msgstr "Ingrédient"
+msgid "Fridge"
+msgstr "Réfrigérateur"
+
+msgid "Freezer"
+msgstr "Congélateur"
+
+msgid "Cellar"
+msgstr "Cave"
+
+msgid "Pantry"
+msgstr "Placard"
+
+msgid "By weight (grams)"
+msgstr "Au poids (grammes)"
+
+msgid "By volume (millilitres)"
+msgstr "Au volume (millilitres)"
+
+msgid "Whole items"
+msgstr "À la pièce"
+
+msgid "By feel: full, a bit left, out"
+msgstr "À l'œil : plein, il en reste un peu, épuisé"
+
+#| msgid "Expired"
+msgid "Expires"
+msgstr "Périme le"
+
+#| msgid "where"
+msgid "Where"
+msgstr "Où"
+
+msgid "How much is left"
+msgstr "Ce qu'il en reste"
+
+#, python-format
+msgid "Amount (%(unit)s)"
+msgstr "Quantité (%(unit)s)"
+
+msgid "Note"
+msgstr "Note"
+
+#, python-format
+msgid "Used (%(unit)s)"
+msgstr "Utilisé (%(unit)s)"
+
+#| msgid "Moved"
+msgid "Move to"
+msgstr "Déplacer vers"
+
+msgid "New expiry date"
+msgstr "Nouvelle date de péremption"
+
+msgid "How much to move (empty = all)"
+msgstr "Quantité à déplacer (vide = tout)"
+
+msgid "Why?"
+msgstr "Pourquoi ?"
 
 msgid "Dish"
 msgstr "Plat"
+
+msgid "Portions"
+msgstr "Portions"
+
+#| msgid "measured by"
+msgid "Measured"
+msgstr "Mesuré"
+
+msgid "Usually kept"
+msgstr "Habituellement rangé"
+
+#| msgid "usual shelf life (days)"
+msgid "Usually lasts (days)"
+msgstr "Se conserve habituellement (jours)"
+
+msgid "Ingredient"
+msgstr "Ingrédient"
 
 msgid "Added"
 msgstr "Ajouté"
@@ -795,7 +868,6 @@ msgstr "Ce qui se mesure par niveau ne peut pas être partagé."
 msgid "Choose why it is being thrown away."
 msgstr "Indiquez pourquoi c'est jeté."
 
-#| msgid "Use a number of at least 0 with at most 3 decimal places."
 msgid "Enter an amount with at most 3 decimals, or choose a level."
 msgstr ""
 "Saisissez une quantité avec 3 décimales au plus, ou choisissez un niveau."
@@ -803,14 +875,12 @@ msgstr ""
 msgid "The amount must be more than zero."
 msgstr "La quantité doit être supérieure à zéro."
 
-#| msgid "This name is too long."
 msgid "That amount is too large."
 msgstr "Cette quantité est trop grande."
 
 msgid "Choose where it is kept."
 msgstr "Indiquez où c'est rangé."
 
-#| msgid "That person is not a member of this household."
 msgid "That item does not exist in this household."
 msgstr "Cet article n'existe pas dans ce foyer."
 
@@ -819,7 +889,6 @@ msgid "%(name)s is always at hand, so it is not kept in stock."
 msgstr ""
 "%(name)s est toujours à portée de main : il n'est pas suivi dans le stock."
 
-#| msgid "dish name"
 msgid "Give the dish a name."
 msgstr "Donnez un nom au plat."
 
@@ -829,6 +898,139 @@ msgstr "Donnez-lui un nom."
 msgid "You already have something with this name."
 msgstr "Vous avez déjà quelque chose avec ce nom."
 
-#| msgid "%(name)s is no longer a moderator."
 msgid "That item is no longer in your stock."
 msgstr "Cet article n'est plus dans votre stock."
+
+msgid "Add to stock"
+msgstr "Ajouter au stock"
+
+msgid "What did you buy?"
+msgstr "Qu'avez-vous acheté ?"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "No match."
+msgstr "Aucun résultat."
+
+msgid "Stock"
+msgstr "Stock"
+
+msgid "All"
+msgstr "Tout"
+
+#| msgid "Moved"
+msgid "Move"
+msgstr "Déplacer"
+
+#| msgid "Edited"
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Throw away"
+msgstr "Jeter"
+
+msgid "Nothing in stock yet"
+msgstr "Rien en stock pour l'instant"
+
+msgid "Add what you have, and see at a glance what needs eating soon."
+msgstr ""
+"Ajoutez ce que vous avez et voyez d'un coup d'œil ce qu'il faut manger "
+"bientôt."
+
+msgid "Add your first item"
+msgstr "Ajouter votre premier article"
+
+#, python-format
+msgid "expired %(n)s day ago"
+msgid_plural "expired %(n)s days ago"
+msgstr[0] "périmé depuis %(n)s jour"
+msgstr[1] "périmé depuis %(n)s jours"
+
+#| msgid "expires"
+msgid "expires today"
+msgstr "périme aujourd'hui"
+
+#| msgid "expires"
+msgid "expires tomorrow"
+msgstr "périme demain"
+
+#, python-format
+msgid "expires in %(n)s days"
+msgstr "périme dans %(n)s jours"
+
+#, python-format
+#| msgid "Join %(name)s"
+msgid "Add %(name)s"
+msgstr "Ajouter %(name)s"
+
+msgid "Filled in with the usual values. Change anything, or just tap Add."
+msgstr ""
+"Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez"
+" simplement Ajouter."
+
+#, python-format
+msgid "Added %(what)s."
+msgstr "%(what)s ajouté."
+
+#| msgid "%(n)s portion"
+#| msgid_plural "%(n)s portions"
+msgid "portions"
+msgstr "portions"
+
+#, python-format
+#| msgid "Join %(name)s"
+msgid "Edit %(name)s"
+msgstr "Modifier %(name)s"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Saved."
+msgstr "Enregistré."
+
+msgid "Used it all"
+msgstr "Tout utilisé"
+
+#, python-format
+#| msgid "Join %(name)s"
+msgid "Used %(name)s"
+msgstr "%(name)s utilisé"
+
+msgid "It will go one level down."
+msgstr "Le niveau va baisser d'un cran."
+
+msgid "How much did you use?"
+msgstr "Quelle quantité avez-vous utilisée ?"
+
+msgid "One level down"
+msgstr "Un niveau de moins"
+
+msgid "Updated your stock."
+msgstr "Stock mis à jour."
+
+#, python-format
+#| msgid "Remove %(name)s?"
+msgid "Move %(name)s"
+msgstr "Déplacer %(name)s"
+
+msgid ""
+"Put it somewhere else and enter its new date, for example when freezing it."
+msgstr ""
+"Rangez-le ailleurs et saisissez sa nouvelle date, par exemple en le "
+"congelant."
+
+#| msgid "Moved"
+msgid "Moved."
+msgstr "Déplacé."
+
+#, python-format
+#| msgid "Remove %(name)s?"
+msgid "Throw away %(name)s?"
+msgstr "Jeter %(name)s ?"
+
+msgid "It is recorded so you can see what goes to waste."
+msgstr "C'est enregistré pour voir ce qui part à la poubelle."
+
+msgid "Thrown away."
+msgstr "Jeté."

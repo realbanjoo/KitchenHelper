@@ -29,6 +29,11 @@ LEVEL_LABELS = {
 ExpiryState = Literal["expired", "soon", "ok", "none"]
 
 
+def plain_decimal(value: Decimal) -> Decimal:
+    """The same number without trailing zeros (1000.000 becomes 1000), safe to show in a form."""
+    return Decimal(format(value.normalize(), "f"))
+
+
 def level_label(level: Level) -> str:
     """The words for a level, in the active language."""
     return str(LEVEL_LABELS[level])
@@ -107,9 +112,9 @@ def suggest_shopped(
     if measure_type is MeasureType.LEVEL:
         amount, level = None, Level.FULL
     elif measure_type is MeasureType.COUNT:
-        amount = default_pack_size if default_pack_size is not None else Decimal(1)
+        amount = plain_decimal(default_pack_size) if default_pack_size is not None else Decimal(1)
     else:
-        amount = default_pack_size
+        amount = plain_decimal(default_pack_size) if default_pack_size is not None else None
     expiry = None
     if default_shelf_life_days is not None:
         expiry = today + timedelta(days=default_shelf_life_days)
@@ -119,3 +124,20 @@ def suggest_shopped(
 def suggest_dish() -> Suggestion:
     """Defaults for a dish: one portion in the fridge, no date (it is entered by hand)."""
     return Suggestion(Decimal(1), None, StorageLocation.FRIDGE, None)
+
+
+def is_default(
+    suggestion: Suggestion,
+    *,
+    amount: Decimal | None,
+    level: Level | None,
+    location: str,
+    expiry_date: date | None,
+) -> bool:
+    """True when the submitted values are exactly the suggested ones (the one-tap case)."""
+    return (
+        amount == suggestion.amount
+        and level == suggestion.level
+        and location == suggestion.location.value
+        and expiry_date == suggestion.expiry
+    )
