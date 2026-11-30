@@ -1,7 +1,50 @@
 # KitchenHelper
 
-Fresh start. The repository holds only [ECC](https://github.com/affaan-m/ECC) (Everything Claude Code, v2.2.3, MIT,
-full profile) installed for this project under `.claude/`: agents, skills, commands, rules and hooks. They load in
-Claude Code sessions on this repository, including cloud sessions started from the Claude app.
+A kitchen helper for friends who each run a household: keep an inventory with expiry dates, manage
+recipes and meal plans, and build grocery lists that stay linked to what you have and what you plan
+to cook. The interface is available in French and English.
 
-The previous app and the factory-bootstrap files are in the git history (before this commit).
+**Status:** Phase 1 (foundation and deployment) is built: one-command deployment, sign-in with
+password reset, a seeded admin, households with moderators and invitation links, a bilingual
+catalog of ingredients and tools, and nightly backups. Inventory, recipes, meal plans and grocery
+lists come in the next phases (see the PRD).
+
+## Run it
+
+You need a machine with Docker and Docker Compose (a private VM, a friend's VM or a cloud host).
+
+```bash
+cp .env.example .env          # then edit it: secret key, hosts, first admin
+docker compose up -d
+```
+
+Open `http://localhost:8000`, sign in as the first admin, and choose a new password when asked.
+Step-by-step instructions, HTTPS, email and updates are in [docs/deployment.md](docs/deployment.md).
+
+## Documentation
+
+| Document | For |
+|----------|-----|
+| [docs/deployment.md](docs/deployment.md) | Installing and updating the server |
+| [docs/operations.md](docs/operations.md) | The catalog repository, backups and restore, running the instance |
+| [docs/development.md](docs/development.md) | Working on the code (conventions, commands) |
+| `.claude/PRPs/prds/kitchenhelper.prd.md` | What is being built and why |
+| `starter-catalog/` | The starter ingredient, tool and recipe files |
+
+## Privacy
+
+Households are private from each other, but **admins can see and do everything**, including inside
+every household. Tell the people who use your instance.
+
+## Development
+
+```bash
+uv sync
+./scripts/checks.sh           # lint, types, security scan, tests (80% coverage required)
+```
+
+## About the `.claude/` folder
+
+The repository also holds [ECC](https://github.com/affaan-m/ECC) (Everything Claude Code, v2.2.3, MIT,
+full profile) installed for this project under `.claude/`: agents, skills, commands, rules and hooks. They
+load in Claude Code sessions on this repository, including cloud sessions started from the Claude app.

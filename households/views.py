@@ -83,9 +83,11 @@ class HouseholdDetailView(HouseholdMemberRequiredMixin, TemplateView):
 
 
 class InviteCreateView(HouseholdDetailView):
-    """Create an invitation link and show it once, on the response to this request."""
+    """Create an invitation link and show it once, on the response to this request.
 
-    http_method_names = ["post"]
+    Opening this address again with a GET (a reload, or switching language, which returns to
+    the current address) shows the household page without the link.
+    """
 
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         try:

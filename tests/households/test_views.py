@@ -145,6 +145,18 @@ def test_a_moderator_creates_a_link_that_is_shown_once(
     assert "/join/" not in client.get(detail(mine)).content.decode()
 
 
+def test_opening_the_invite_address_again_shows_the_household_without_a_link(
+    client: Client, ana: Any, two_households: tuple[Any, Any]
+) -> None:
+    mine, _ = two_households
+    client.force_login(ana)
+    create_link(client, mine)
+    response = client.get(reverse("households:invite", kwargs={"household_id": mine.pk}))
+    assert response.status_code == 200
+    assert "Casa Dupont" in response.content.decode()
+    assert "/join/" not in response.content.decode()
+
+
 def test_ordinary_members_cannot_create_invitation_links(
     client: Client, ana: Any, marc: Any, two_households: tuple[Any, Any]
 ) -> None:

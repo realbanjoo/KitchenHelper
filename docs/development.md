@@ -48,6 +48,19 @@ def demote_moderator(*, actor: User, household: Household, target: User) -> Memb
 
 Every page that belongs to a household uses `HouseholdMemberRequiredMixin` (in `households/mixins.py`). It reads `<uuid:household_id>` from the URL, answers 404 when the user is not a member and not an admin, and sets `self.household` and `self.membership`. Never look a household up by id inside a view without it. Admins can see and do everything.
 
+### Adding a household page
+
+1. Put the rule in `households/services.py` (or the app's `services.py`), with a test first.
+2. Write a class-based view that inherits `HouseholdMemberRequiredMixin` first, then a Django view
+   class; it gets `self.household`, `self.membership` and `self.can_moderate`.
+3. Add the URL under `h/<uuid:household_id>/...` and the template in `<app>/templates/<app>/`.
+4. Test that a member of another household gets a 404 and that an admin can open it.
+
+```python
+class PantryView(HouseholdMemberRequiredMixin, TemplateView):
+    template_name = "pantry/list.html"
+```
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.
@@ -64,7 +77,8 @@ Every page that belongs to a household uses `HouseholdMemberRequiredMixin` (in `
 
 ## Typing
 
-Every function signature is annotated. mypy runs in strict mode on `services`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
+Every function signature is annotated; avoid `Any` (ruff's ANN401 is switched off only because Django
+overrides pass `*args, **kwargs` through). mypy runs in strict mode on `services`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
 
 ## Security
 
