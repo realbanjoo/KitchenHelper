@@ -48,7 +48,7 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - [ ] MVP scope, must-haves and hypothesis targets are proposals, not confirmed by the requester.
 - [ ] Catalog recipes are written by admins in each ingredient's unit, so units match. Recipe import from a URL is out for now; if added later, imported lines must map to catalog ingredients and units.
 - [ ] Household measures per ingredient (tablespoon, teaspoon, cup, yogurt pot) that convert to the ingredient's unit when a user types a custom recipe: v1 or later? They need a source for grams or millilitres per measure for each ingredient.
-- [ ] Tools: should a recipe with a missing required tool be blocked or only warned about? How are equivalent tools handled (immersion blender or blender, frying pan or crêpe pan)? Should a household be able to own several of one tool, or only own or not own it?
+- [ ] Tools: how are equivalent tools handled (immersion blender or blender, frying pan or crêpe pan)? Should a household be able to own several of one tool, or only own or not own it? Should optional tools also be suggested on the grocery list, or only required ones?
 - [ ] Prepared meals: can the cook change how many portions were made (default is the recipe's servings), and can portions be split between the fridge and the freezer? Is the "keeps" default per recipe enough?
 - [ ] Bought meals: are they free-text items (a name, portions and expiry) or do they come from a catalog? Which meal types does a plan slot have (cook, eat from stock, bought, eating out)?
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice? The starter recipes assume the manual choice: recipe lines for level ingredients have no quantity, so cooking suggests no level change for them (proposal).
@@ -114,7 +114,7 @@ Every catalog ingredient has both a French and an English name, and the app requ
 ### Tools and prepared meals (decided by the requester)
 
 - **Tools**: a catalog of kitchen tools with French and English names and a starter list, managed by admins like ingredients. Each household keeps its own list of the tools it owns. No storage location for now. Users can add custom tools, which admins can merge into the catalog.
-- **Tools in recipes**: each recipe lists the tools it needs, each marked required or optional. Planning shows which planned recipes need a tool the household doesn't own, and missing tools appear in a separate "tools" section of the grocery list (proposal, to confirm).
+- **Tools in recipes**: each recipe lists the tools it needs, each marked required or optional. A missing tool only warns and never blocks a recipe. Planning shows which planned recipes need a tool the household doesn't own, and missing tools are suggested in a separate "tools" section of the grocery list.
 - **Meal prep output**: cooking a planned meal prep session produces prepared meals (portions), stored in the fridge by default, with an expiry suggested from the recipe's "keeps" days. Prepared meals are inventory items: they can be planned as meals, eaten, moved to the freezer by hand, and discarded.
 - **Bought meals**: a meal can be bought instead of cooked (ready meal, deli or takeaway). It needs no ingredients. A ready meal bought in a shop goes on the grocery list and joins inventory as a prepared meal once bought; eating out is a planned meal that is not cooked.
 
@@ -147,7 +147,7 @@ Priorities below are proposals except where marked as stated by the requester.
 | Must | Inventory with manual quantity and expiry entry, with default suggestions | Stated |
 | Must | Manual entry of shopped and consumed ingredients, pre-filled | Stated |
 | Must | Recipes and a weekly meal plan, including meal prep sessions | Stated |
-| Must | Tool catalog (with starter list) and a tool list per household; recipes list the tools they need; missing tools are flagged in planning and shown on the grocery list | Stated |
+| Must | Tool catalog (with starter list) and a tool list per household; recipes list the tools they need; a missing tool warns in planning (never blocks) and is suggested on the grocery list | Stated |
 | Must | Prepared meals: cooking produces portions stored in the fridge with a suggested expiry; meals can also be bought | Stated |
 | Must | Grocery list generated from the plan minus inventory | Stated: groceries consider planned meals and inventory |
 | Must | Server that deploys in one step on a private VM, a friend's VM or a cloud host | Stated |
@@ -315,7 +315,7 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Catalog recipe ingredients | Catalog recipes use only catalog ingredients; custom recipes may use custom ones | Custom ingredients allowed in catalog recipes | Stated by the requester |
 | Water and similar | Catalog ingredient flagged always available | Free text in steps only | Stated by the requester |
 | Measuring aids | Display measure on recipe lines now; household measures per ingredient later | Free-text notes only | Requested; see open questions |
-| Tools | Bilingual tool catalog with starter list, an owned-tools list per household, tools listed per recipe, missing tools on the grocery list (proposal) | No tool tracking | Stated by the requester; no storage location for now |
+| Tools | Bilingual tool catalog with starter list, an owned-tools list per household, tools listed per recipe, a missing tool warns and is suggested on the grocery list | No tool tracking; blocking recipes with missing tools | Stated by the requester; no storage location for now |
 | Prepared meals | Cooking produces portions stored in the fridge by default, with an expiry from the recipe's keeps days | Ingredients only, no leftovers | Stated by the requester |
 | Bought meals | A meal can be bought instead of cooked; bought ready meals join inventory as prepared meals | Cooked meals only | Stated by the requester |
 | Storage movement | Freezing and unfreezing entered by hand; fixed location list | Automatic shelf-life change, configurable locations | Stated by the requester, for now |
@@ -357,4 +357,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-29 (starter recipe catalog added to starter-catalog/)*
 *Updated: 2026-11-29 (water and always-available ingredients, catalog recipes limited to catalog ingredients, display measures on recipe lines)*
 *Updated: 2026-11-29 (tool catalog and household tool lists, prepared meals in the fridge, bought meals)*
+*Updated: 2026-11-30 (missing tools warn and are suggested on the grocery list)*
 *Status: DRAFT - needs validation*
