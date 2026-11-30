@@ -1,0 +1,180 @@
+"""What the recipe pages read: the list, the filters and the scaled detail."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.db.models import Q
+from django.utils import translation
+
+from catalog.measures import MeasureType
+from catalog.models import Ingredient
+from core.i18n import pick_name
+from households.models import Household
+from inventory.defaults import format_number, format_quantity
+from inventory.models import CustomIngredient, OwnedTool
+from inventory.search import normalize
+from recipes.errors import RecipeNotFoundError
+from recipes.models import Recipe
+from recipes.scaling import clamp_servings, scale_amount, tidy_amount
+
+SCOPES = ("all", "mine", "catalog")
+
+
+@dataclass(frozen=True)
+class RecipeRow:
+    """One recipe in the list."""
+
+    recipe: Recipe
+    label: str
+    mine: bool
+
+
+@dataclass(frozen=True)
+class LineView:
+    """One ingredient line, scaled and worded for reading."""
+
+    label: str
+    amount_text: str
+    measure_text: str
+    note: str
+
+
+@dataclass(frozen=True)
+class ToolView:
+    label: str
+    required: bool
+    owned: bool
+    key: str | None
+
+
+@dataclass(frozen=True)
+class RecipeDetail:
+    recipe: Recipe
+    label: str
+    servings: int
+    base_servings: int
+    mine: bool
+    lines: tuple[LineView, ...]
+    steps: tuple[str, ...]
+    tools: tuple[ToolView, ...]
+    missing_required: tuple[str, ...]
+
+
+def _visible(household: Household) -> Q:
+    return Q(household__isnull=True) | Q(household=household)
+
+
+def recipes_for_household(
+    household: Household, *, scope: str = "all", query: str = "", language: str | None = None
+) -> list[RecipeRow]:
+    """Catalog recipes plus this household's own, filtered, by name in the active language.
+
+    One database query; the search ignores case, accents and language (the lists are small).
+    """
+    lang = language if language is not None else translation.get_language()
+    recipes = Recipe.objects.filter(_visible(household))
+    if scope == "mine":
+        recipes = recipes.filter(household=household)
+    elif scope == "catalog":
+        recipes = recipes.filter(household__isnull=True)
+    wanted = normalize(query)
+    rows: list[RecipeRow] = []
+    for recipe in recipes:
+        if (
+            wanted
+            and wanted not in normalize(recipe.name_en)
+            and wanted not in normalize(recipe.name_fr)
+        ):
+            continue
+        rows.append(RecipeRow(recipe, recipe.name_for(lang), recipe.household_id is not None))
+    rows.sort(key=lambda row: normalize(row.label))
+    return rows
+
+
+def visible_recipe(household: Household, recipe_id: int) -> Recipe:
+    """A catalog recipe or one of the household's own, else ``RecipeNotFoundError``."""
+    try:
+        return Recipe.objects.get(_visible(household), pk=recipe_id)
+    except Recipe.DoesNotExist:
+        raise RecipeNotFoundError("That recipe does not exist.") from None
+
+
+def _scaled_measure(quantity: Decimal | None, base: int, wanted: int, name: str) -> str:
+    if quantity is None or not name:
+        return ""
+    value = tidy_amount(MeasureType.COUNT, scale_amount(quantity, base, wanted))
+    return f"{format_number(value)} {name}"
+
+
+def recipe_detail(
+    household: Household, recipe_id: int, servings: str | None, *, language: str | None = None
+) -> RecipeDetail:
+    """One recipe with amounts scaled to ``servings`` (display only), steps and tool status."""
+    lang = language if language is not None else translation.get_language()
+    recipe = visible_recipe(household, recipe_id)
+    base = recipe.servings
+    wanted = clamp_servings(servings, default=base)
+
+    lines: list[LineView] = []
+    for line in recipe.ingredients.select_related("ingredient", "custom_ingredient"):
+        if line.ingredient is not None:
+            item: Ingredient | CustomIngredient = line.ingredient
+            label = line.ingredient.name_for(lang)
+        elif line.custom_ingredient is not None:
+            item = line.custom_ingredient
+            label = line.custom_ingredient.name
+        else:  # the database constraint prevents this
+            continue
+        amount_text = ""
+        if line.quantity is not None:
+            measure = MeasureType(item.measure_type)
+            amount = tidy_amount(measure, scale_amount(line.quantity, base, wanted))
+            amount_text = format_quantity(measure, amount, None)
+        measure_text = _scaled_measure(
+            line.measure_quantity, base, wanted, pick_name(line.measure_en, line.measure_fr, lang)
+        )
+        lines.append(
+            LineView(label, amount_text, measure_text, pick_name(line.note_en, line.note_fr, lang))
+        )
+
+    steps = tuple(pick_name(step.text_en, step.text_fr, lang) for step in recipe.steps.all())
+
+    owned_tools = set()
+    owned_names = set()
+    for owned in OwnedTool.objects.filter(household=household):
+        if owned.tool_id is not None:
+            owned_tools.add(owned.tool_id)
+        else:
+            owned_names.add(normalize(owned.custom_name))
+    tools: list[ToolView] = []
+    for entry in recipe.tools.select_related("tool"):
+        if entry.tool is not None:
+            tools.append(
+                ToolView(
+                    entry.tool.name_for(lang),
+                    entry.required,
+                    entry.tool_id in owned_tools,
+                    entry.tool.key,
+                )
+            )
+        else:
+            tools.append(
+                ToolView(
+                    entry.custom_name,
+                    entry.required,
+                    normalize(entry.custom_name) in owned_names,
+                    None,
+                )
+            )
+    missing = tuple(tool.label for tool in tools if tool.required and not tool.owned)
+    return RecipeDetail(
+        recipe=recipe,
+        label=recipe.name_for(lang),
+        servings=wanted,
+        base_servings=base,
+        mine=recipe.household_id is not None,
+        lines=tuple(lines),
+        steps=steps,
+        tools=tuple(tools),
+        missing_required=missing,
+    )

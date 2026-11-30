@@ -1,0 +1,63 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{{ heading }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{{ heading }}</h1>
+  <form method="post" class="stack recipe-form">
+    {% csrf_token %}
+    {% if error %}
+      <div class="form-error" role="alert">
+        {{ error }}
+        {% if custom_url %}<a href="{{ custom_url }}" target="_blank" rel="noopener">{% trans "Add a custom ingredient" %}</a>{% endif %}
+      </div>
+    {% endif %}
+    {% for field in header %}
+      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+    {% endfor %}
+
+    <h2>{% trans "Ingredients" %}</h2>
+    <p class="muted">{% trans "Type a name and pick it from the suggestions. Amounts are in grams, millilitres or pieces; leave the amount empty for things measured by feel." %}</p>
+    {{ ingredients.management_form }}
+    {{ ingredients.non_form_errors }}
+    {% for row in ingredients %}
+      <fieldset class="recipe-row">
+        <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Ingredient {{ n }}{% endblocktrans %}</legend>
+        <label>{{ row.ingredient.label }} {{ row.ingredient }} {{ row.ingredient.errors }}</label>
+        <label>{{ row.amount.label }} {{ row.amount }} {{ row.amount.errors }}</label>
+        <details{% if row.measure_name.value or row.note.value or row.measure_quantity.errors or row.measure_name.errors or row.note.errors %} open{% endif %}>
+          <summary>{% trans "More" %}</summary>
+          <label>{{ row.measure_quantity.label }} {{ row.measure_quantity }} {{ row.measure_quantity.errors }}</label>
+          <label>{{ row.measure_name.label }} {{ row.measure_name }} {{ row.measure_name.errors }}</label>
+          <label>{{ row.note.label }} {{ row.note }} {{ row.note.errors }}</label>
+        </details>
+      </fieldset>
+    {% endfor %}
+
+    <h2>{% trans "Steps" %}</h2>
+    {{ steps.management_form }}
+    {{ steps.non_form_errors }}
+    {% for row in steps %}
+      <label>{% blocktrans with n=forloop.counter %}Step {{ n }}{% endblocktrans %} {{ row.text }} {{ row.text.errors }}</label>
+    {% endfor %}
+
+    <h2>{% trans "Tools" %}</h2>
+    {{ tools.management_form }}
+    {{ tools.non_form_errors }}
+    {% for row in tools %}
+      <fieldset class="recipe-row">
+        <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Tool {{ n }}{% endblocktrans %}</legend>
+        <label>{{ row.tool.label }} {{ row.tool }} {{ row.tool.errors }}</label>
+        <label class="check">{{ row.required }} {{ row.required.label }}</label>
+      </fieldset>
+    {% endfor %}
+
+    <datalist id="ingredient-names">{% for name in suggestions.ingredients %}<option value="{{ name }}">{% endfor %}</datalist>
+    <datalist id="tool-names">{% for name in suggestions.tools %}<option value="{{ name }}">{% endfor %}</datalist>
+
+    <div class="actions">
+      <button type="submit">{% trans "Save recipe" %}</button>
+      <button type="submit" name="more" value="1" class="secondary">{% trans "Save and add more rows" %}</button>
+      <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+{% endblock %}

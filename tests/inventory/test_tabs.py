@@ -26,6 +26,7 @@ def current_tab(page: str) -> str | None:
         ("inventory:add", "Stock"),
         ("inventory:history", "Stock"),
         ("inventory:add_dish", "Stock"),
+        ("recipes:list", "Recipes"),
         ("inventory:tools", "Tools"),
         ("households:detail", "Members"),
     ],
@@ -37,7 +38,7 @@ def test_household_pages_show_the_tabs_with_the_right_one_current(
     page = client.get(hh(name, household)).content.decode()
     assert 'class="tabs"' in page
     assert current_tab(page) == tab
-    for target in ("inventory:stock", "inventory:tools", "households:detail"):
+    for target in ("inventory:stock", "recipes:list", "inventory:tools", "households:detail"):
         assert f'href="{hh(target, household)}"' in page
 
 
@@ -63,4 +64,4 @@ def test_the_tabs_are_named_in_french(client: Client, ana: Any, household: Any) 
     ana.save()
     client.force_login(ana)
     page = client.get(hh("inventory:stock", household)).content.decode()
-    assert ">Outils<" in page and ">Membres<" in page
+    assert ">Recettes<" in page and ">Outils<" in page and ">Membres<" in page

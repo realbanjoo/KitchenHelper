@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, RestrictedError
 
 from catalog.measures import MeasureType
 from inventory.models import (
@@ -153,3 +153,23 @@ def test_a_catalog_ingredient_in_stock_cannot_be_deleted(household: Any, flour: 
     make_item(household, ingredient=flour, amount=Decimal("500"))
     with pytest.raises(ProtectedError):
         flour.delete()
+
+
+def test_deleting_a_household_also_removes_stock_that_uses_its_custom_ingredients(
+    household: Any,
+) -> None:
+    custom = CustomIngredient.objects.create(
+        household=household, name="Zaatar", measure_type="weight", unit="g"
+    )
+    make_item(household, custom_ingredient=custom, amount=Decimal("80"))
+    household.delete()
+    assert not CustomIngredient.objects.exists() and not StockItem.objects.exists()
+
+
+def test_a_custom_ingredient_in_use_cannot_be_deleted_on_its_own(household: Any) -> None:
+    custom = CustomIngredient.objects.create(
+        household=household, name="Zaatar", measure_type="weight", unit="g"
+    )
+    make_item(household, custom_ingredient=custom, amount=Decimal("80"))
+    with pytest.raises(RestrictedError):
+        custom.delete()

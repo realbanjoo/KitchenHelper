@@ -27,6 +27,7 @@ Flat Django apps at the repository root:
 - `households`: households, membership, moderators, invitations.
 - `catalog`: ingredients, tools, quantity model, CSV import and export, seeding.
 - `inventory`: household stock, expiry, custom items, dishes, history and the tool list.
+- `recipes`: catalog and household recipes, scaling, copying and the recipe form.
 - `backups`: database backup and restore.
 - `kitchenhelper`: project settings and URLs.
 - `tests/<app>/`: tests mirror the apps.
@@ -71,6 +72,15 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Pages** inherit `StockPageView` (it uses `HouseholdMemberRequiredMixin`) and every query filters by `self.household`. A line or custom item of another household is a 404.
 - **The tab bar** (`households/_tabs.html`) is added by extending `households/household_base.html` and setting `active_tab`.
 
+## Recipes (`recipes/`)
+
+- **One `Recipe` model for both kinds.** A catalog recipe has `household` empty, a unique `key` and both names. A household recipe has a household, no key, and keeps its single-language text in the `_en` fields (display falls back to the other language when one is blank).
+- **Lines are in each ingredient's own unit** (g, ml, count). "By feel" ingredients have no amount. The optional display measure (for example "3 pots") is shown beside the exact amount. Scaling by servings is display-only: `scaling.py` does the arithmetic and rounds sensibly; nothing is saved.
+- **Rules live in `services.py`** (`create_recipe`, `update_recipe`, `delete_recipe`, `copy_to_household`); `queries.py` builds the read models for the pages; `forms.py` turns the four forms (header plus ingredient, step and tool rows) into one `RecipeInput`. Rows left blank are ignored; typed names are resolved in either language, without accents.
+- **Catalog recipes load whole from four CSV files** (`csv_io.py`, `seeding.py`) after the ingredients and tools, and are never overwritten. A recipe with one bad line is rejected whole and reported. They cannot be edited in the app: a household copies one and edits the copy.
+- **Limits** (500 recipes per household, 80 ingredient lines, 80 steps, 30 tools per recipe) are in `services.py`.
+- **Admin:** `recipes/admin.py` lists only catalog recipes and offers no household-only fields.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.
@@ -88,7 +98,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 ## Typing
 
 Every function signature is annotated; avoid `Any` (ruff's ANN401 is switched off only because Django
-overrides pass `*args, **kwargs` through). mypy runs in strict mode on `services`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
+overrides pass `*args, **kwargs` through). mypy runs in strict mode on `services`, `recipes`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
 
 ## Security
 

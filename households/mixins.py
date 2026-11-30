@@ -24,11 +24,13 @@ class HouseholdMemberRequiredMixin:
     household: Household
     membership: Membership | None
     can_moderate: bool
+    user: User
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         user = request.user
         if not user.is_authenticated or not isinstance(user, User):
             return redirect_to_login(request.get_full_path())
+        self.user = user
         self.household = get_object_or_404(Household, pk=kwargs[self.household_url_kwarg])
         self.membership = services.get_membership(household=self.household, user=user)
         if self.membership is None and not user.is_admin:

@@ -238,7 +238,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `.claude/PRPs/reports/kitchenhelper-foundation-deployment-report.md` | `.claude/PRPs/plans/completed/kitchenhelper-foundation-deployment.plan.md` |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | complete | with 3 | 1 | `.claude/PRPs/reports/kitchenhelper-inventory-report.md` |
-| 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
+| 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | complete (workbook import/export is a follow-up) | with 2 | 1 | `.claude/PRPs/plans/completed/kitchenhelper-recipes.plan.md`, report `.claude/PRPs/reports/kitchenhelper-recipes-report.md` |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, component recipes | pending | with 7 | 5 | - |
@@ -330,6 +330,9 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Expiring soon | Within 3 days (a constant) | Per-ingredient thresholds | Phase 2 plan; easy to change |
 | Household navigation | A section tab bar (Stock, Tools, Members; Recipes, Plan and Groceries to come), at the bottom on phones; the household card opens Stock | Single page per household | Phase 2 plan, from the UX review |
 | Default acceptance metric | Each shopped entry records whether the default was accepted unchanged | Not measured | Needed for the PRD success metric |
+| Recipe model | One recipe model: catalog recipes (key, both names) and household custom recipes (one name, single language); catalog recipes load whole from four CSV files and only if every line is valid; users copy a catalog recipe to change it | Separate models; partial recipes at seeding | Proposed in the Phase 3 plan |
+| Recipe lines | The ingredient is typed and resolved by name (either language, accents ignored); the amount is always in the ingredient's own unit; level ingredients have no amount; scaling by servings is display only | Pick lists only; stored scaled amounts | Proposed in the Phase 3 plan, from the PRD quantity model |
+| Workbook for users | One `.xlsx` with Ingredients, Recipes, Lines, Steps and Tools sheets; read-only parsing with size limits and `defusedxml`; formulas never evaluated; imports create custom items for the household only | CSV for users; applying to the catalog | Proposed in the Phase 3 plan, taking the PRD's own proposal |
 | Sign-up | Self-service sign-up only through a household invitation link; admins can also create accounts | Open registration | Confirmed by the requester |
 | Invitation links | Single use, valid 24 hours | Reusable until they expire | Confirmed by the requester |
 | Sign-in identifier | Email address | Separate username | Confirmed by the requester |
@@ -382,4 +385,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (Django stack confirmed; type checking, CI and written conventions added to the plan)*
 *Updated: 2026-11-30 (Phase 2 inventory plan written; stock lines, custom item units, expiry threshold, tab bar and acceptance metric proposed)*
 *Updated: 2026-11-30 (Phase 2 inventory complete)*
+*Updated: 2026-11-30 (Phase 3 recipes built)*
 *Status: DRAFT - needs validation*

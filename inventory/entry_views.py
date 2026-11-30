@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 
 from catalog.measures import StorageLocation
@@ -54,7 +55,20 @@ class CustomIngredientCreateView(StockPageView):
         except DomainError as error:
             self.fail(request, error)
             return self._page(request, form)
+        target = self._safe_next(request)
+        if target:
+            return redirect(target)
         return redirect("inventory:add_custom", household_id=self.household.pk, custom_id=custom.pk)
+
+    def _safe_next(self, request: HttpRequest) -> str:
+        """Where to go afterwards: only this household's own recipe pages, never elsewhere."""
+        target = request.GET.get("next", "")
+        prefix = f"/h/{self.household.pk}/recipes/"
+        if target.startswith(prefix) and url_has_allowed_host_and_scheme(
+            target, allowed_hosts=None
+        ):
+            return target
+        return ""
 
 
 class DishAddView(StockPageView):

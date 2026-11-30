@@ -21,6 +21,7 @@ IMAGE_PACKAGES = [
     "households",
     "catalog",
     "inventory",
+    "recipes",
     "backups",
 ]
 
