@@ -65,6 +65,7 @@
 
   <div class="page-actions">
     {% if detail.mine %}
+      <a class="button" href="{% url 'recipes:edit' household_id=household.pk recipe_id=detail.recipe.pk %}">{% trans "Edit recipe" %}</a>
       <a class="button quiet danger-text" href="{% url 'recipes:delete' household_id=household.pk recipe_id=detail.recipe.pk %}">{% trans "Delete recipe" %}</a>
     {% else %}
       <form method="post" action="{% url 'recipes:copy' household_id=household.pk recipe_id=detail.recipe.pk %}">

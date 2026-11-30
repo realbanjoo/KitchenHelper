@@ -263,3 +263,8 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 .recipe-steps { margin: 0; padding-left: 1.4rem; }
 .recipe-steps li { margin-bottom: 12px; padding-left: 4px; }
 .recipe-meta { color: var(--muted); }
+
+/* Recipe form: one boxed row per ingredient or tool */
+.recipe-row { border: 1px solid var(--border, #d8d8d8); border-radius: 8px; padding: .5rem .75rem; margin: 0 0 .5rem; display: grid; gap: .5rem; }
+.recipe-row details { grid-column: 1 / -1; }
+.recipe-row .check { display: flex; align-items: center; gap: .5rem; }

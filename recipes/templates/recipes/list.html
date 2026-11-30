@@ -3,6 +3,7 @@
 {% block title %}{% trans "Recipes" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{% trans "Recipes" %}</h1>
+  <p><a class="button" href="{% url 'recipes:create' household_id=household.pk %}">{% trans "New recipe" %}</a></p>
   <form method="get" class="stack" role="search">
     <input type="hidden" name="scope" value="{{ scope }}">
     <label class="visually-hidden" for="recipe-search">{% trans "Search recipes" %}</label>

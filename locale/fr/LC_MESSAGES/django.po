@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:40+0000\n"
+"POT-Creation-Date: 2026-11-30 19:45+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1184,6 +1184,47 @@ msgstr "Cet outil est indiqué deux fois pour la recette."
 msgid "Write true or false."
 msgstr "Écrivez true ou false."
 
+msgid "Servings"
+msgstr "Portions"
+
+#| msgid "preparation (minutes)"
+msgid "Preparation (minutes)"
+msgstr "Préparation (minutes)"
+
+#| msgid "cooking (minutes)"
+msgid "Cooking (minutes)"
+msgstr "Cuisson (minutes)"
+
+#| msgid "keeps (days)"
+msgid "Keeps (days)"
+msgstr "Se conserve (jours)"
+
+#| msgid "amount"
+msgid "Amount"
+msgstr "Quantité"
+
+#| msgid "Show"
+msgid "Shown as"
+msgstr "Affiché comme"
+
+#| msgid "Measured"
+msgid "Measure"
+msgstr "Mesure"
+
+msgid "Name an ingredient."
+msgstr "Indiquez un ingrédient."
+
+#| msgid "Steps"
+msgid "Step"
+msgstr "Étape"
+
+#| msgid "Tools"
+msgid "Tool"
+msgstr "Ustensile"
+
+msgid "Needed"
+msgstr "Nécessaire"
+
 msgid "Stable identifier for catalog recipes. Never change it."
 msgstr "Identifiant stable des recettes du catalogue. Ne le changez jamais."
 
@@ -1225,9 +1266,6 @@ msgstr "%(key)s a besoin d'une quantité en %(unit)s."
 #, python-format
 msgid "Unknown tool: %(key)s"
 msgstr "Outil inconnu : %(key)s"
-
-msgid "Name an ingredient."
-msgstr "Indiquez un ingrédient."
 
 #, python-format
 msgid ""
@@ -1317,12 +1355,10 @@ msgid "Catalog"
 msgstr "Catalogue"
 
 #, python-format
-#| msgid "preparation (minutes)"
 msgid "Preparation: %(n)s min"
 msgstr "Préparation : %(n)s min"
 
 #, python-format
-#| msgid "cooking (minutes)"
 msgid "Cooking: %(n)s min"
 msgstr "Cuisson : %(n)s min"
 
@@ -1332,36 +1368,25 @@ msgid_plural "Keeps %(n)s days in the fridge"
 msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
 msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
 
-#| msgid "servings"
-msgid "Servings"
-msgstr "Portions"
-
-#| msgid "servings"
 msgid "Fewer servings"
 msgstr "Moins de portions"
 
 #, python-format
-#| msgid "%(n)s portion"
-#| msgid_plural "%(n)s portions"
 msgid "%(n)s serving"
 msgid_plural "%(n)s servings"
 msgstr[0] "%(n)s portion"
 msgstr[1] "%(n)s portions"
 
-#| msgid "servings"
 msgid "More servings"
 msgstr "Plus de portions"
 
 #, python-format
-#| msgid "Back to stock"
 msgid "Back to %(n)s"
 msgstr "Revenir à %(n)s"
 
-#| msgid "Ingredient"
 msgid "Ingredients"
 msgstr "Ingrédients"
 
-#| msgid "ingredients"
 msgid "No ingredients yet."
 msgstr "Pas encore d'ingrédients."
 
@@ -1372,16 +1397,18 @@ msgstr "Il vous manque un outil dont cette recette a besoin : %(names)s."
 msgid "Open your tools"
 msgstr "Ouvrir vos outils"
 
-#| msgid "Portions"
 msgid "optional"
 msgstr "facultatif"
 
 msgid "Steps"
 msgstr "Étapes"
 
-#| msgid "No households yet"
 msgid "No steps yet."
 msgstr "Pas encore d'étapes."
+
+#| msgid "Delete recipe"
+msgid "Edit recipe"
+msgstr "Modifier la recette"
 
 msgid "Delete recipe"
 msgstr "Supprimer la recette"
@@ -1392,7 +1419,48 @@ msgstr "Copier dans mes recettes"
 msgid "All recipes"
 msgstr "Toutes les recettes"
 
-#| msgid "Search"
+#| msgid "Name an ingredient."
+msgid "Add a custom ingredient"
+msgstr "Ajouter un ingrédient perso"
+
+msgid ""
+"Type a name and pick it from the suggestions. Amounts are in grams, "
+"millilitres or pieces; leave the amount empty for things measured by feel."
+msgstr ""
+"Tapez un nom et choisissez-le dans les suggestions. Les quantités sont en "
+"grammes, millilitres ou pièces ; laissez la quantité vide pour ce qui se "
+"dose à l'œil."
+
+#, python-format
+#| msgid "Ingredient %(n)d: "
+msgid "Ingredient %(n)s"
+msgstr "Ingrédient %(n)s"
+
+msgid "More"
+msgstr "Plus"
+
+#, python-format
+#| msgid "Step %(n)d: "
+msgid "Step %(n)s"
+msgstr "Étape %(n)s"
+
+#, python-format
+#| msgid "Tool %(n)d: "
+msgid "Tool %(n)s"
+msgstr "Ustensile %(n)s"
+
+#| msgid "Search recipes"
+msgid "Save recipe"
+msgstr "Enregistrer la recette"
+
+#| msgid "Create and add to stock"
+msgid "Save and add more rows"
+msgstr "Enregistrer et ajouter des lignes"
+
+#| msgid "Delete recipe"
+msgid "New recipe"
+msgstr "Nouvelle recette"
+
 msgid "Search recipes"
 msgstr "Rechercher une recette"
 
@@ -1411,16 +1479,18 @@ msgid "Copied to your recipes. You can change it now."
 msgstr "Copiée dans vos recettes. Vous pouvez la modifier maintenant."
 
 #, python-format
-#| msgid "Remove %(name)s?"
 msgid "Delete %(name)s?"
 msgstr "Supprimer %(name)s ?"
 
 msgid "The recipe and its steps are removed for good."
 msgstr "La recette et ses étapes sont supprimées définitivement."
 
-#| msgid "Yes, leave"
 msgid "Yes, delete"
 msgstr "Oui, supprimer"
 
 msgid "Recipe deleted."
 msgstr "Recette supprimée."
+
+#| msgid "Recipe deleted."
+msgid "Recipe saved."
+msgstr "Recette enregistrée."

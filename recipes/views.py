@@ -1,6 +1,7 @@
 """Recipe pages: the list, one recipe with scaled amounts, copy and delete."""
 
 from typing import Any
+from urllib.parse import quote
 
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
@@ -12,8 +13,8 @@ from django.views import View
 from core.errors import DomainError
 from households.errors import PermissionDeniedError
 from households.mixins import HouseholdMemberRequiredMixin
-from recipes import queries, services
-from recipes.errors import RecipeNotFoundError
+from recipes import forms, queries, services
+from recipes.errors import RecipeNotFoundError, UnknownIngredientError
 from recipes.models import Recipe
 from recipes.scaling import MAX_SERVINGS
 
@@ -89,7 +90,7 @@ class RecipeCopyView(RecipePageView):
             self.fail(request, error)
             return redirect(self.url("detail", recipe_id=source.pk))
         messages.success(request, _("Copied to your recipes. You can change it now."))
-        return redirect(self.url("detail", recipe_id=copy.pk))
+        return redirect(self.url("edit", recipe_id=copy.pk))
 
 
 class RecipeDeleteView(RecipePageView):
@@ -118,3 +119,104 @@ class RecipeDeleteView(RecipePageView):
             return redirect(self.url("detail", recipe_id=recipe.pk))
         messages.success(request, _("Recipe deleted."))
         return redirect(self.url("list"))
+
+
+MORE_ROWS = {"ingredients": 6, "steps": 3, "tools": 2}
+
+
+class RecipeFormView(RecipePageView):
+    """Shared by create and edit: show the four forms, validate them, hand them to services."""
+
+    heading = ""
+
+    def recipe(self) -> Recipe | None:
+        return None
+
+    def save(self, data: Any) -> Recipe:
+        raise NotImplementedError
+
+    def render_forms(
+        self,
+        request: HttpRequest,
+        parts: tuple[Any, Any, Any, Any],
+        error: str = "",
+        unknown: bool = False,
+    ) -> HttpResponse:
+        header, ingredients, steps, tools = parts
+        suggestions = forms.suggestions_for(self.household)
+        custom = reverse("inventory:custom_new", kwargs={"household_id": self.household.pk})
+        return self.page(
+            request,
+            "recipes/form.html",
+            heading=self.heading,
+            header=header,
+            ingredients=ingredients,
+            steps=steps,
+            tools=tools,
+            suggestions=suggestions,
+            error=error,
+            custom_url=f"{custom}?next={quote(request.path)}" if unknown else "",
+            back_url=self.url("list"),
+        )
+
+    def post(self, request: HttpRequest, household_id: Any, **kwargs: Any) -> HttpResponse:
+        self.recipe()  # a 404 before reading anything
+        parts = (
+            forms.RecipeForm(request.POST),
+            forms.ingredient_formset(request.POST),
+            forms.step_formset(request.POST),
+            forms.tool_formset(request.POST),
+        )
+        if not all(part.is_valid() for part in parts):
+            return self.render_forms(request, parts)
+        try:
+            saved = self.save(forms.recipe_input(*parts))
+        except DomainError as error:
+            if isinstance(error, PermissionDeniedError):
+                raise Http404 from error
+            return self.render_forms(
+                request, parts, str(error), unknown=isinstance(error, UnknownIngredientError)
+            )
+        messages.success(request, _("Recipe saved."))
+        if "more" in request.POST:
+            return redirect(f"{self.url('edit', recipe_id=saved.pk)}?more=1")
+        return redirect(self.url("detail", recipe_id=saved.pk))
+
+
+class RecipeCreateView(RecipeFormView):
+    heading = _("New recipe")
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        parts = (
+            forms.RecipeForm(),
+            forms.ingredient_formset(),
+            forms.step_formset(),
+            forms.tool_formset(),
+        )
+        return self.render_forms(request, parts)
+
+    def save(self, data: Any) -> Recipe:
+        return services.create_recipe(actor=self.user, household=self.household, data=data)
+
+
+class RecipeEditView(RecipeFormView):
+    heading = _("Edit recipe")
+
+    def recipe(self) -> Recipe:
+        return self.own_recipe(self.kwargs["recipe_id"])
+
+    def get(self, request: HttpRequest, household_id: Any, recipe_id: int) -> HttpResponse:
+        recipe = self.recipe()
+        header, ingredients, steps, tools = forms.forms_for(recipe)
+        if request.GET.get("more"):
+            ingredients = forms.ingredient_formset(
+                initial=ingredients.initial, extra=MORE_ROWS["ingredients"]
+            )
+            steps = forms.step_formset(initial=steps.initial, extra=MORE_ROWS["steps"])
+            tools = forms.tool_formset(initial=tools.initial, extra=MORE_ROWS["tools"])
+        return self.render_forms(request, (header, ingredients, steps, tools))
+
+    def save(self, data: Any) -> Recipe:
+        return services.update_recipe(
+            actor=self.user, household=self.household, recipe=self.recipe(), data=data
+        )

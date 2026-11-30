@@ -206,7 +206,7 @@ def test_copying_a_catalog_recipe_makes_my_own_and_shows_it(
     response = client.post(url("copy", household, recipe_id=catalog.pk))
     copy = Recipe.objects.get(household=household)
     assert copy.name_en == "Pancakes (copy)"
-    assert response["Location"] == url("detail", household, recipe_id=copy.pk)
+    assert response["Location"] == url("edit", household, recipe_id=copy.pk)
     assert "Copied" in client.get(response["Location"]).content.decode()
 
 
