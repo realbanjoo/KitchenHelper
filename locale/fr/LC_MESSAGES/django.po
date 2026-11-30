@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:05+0000\n"
+"POT-Creation-Date: 2026-11-30 19:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1007,9 +1007,6 @@ msgstr "Ajouter votre premier article"
 msgid "You own %(owned_count)s of %(total_count)s tools."
 msgstr "Vous possédez %(owned_count)s outils sur %(total_count)s."
 
-#| msgid ""
-#| "Tick what you have in your kitchen. Recipes will warn you when a tool is "
-#| "missing."
 msgid ""
 "Mark what you have in your kitchen. Recipes will warn you when a tool is "
 "missing."
@@ -1132,3 +1129,109 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 
 msgid "Thrown away."
 msgstr "Jeté."
+
+#| msgid ""
+#| "Use lowercase letters, digits and underscores, starting with a letter or "
+#| "digit."
+msgid "Use lowercase letters, digits and underscores."
+msgstr "Utilisez des minuscules, des chiffres et des tirets bas."
+
+#| msgid "This name is required."
+msgid "This key is used twice."
+msgstr "Cette clé est utilisée deux fois."
+
+#, python-format
+msgid "A name of 1 to %(max)d characters is required."
+msgstr "Un nom de 1 à %(max)d caractères est requis."
+
+#, python-format
+#| msgid "Use a whole number of days between 0 and %(max)d."
+msgid "Servings must be a whole number from 1 to %(max)d."
+msgstr "Le nombre de portions doit être un entier de 1 à %(max)d."
+
+#, python-format
+#| msgid "Use a whole number of days between 0 and %(max)d."
+msgid "Use a whole number from 0 to %(max)d, or leave it empty."
+msgstr "Utilisez un entier de 0 à %(max)d, ou laissez vide."
+
+#, python-format
+msgid "This recipe is not in %(file)s."
+msgstr "Cette recette n'est pas dans %(file)s."
+
+#| msgid "Use a number of at least 0 with at most 3 decimal places."
+msgid "Use a number of 0 or more with at most 3 decimals."
+msgstr "Utilisez un nombre supérieur ou égal à 0 avec 3 décimales au plus."
+
+msgid "Give the measure a name (for example pot)."
+msgstr "Donnez un nom à la mesure (par exemple pot)."
+
+#| msgid "Give the tool a name."
+msgid "Give the amount of the measure."
+msgstr "Indiquez la quantité de la mesure."
+
+#, python-format
+#| msgid "Keep it under %(max)s characters."
+msgid "Keep it under %(max)d characters."
+msgstr "Gardez moins de %(max)d caractères."
+
+msgid "The step must be a whole number, 1 or more."
+msgstr "L'étape doit être un entier supérieur ou égal à 1."
+
+#, python-format
+msgid "Text of 1 to %(max)d characters is required."
+msgstr "Un texte de 1 à %(max)d caractères est requis."
+
+msgid "Steps must be numbered 1, 2, 3 without gaps or repeats."
+msgstr "Les étapes doivent être numérotées 1, 2, 3 sans trou ni répétition."
+
+#| msgid "That tool is already in the list: tick it there."
+msgid "This tool is listed twice for the recipe."
+msgstr "Cet outil est indiqué deux fois pour la recette."
+
+#| msgid "Use true or false."
+msgid "Write true or false."
+msgstr "Écrivez true ou false."
+
+#| msgid ""
+#| "Stable identifier used by recipes and catalog files. Never change it."
+msgid "Stable identifier for catalog recipes. Never change it."
+msgstr "Identifiant stable des recettes du catalogue. Ne le changez jamais."
+
+msgid "servings"
+msgstr "portions"
+
+msgid "preparation (minutes)"
+msgstr "préparation (minutes)"
+
+msgid "cooking (minutes)"
+msgstr "cuisson (minutes)"
+
+msgid "keeps (days)"
+msgstr "se conserve (jours)"
+
+msgid "How many days the prepared dish keeps in the fridge."
+msgstr "Nombre de jours de conservation du plat préparé au réfrigérateur."
+
+msgid "required"
+msgstr "obligatoire"
+
+msgid "Off when the tool only helps; a missing tool never blocks a recipe."
+msgstr ""
+"Décoché si l'outil ne fait qu'aider ; un outil manquant ne bloque jamais une"
+" recette."
+
+#, python-format
+msgid "Unknown ingredient: %(key)s"
+msgstr "Ingrédient inconnu : %(key)s"
+
+#, python-format
+msgid "%(key)s is measured by level, so it has no amount."
+msgstr "%(key)s se mesure par niveau : il n'a pas de quantité."
+
+#, python-format
+msgid "%(key)s needs an amount in %(unit)s."
+msgstr "%(key)s a besoin d'une quantité en %(unit)s."
+
+#, python-format
+msgid "Unknown tool: %(key)s"
+msgstr "Outil inconnu : %(key)s"

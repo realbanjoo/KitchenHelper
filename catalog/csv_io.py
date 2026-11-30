@@ -109,7 +109,7 @@ def decode_upload(data: bytes) -> str:
         raise CatalogFileError(_("The file is not UTF-8 text.")) from error
 
 
-def _records(text: str, required: Sequence[str]) -> Iterator[tuple[int, dict[str, str] | None]]:
+def read_records(text: str, required: Sequence[str]) -> Iterator[tuple[int, dict[str, str] | None]]:
     """Yield (line, row) pairs; the row is None when it has the wrong number of fields."""
     if len(text.encode()) > MAX_CSV_BYTES:
         raise CatalogFileError(_("The file is too large (the limit is 2 MB)."))
@@ -238,7 +238,7 @@ def parse_ingredients(text: str) -> ParseResult[IngredientRow]:
     rows: list[IngredientRow] = []
     errors: list[RowError] = []
     seen: set[str] = set()
-    for line, record in _records(text, _REQUIRED_INGREDIENT_COLUMNS):
+    for line, record in read_records(text, _REQUIRED_INGREDIENT_COLUMNS):
         if record is None:
             errors.append(RowError(line, "row", _("This row has the wrong number of fields.")))
             continue
@@ -254,7 +254,7 @@ def parse_tools(text: str) -> ParseResult[ToolRow]:
     rows: list[ToolRow] = []
     errors: list[RowError] = []
     seen: set[str] = set()
-    for line, record in _records(text, TOOL_COLUMNS):
+    for line, record in read_records(text, TOOL_COLUMNS):
         if record is None:
             errors.append(RowError(line, "row", _("This row has the wrong number of fields.")))
             continue

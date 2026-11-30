@@ -64,3 +64,10 @@ def test_no_catalog_lines_at_all_is_reported() -> None:
     verdict = summarize("", expect_github=True)
     assert verdict.ok is False
     assert "no catalog messages" in verdict.text.lower()
+
+
+def test_a_recipes_line_does_not_change_the_verdict() -> None:
+    log = GITHUB_OK + "recipes: 12 added, 0 already there, 0 invalid rows\n"
+    verdict = summarize(log, expect_github=True)
+    assert verdict.ok is True
+    assert verdict.text.endswith("ingredients 116, tools 23")

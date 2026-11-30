@@ -97,4 +97,13 @@ def seed_catalog(source: CatalogSource) -> SeedReport:
             "catalog dataset seeded",
             extra={"dataset": dataset.name, "added": report.added, "invalid": len(report.invalid)},
         )
+    # Recipes come last: they refer to ingredients and tools by key. Imported here because the
+    # recipes app depends on this one, not the other way round.
+    from recipes.seeding import seed_recipes
+
+    try:
+        reports.append(seed_recipes(source))
+    except (CatalogFetchError, CatalogFileError) as error:
+        logger.warning("catalog seeding stopped", extra={"file": "recipes"})
+        return SeedReport(tuple(reports), str(error))
     return SeedReport(tuple(reports), None)

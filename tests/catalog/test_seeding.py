@@ -26,12 +26,27 @@ def run_command(*args: str) -> str:
     return out.getvalue()
 
 
+def write_empty_recipe_files(folder: Path) -> None:
+    """The four recipe files with only their header rows (a catalog without recipes yet)."""
+    headers = {
+        "recipes": "key,name_en,name_fr,servings,prep_minutes,cook_minutes,keeps_days",
+        "recipe_ingredients": (
+            "recipe_key,ingredient_key,quantity,measure_quantity,measure_en,measure_fr,"
+            "note_en,note_fr"
+        ),
+        "recipe_steps": "recipe_key,step,text_en,text_fr",
+        "recipe_tools": "recipe_key,tool_key,required",
+    }
+    for name, header in headers.items():
+        (folder / f"{name}.csv").write_text(header + "\n", encoding="utf-8")
+
+
 def test_the_starter_folder_seeds_ingredients_and_tools() -> None:
     report = seed_catalog(DirectorySource(STARTER))
     assert report.failure is None
     assert Ingredient.objects.count() >= 100
     assert Tool.objects.count() >= 20
-    assert [dataset.name for dataset in report.datasets] == ["ingredients", "tools"]
+    assert [dataset.name for dataset in report.datasets] == ["ingredients", "tools", "recipes"]
     assert all(dataset.invalid == () for dataset in report.datasets)
 
 
@@ -75,6 +90,7 @@ def test_invalid_rows_are_reported_and_valid_rows_are_still_added(tmp_path: Path
         encoding="utf-8",
     )
     (tmp_path / "tools.csv").write_text("key,name_en,name_fr\npan,Pan,Poêle\n", encoding="utf-8")
+    write_empty_recipe_files(tmp_path)
     report = seed_catalog(DirectorySource(tmp_path))
     assert report.failure is None
     assert report.datasets[0].added == 1
@@ -171,3 +187,8 @@ def test_the_command_names_the_github_repository_but_never_the_token(settings: A
     output = run_command()
     assert "Catalog source: GitHub acme/catalog" in output
     assert "github_pat_secret_value_123" not in output
+
+
+def test_the_seed_command_prints_the_recipes_line(settings: Any) -> None:
+    settings.CATALOG_DIR = str(STARTER)
+    assert "recipes: 12 added, 0 already there, 0 invalid rows" in run_command()
