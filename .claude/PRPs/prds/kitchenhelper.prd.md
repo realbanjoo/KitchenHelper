@@ -58,7 +58,7 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - [ ] Admins can see and do everything, including inside every household. How are users told (for example a notice at sign-up)? No admin action log for now.
 - [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. The admin-generated reset link fallback is accepted by the requester.
 - [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
-- [ ] Which technology stack? To decide at planning; it must satisfy the one-step deployment requirement.
+- [ ] Technology stack: proposed in the Phase 1 plan (Python 3.13, Django 5.2 LTS, SQLite in WAL mode, Docker Compose); the requester to confirm before implementation starts.
 - [ ] How much manual entry per week will users tolerate, even with defaults? Not measured.
 
 ---
@@ -237,7 +237,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | pending | - | - | - |
+| 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | in-progress | - | - | `.claude/PRPs/plans/kitchenhelper-foundation-deployment.plan.md` |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | pending | with 3 | 1 | - |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
@@ -324,6 +324,7 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Equivalent tools | Generic tools (a pan, a pot, a blender), no alternative groups, owned or not owned | Alternative groups; tool counts | Stated by the requester |
 | Prepared meal portions | Default is the recipe's servings, edited by the cook; splittable between locations | Fixed portions | Recommendation agreed by the requester |
 | Reusing cooked food | Extra stock lines at cooking time (v1), component lines later (phase 6), cooked staples as catalog ingredients | No reuse tracking | Recommendation agreed by the requester |
+| Technology stack | Python 3.13, Django 5.2 LTS, SQLite (WAL) with a database URL setting for Postgres later, server-rendered pages, Docker Compose | Node/Next.js, FastAPI, Postgres from the start | Proposed in the Phase 1 plan; Django covers sign-in, password reset, translations and the admin site; SQLite keeps deployment and backup simple; pending confirmation |
 | Storage movement | Freezing and unfreezing entered by hand; fixed location list | Automatic shelf-life change, configurable locations | Stated by the requester, for now |
 | Instances | One instance serves several households | One instance per household | Stated by the requester |
 | Sign-in | Login/password with password reset by email; Google later | Google in v1 | Stated by the requester; Google needs HTTPS and host setup |
@@ -365,4 +366,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-29 (tool catalog and household tool lists, prepared meals in the fridge, bought meals)*
 *Updated: 2026-11-30 (missing tools warn and are suggested on the grocery list)*
 *Updated: 2026-11-30 (generic tools instead of alternative groups, prepared and bought meal portions, reuse of cooked food, cooked staples)*
+*Updated: 2026-11-30 (Phase 1 plan written, stack proposed)*
 *Status: DRAFT - needs validation*
