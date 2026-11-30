@@ -1,0 +1,126 @@
+"""The shared catalog: ingredients and tools, each with an English and a French name."""
+
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
+from django.db import models
+from django.utils import translation
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
+
+from catalog.measures import UNIT_FOR, MeasureType, StorageLocation
+from core.i18n import pick_name
+
+KEY_VALIDATOR = RegexValidator(
+    r"^[a-z0-9][a-z0-9_]{0,63}$",
+    message=_("Use lowercase letters, digits and underscores, starting with a letter or digit."),
+)
+
+MEASURE_TYPE_CHOICES = [(member.value, member.value.capitalize()) for member in MeasureType]
+LOCATION_CHOICES = [(member.value, member.value.capitalize()) for member in StorageLocation]
+
+
+class Ingredient(models.Model):
+    """Something to cook with or eat. Its unit is the same everywhere it is used."""
+
+    key = models.CharField(
+        _("key"),
+        max_length=64,
+        unique=True,
+        validators=[KEY_VALIDATOR],
+        help_text=_("Stable identifier used by recipes and catalog files. Never change it."),
+    )
+    name_en = models.CharField(_("English name"), max_length=120)
+    name_fr = models.CharField(_("French name"), max_length=120)
+    measure_type = models.CharField(_("measured by"), max_length=10, choices=MEASURE_TYPE_CHOICES)
+    unit = models.CharField(_("unit"), max_length=10)
+    default_location = models.CharField(
+        _("usual storage place"), max_length=10, choices=LOCATION_CHOICES
+    )
+    default_shelf_life_days = models.PositiveIntegerField(
+        _("usual shelf life (days)"), null=True, blank=True
+    )
+    default_pack_size = models.DecimalField(
+        _("usual pack size"), max_digits=10, decimal_places=3, null=True, blank=True
+    )
+    always_available = models.BooleanField(
+        _("always available"),
+        default=False,
+        help_text=_("Always at hand (like water): never on a grocery list or in stock."),
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(name_en=""), name="ingredient_name_en_not_blank"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(name_fr=""), name="ingredient_name_fr_not_blank"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+    def clean(self) -> None:
+        errors: dict[str, str] = {}
+        try:
+            measure_type = MeasureType(self.measure_type)
+        except ValueError:
+            return  # the field check already reports an unknown measure type
+        if self.unit != UNIT_FOR[measure_type]:
+            errors["unit"] = gettext("The unit for this measure type is %(unit)s.") % {
+                "unit": UNIT_FOR[measure_type]
+            }
+        if self.default_pack_size is not None and (
+            measure_type is MeasureType.LEVEL or self.always_available
+        ):
+            errors["default_pack_size"] = gettext(
+                "Level and always-available ingredients have no pack size."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def name_for(self, language: str | None) -> str:
+        """The name in the given language, falling back to the other one if it is blank."""
+        return pick_name(self.name_en, self.name_fr, language)
+
+    @property
+    def display_name(self) -> str:
+        return self.name_for(translation.get_language())
+
+
+class Tool(models.Model):
+    """A kitchen tool (generic: a pan, a pot, a blender)."""
+
+    key = models.CharField(
+        _("key"),
+        max_length=64,
+        unique=True,
+        validators=[KEY_VALIDATOR],
+        help_text=_("Stable identifier used by recipes and catalog files. Never change it."),
+    )
+    name_en = models.CharField(_("English name"), max_length=120)
+    name_fr = models.CharField(_("French name"), max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(name_en=""), name="tool_name_en_not_blank"),
+            models.CheckConstraint(condition=~models.Q(name_fr=""), name="tool_name_fr_not_blank"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+    def name_for(self, language: str | None) -> str:
+        """The name in the given language, falling back to the other one if it is blank."""
+        return pick_name(self.name_en, self.name_fr, language)
+
+    @property
+    def display_name(self) -> str:
+        return self.name_for(translation.get_language())

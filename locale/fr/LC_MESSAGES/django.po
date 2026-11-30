@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 08:44+0000\n"
+"POT-Creation-Date: 2026-11-30 08:52+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -179,6 +179,211 @@ msgstr ""
 msgid "Reset your KitchenHelper password"
 msgstr "Réinitialisez votre mot de passe KitchenHelper"
 
+msgid "Export selected as CSV"
+msgstr "Exporter la sélection en CSV"
+
+#, python-format
+msgid "Import %(kind)s from a CSV file"
+msgstr "Importer des %(kind)s depuis un fichier CSV"
+
+#, python-format
+msgid ""
+"%(created)d created, %(updated)d updated, %(skipped)d left as they were."
+msgstr ""
+"%(created)d créés, %(updated)d mis à jour, %(skipped)d laissés tels quels."
+
+msgid "Seeding skipped: no catalog source configured."
+msgstr "Chargement ignoré : aucune source de catalogue configurée."
+
+msgid "ingredients"
+msgstr "ingrédients"
+
+msgid "tools"
+msgstr "outils"
+
+msgid "The file is too large (the limit is 2 MB)."
+msgstr "Le fichier est trop volumineux (limite : 2 Mo)."
+
+msgid "The file is not UTF-8 text."
+msgstr "Le fichier n’est pas un texte UTF-8."
+
+msgid "The file is empty."
+msgstr "Le fichier est vide."
+
+#, python-format
+msgid "Missing columns: %(columns)s"
+msgstr "Colonnes manquantes : %(columns)s"
+
+msgid ""
+"Use lowercase letters, digits and underscores, starting with a letter or "
+"digit."
+msgstr ""
+"Utilisez des minuscules, des chiffres et des tirets bas, en commençant par "
+"une lettre ou un chiffre."
+
+msgid "This key is already used earlier in the file."
+msgstr "Cette clé est déjà utilisée plus haut dans le fichier."
+
+#| msgid "This invitation link has expired."
+msgid "This name is required."
+msgstr "Ce nom est obligatoire."
+
+msgid "This name is too long."
+msgstr "Ce nom est trop long."
+
+#, python-format
+msgid "Use a whole number of days between 0 and %(max)d."
+msgstr "Utilisez un nombre entier de jours entre 0 et %(max)d."
+
+msgid "Use a number of at least 0 with at most 3 decimal places."
+msgstr "Utilisez un nombre d’au moins 0 avec au plus 3 décimales."
+
+msgid "Use true or false."
+msgstr "Utilisez true ou false."
+
+msgid "Unknown measure type."
+msgstr "Type de mesure inconnu."
+
+#, python-format
+msgid "The unit for this measure type is %(unit)s."
+msgstr "L’unité de ce type de mesure est %(unit)s."
+
+msgid "Unknown storage place."
+msgstr "Lieu de rangement inconnu."
+
+msgid "Level and always-available ingredients have no pack size."
+msgstr ""
+"Les ingrédients mesurés par niveau ou toujours disponibles n’ont pas de "
+"taille de paquet."
+
+msgid "This row has the wrong number of fields."
+msgstr "Cette ligne n’a pas le bon nombre de champs."
+
+msgid "CSV file"
+msgstr "Fichier CSV"
+
+msgid "Update entries that already exist"
+msgstr "Mettre à jour les entrées qui existent déjà"
+
+msgid "Leave this off to add new entries only."
+msgstr "Laissez décoché pour ajouter seulement les nouvelles entrées."
+
+msgid "Only check the file, change nothing"
+msgstr "Seulement vérifier le fichier, ne rien modifier"
+
+msgid "Invalid catalog file name."
+msgstr "Nom de fichier de catalogue invalide."
+
+#, python-format
+#| msgid "%(name)s was removed from the household."
+msgid "%(name)s was not found in the catalog folder."
+msgstr "%(name)s est introuvable dans le dossier du catalogue."
+
+msgid "Could not reach GitHub."
+msgstr "Impossible de joindre GitHub."
+
+msgid ""
+"GitHub refused the access token (expired, or no read access to the "
+"contents)."
+msgstr ""
+"GitHub a refusé le jeton d’accès (expiré, ou sans accès en lecture au "
+"contenu)."
+
+#, python-format
+msgid "%(name)s was not found, or the token cannot see the repository."
+msgstr "%(name)s est introuvable, ou le jeton ne voit pas le dépôt."
+
+#, python-format
+msgid "GitHub answered with status %(status)d."
+msgstr "GitHub a répondu avec le statut %(status)d."
+
+msgid "KH_CATALOG_GITHUB_REPO must look like owner/name."
+msgstr "KH_CATALOG_GITHUB_REPO doit avoir la forme propriétaire/nom."
+
+msgid "key"
+msgstr "clé"
+
+msgid "Stable identifier used by recipes and catalog files. Never change it."
+msgstr ""
+"Identifiant stable utilisé par les recettes et les fichiers du catalogue. Ne"
+" le changez jamais."
+
+msgid "English name"
+msgstr "Nom en anglais"
+
+#| msgid "Your name"
+msgid "French name"
+msgstr "Nom en français"
+
+msgid "measured by"
+msgstr "mesuré en"
+
+msgid "unit"
+msgstr "unité"
+
+msgid "usual storage place"
+msgstr "lieu de rangement habituel"
+
+msgid "usual shelf life (days)"
+msgstr "durée de conservation habituelle (jours)"
+
+msgid "usual pack size"
+msgstr "taille de paquet habituelle"
+
+msgid "always available"
+msgstr "toujours disponible"
+
+msgid "Always at hand (like water): never on a grocery list or in stock."
+msgstr ""
+"Toujours sous la main (comme l’eau) : jamais sur une liste de courses ni en "
+"stock."
+
+msgid "Import CSV"
+msgstr "Importer un CSV"
+
+msgid "Fetch the starter catalog now"
+msgstr "Récupérer le catalogue de départ maintenant"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid ""
+"Choose a CSV file with the same columns as an export. A file with any error "
+"changes nothing."
+msgstr ""
+"Choisissez un fichier CSV avec les mêmes colonnes qu’un export. Un fichier "
+"contenant une erreur ne modifie rien."
+
+#| msgid "Check your email"
+msgid "Check or import"
+msgstr "Vérifier ou importer"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "new"
+msgstr "nouveaux"
+
+msgid "already in the catalog"
+msgstr "déjà dans le catalogue"
+
+msgid "Untick “Only check the file” and submit again to import."
+msgstr ""
+"Décochez « Seulement vérifier le fichier » et validez à nouveau pour "
+"importer."
+
+msgid "Problems found"
+msgstr "Problèmes trouvés"
+
+msgid "Line"
+msgstr "Ligne"
+
+msgid "Field"
+msgstr "Champ"
+
+msgid "Problem"
+msgstr "Problème"
+
 msgid "Not allowed"
 msgstr "Accès refusé"
 
@@ -225,18 +430,15 @@ msgstr "Aucun membre"
 msgid "Members"
 msgstr "Membres"
 
-#| msgid "Households"
 msgid "Household name"
 msgstr "Nom du foyer"
 
 msgid "Your name"
 msgstr "Votre nom"
 
-#| msgid "Password changed"
 msgid "Password"
 msgstr "Mot de passe"
 
-#| msgid "Reset your password"
 msgid "Repeat the password"
 msgstr "Répétez le mot de passe"
 
@@ -258,11 +460,9 @@ msgstr "création"
 msgid "role"
 msgstr "rôle"
 
-#| msgid "date joined"
 msgid "joined"
 msgstr "arrivée"
 
-#| msgid "Only admins can do this."
 msgid "Only a moderator of this household can do this."
 msgstr "Seul un modérateur de ce foyer peut faire cela."
 
@@ -282,7 +482,6 @@ msgstr "Vous n’êtes pas membre de ce foyer."
 msgid "This invitation link is not valid."
 msgstr "Ce lien d’invitation n’est pas valide."
 
-#| msgid "The link has expired or was already used."
 msgid "This invitation link was already used."
 msgstr "Ce lien d’invitation a déjà été utilisé."
 
@@ -296,15 +495,12 @@ msgid "An account with this email already exists. Sign in instead."
 msgstr ""
 "Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt."
 
-#| msgid "Choose a new password"
 msgid "Choose a stronger password: "
 msgstr "Choisissez un mot de passe plus robuste : "
 
-#| msgid "Households"
 msgid "New household"
 msgstr "Nouveau foyer"
 
-#| msgid "Households"
 msgid "Create household"
 msgstr "Créer le foyer"
 
@@ -328,9 +524,6 @@ msgstr "Retirer du foyer"
 msgid "Invite someone"
 msgstr "Inviter quelqu’un"
 
-#| msgid ""
-#| "Open this link to choose a new password (it works once and expires after 24 "
-#| "hours):"
 msgid ""
 "Send this link. It works once and expires after 24 hours. It will not be "
 "shown again."
@@ -347,7 +540,6 @@ msgstr "Quitter"
 msgid "Leave this household"
 msgstr "Quitter ce foyer"
 
-#| msgid "Households"
 msgid "Join a household"
 msgstr "Rejoindre un foyer"
 
@@ -374,11 +566,9 @@ msgstr "Créer mon compte et rejoindre"
 msgid "Invitation link"
 msgstr "Lien d’invitation"
 
-#| msgid "This link no longer works"
 msgid "This invitation link does not work"
 msgstr "Ce lien d’invitation ne fonctionne pas"
 
-#| msgid "The link has expired or was already used."
 msgid ""
 "The link has expired or was already used. Ask a moderator of the household "
 "for a new one."
@@ -386,11 +576,9 @@ msgstr ""
 "Le lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à un "
 "modérateur du foyer."
 
-#| msgid "Households"
 msgid "My households"
 msgstr "Mes foyers"
 
-#| msgid "New here? Ask a household moderator for an invitation link."
 msgid ""
 "You are not in a household yet. Create one, or open an invitation link "
 "someone sent you."
@@ -404,7 +592,6 @@ msgstr "Tous les foyers (administration)"
 msgid "Name"
 msgstr "Nom"
 
-#| msgid "Households"
 msgid "Household created."
 msgstr "Foyer créé."
 

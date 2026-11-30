@@ -1,0 +1,99 @@
+"""The quantity model: how amounts of food are measured and stored.
+
+Every ingredient has exactly one measure type and therefore one unit. Stock, recipes, plans
+and grocery lists all use that same unit for that ingredient, so amounts compare directly.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+from types import MappingProxyType
+
+MAX_DECIMAL_PLACES = 3
+
+
+class MeasureType(StrEnum):
+    """How an ingredient is measured."""
+
+    WEIGHT = "weight"  # grams
+    VOLUME = "volume"  # millilitres
+    COUNT = "count"  # whole items (fractions allowed, such as 0.25 of a garlic head)
+    LEVEL = "level"  # by feel: salt, spices, oil
+
+
+UNIT_FOR: Mapping[MeasureType, str] = MappingProxyType(
+    {
+        MeasureType.WEIGHT: "g",
+        MeasureType.VOLUME: "ml",
+        MeasureType.COUNT: "item",
+        MeasureType.LEVEL: "level",
+    }
+)
+
+
+class StorageLocation(StrEnum):
+    """The fixed list of places food is kept."""
+
+    FRIDGE = "fridge"
+    FREEZER = "freezer"
+    CELLAR = "cellar"
+    PANTRY = "pantry"
+
+
+class Level(StrEnum):
+    """How much is left of something measured by feel, from full to out."""
+
+    FULL = "full"
+    A_LOT = "a_lot"
+    A_BIT = "a_bit"
+    ALMOST_EMPTY = "almost_empty"
+    OUT = "out"
+
+
+# The steps are a proposal in the PRD; keeping them in this one tuple makes them easy to change.
+LEVELS: tuple[Level, ...] = (
+    Level.FULL,
+    Level.A_LOT,
+    Level.A_BIT,
+    Level.ALMOST_EMPTY,
+    Level.OUT,
+)
+
+
+def step_down(level: Level) -> Level:
+    """Return the next lower level; "out" stays "out"."""
+    position = LEVELS.index(level)
+    return LEVELS[min(position + 1, len(LEVELS) - 1)]
+
+
+@dataclass(frozen=True)
+class Quantity:
+    """An amount of one ingredient: a number for weight, volume and count, a level otherwise."""
+
+    measure_type: MeasureType
+    amount: Decimal | None = None
+    level: Level | None = None
+
+    def __post_init__(self) -> None:
+        if self.measure_type is MeasureType.LEVEL:
+            if self.level is None:
+                raise ValueError("A level quantity needs a level")
+            if self.amount is not None:
+                raise ValueError("A level quantity has no amount")
+            return
+        if self.level is not None:
+            raise ValueError("Only level quantities have a level")
+        if self.amount is None:
+            raise ValueError("This measure type needs an amount")
+        if not self.amount.is_finite():
+            raise ValueError("The amount must be a finite number")
+        if self.amount < 0:
+            raise ValueError("The amount cannot be negative")
+        exponent = self.amount.normalize().as_tuple().exponent
+        if isinstance(exponent, int) and exponent < -MAX_DECIMAL_PLACES:
+            raise ValueError(f"The amount has more than {MAX_DECIMAL_PLACES} decimal places")
+
+    @property
+    def unit(self) -> str:
+        return UNIT_FOR[self.measure_type]

@@ -86,6 +86,7 @@ module = [
     "catalog.csv_io",
     "catalog.github_source",
     "catalog.seeding",
+    "catalog.services",
     "backups.*",
     "accounts.services",
     "households.services",

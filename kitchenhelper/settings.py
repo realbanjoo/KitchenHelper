@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "households",
+    "catalog",
 ]
 
 MIDDLEWARE = [
@@ -96,6 +97,13 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
+
+# --- Starter catalog source (a local folder wins over GitHub; empty means no seeding) ----------
+CATALOG_DIR = env.optional("KH_CATALOG_DIR")
+CATALOG_GITHUB_REPO = env.optional("KH_CATALOG_GITHUB_REPO")
+CATALOG_GITHUB_PATH = env.optional("KH_CATALOG_GITHUB_PATH")
+CATALOG_GITHUB_REF = env.optional("KH_CATALOG_GITHUB_REF")
+CATALOG_GITHUB_TOKEN = env.optional("KH_CATALOG_GITHUB_TOKEN")
 
 # --- Rate limits (count POST requests; limits are per worker process, see docs/operations.md) -
 RATELIMIT_LOGIN_EMAIL = "5/15m"

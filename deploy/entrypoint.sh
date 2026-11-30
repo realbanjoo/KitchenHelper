@@ -7,15 +7,11 @@ cd /app
 
 python manage.py migrate --noinput
 
-# These commands arrive in later checkpoints; run each one only when it exists.
-if python manage.py help seed_admin >/dev/null 2>&1; then
-    python manage.py seed_admin
-fi
+# Creates the first admin only while no admin exists; stops start-up if its settings are missing.
+python manage.py seed_admin
 
 # A catalog problem (GitHub unreachable, bad token) must never stop the app from starting.
-if python manage.py help seed_catalog >/dev/null 2>&1; then
-    python manage.py seed_catalog || echo "WARNING: catalog seeding failed; continuing without it"
-fi
+python manage.py seed_catalog || echo "WARNING: catalog seeding failed; continuing without it"
 
 exec gunicorn kitchenhelper.wsgi:application \
     --bind 0.0.0.0:8000 \
