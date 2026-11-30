@@ -39,7 +39,7 @@ def level_label(level: Level) -> str:
     return str(LEVEL_LABELS[level])
 
 
-def _number(value: Decimal) -> str:
+def format_number(value: Decimal) -> str:
     """A number without trailing zeros, with the active language's decimal separator."""
     plain = format(value.normalize(), "f")
     return number_format(Decimal(plain), use_l10n=True)
@@ -56,17 +56,21 @@ def format_quantity(measure_type: MeasureType, amount: Decimal | None, level: Le
     if amount is None:
         return ""
     if measure_type is MeasureType.WEIGHT:
-        return f"{_number(amount / KILO)} kg" if amount >= KILO else f"{_number(amount)} g"
+        return (
+            f"{format_number(amount / KILO)} kg" if amount >= KILO else f"{format_number(amount)} g"
+        )
     if measure_type is MeasureType.VOLUME:
-        return f"{_number(amount / KILO)} l" if amount >= KILO else f"{_number(amount)} ml"
+        return (
+            f"{format_number(amount / KILO)} l" if amount >= KILO else f"{format_number(amount)} ml"
+        )
     text = ngettext("%(n)s piece", "%(n)s pieces", _plural_index(amount))
-    return text % {"n": _number(amount)}
+    return text % {"n": format_number(amount)}
 
 
 def format_portions(portions: Decimal) -> str:
     """Show a number of dish portions."""
     text = ngettext("%(n)s portion", "%(n)s portions", _plural_index(portions))
-    return text % {"n": _number(portions)}
+    return text % {"n": format_number(portions)}
 
 
 @dataclass(frozen=True)
