@@ -41,7 +41,8 @@ def tidy_amount(measure_type: MeasureType, amount: Decimal) -> Decimal:
 def clamp_servings(raw: str | None, *, default: int) -> int:
     """Servings from the address (``?servings=``), or ``default`` when missing or unreasonable."""
     text = (raw or "").strip()
-    if not (text.isascii() and text.isdigit()):
+    # The length guard keeps int() away from absurdly long digit strings (Python refuses them).
+    if not (text.isascii() and text.isdigit()) or len(text) > len(str(MAX_SERVINGS)):
         return default
     value = int(text)
     return value if 1 <= value <= MAX_SERVINGS else default

@@ -76,6 +76,7 @@ def test_a_display_measure_is_tidied_like_whole_items() -> None:
         ("²", 4),
         ("2.5", 4),
         ("99999999999999999999", 4),
+        ("9" * 5000, 4),
     ],
 )
 def test_the_servings_from_the_address_are_clamped_to_something_sensible(
