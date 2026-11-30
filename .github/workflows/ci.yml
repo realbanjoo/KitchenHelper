@@ -34,3 +34,11 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
           docker build -t kitchenhelper:ci .
+      - name: Start the built image far enough to load every app module
+        # Catches a missing runtime dependency, which the tests (dev tools installed) cannot.
+        run: |
+          docker run --rm \
+            -e KH_SECRET_KEY=ci-only-placeholder-key-0123456789-abcdefghijklmnopqrstuvwxyz \
+            -e KH_ALLOWED_HOSTS=localhost \
+            -e KH_DATA_DIR=/tmp/data \
+            --entrypoint python kitchenhelper:ci manage.py check

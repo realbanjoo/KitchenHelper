@@ -1,15 +1,19 @@
 """Forms for stock entries. Amounts accept a decimal comma in French."""
 
+from __future__ import annotations
+
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from django_stubs_ext import StrOrPromise
 
 from catalog.measures import UNIT_FOR, Level, MeasureType, StorageLocation
 from inventory.defaults import Suggestion, level_label
 from inventory.models import DiscardReason
+
+if TYPE_CHECKING:  # a development-only package: never import it at runtime
+    from django_stubs_ext import StrOrPromise
 
 MAX_DIGITS = 10
 DECIMAL_PLACES = 3
