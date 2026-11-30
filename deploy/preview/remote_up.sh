@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs ON the preview server (copied there by the Preview workflow).
 # First run: writes a throwaway .env with fresh random secrets. Later runs keep it.
+# Settings sent by the workflow (catalog repository, admin password) are in $STATE/server.env.
 set -eu
 
 cd /opt/kitchenhelper
@@ -21,17 +22,30 @@ KH_ADMIN_PASSWORD=$PASS
 KH_PORT=80
 KH_BIND=0.0.0.0
 ENV
-  printf 'Address: http://%s\nAdmin email: admin@preview.example.org\nTemporary password: %s\n' \
-    "$IP" "$PASS" > "$STATE/summary.txt"
 fi
 
-# Catalog source: the private repository when settings were sent, else the copy in the image.
-sed -i '/^KH_CATALOG_/d' .env
-if [ -f "$STATE/catalog.env" ]; then
-  cat "$STATE/catalog.env" >> .env
-else
+# Apply the settings sent by the workflow, replacing any earlier value of the same name.
+if [ -f "$STATE/server.env" ]; then
+  while IFS='=' read -r key _; do
+    [ -n "$key" ] && sed -i "/^$key=/d" .env
+  done < "$STATE/server.env"
+  cat "$STATE/server.env" >> .env
+fi
+# Catalog source: the private repository when configured, else the copy inside the image.
+if ! grep -q '^KH_CATALOG_GITHUB_REPO=' .env; then
+  sed -i '/^KH_CATALOG_DIR=/d' .env
   echo "KH_CATALOG_DIR=/app/starter-catalog" >> .env
 fi
+
+# What the workflow shows you. A saved password is never printed back.
+IP=$(grep '^KH_ALLOWED_HOSTS=' .env | cut -d= -f2- | cut -d, -f1)
+if grep -q '^KH_ADMIN_MUST_CHANGE_PASSWORD=false' .env; then
+  PASSWORD_LINE="Password: the PREVIEW_ADMIN_PASSWORD secret you saved in GitHub"
+else
+  PASSWORD_LINE="Temporary password: $(grep '^KH_ADMIN_PASSWORD=' .env | cut -d= -f2-)"
+fi
+printf 'Address: http://%s\nAdmin email: admin@preview.example.org\n%s\n' \
+  "$IP" "$PASSWORD_LINE" > "$STATE/summary.txt"
 
 docker compose up -d --build web
 

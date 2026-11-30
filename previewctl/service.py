@@ -23,7 +23,7 @@ from previewctl.remote import REMOTE_DIR, RemoteError
 
 SERVER_NAME = "kitchenhelper-preview"
 CREDENTIALS_FILE = "/opt/kh-preview/summary.txt"
-CATALOG_ENV_FILE = "/opt/kh-preview/catalog.env"
+SERVER_ENV_FILE = "/opt/kh-preview/server.env"
 UNAVAILABLE_CODES = {"resource_unavailable", "placement_error", "unsupported_error"}
 WATCH_INTERVAL_SECONDS = 300
 MAX_WATCH_SECONDS = 5.5 * 3600  # GitHub stops jobs after 6 hours
@@ -79,11 +79,11 @@ def _create(client: Client, public_key: str) -> dict[str, Any]:
     raise HetznerError("No server type is available right now. Try again in a few minutes.")
 
 
-def _deploy(remote: RemoteLike, source: Path | str, catalog_env: str) -> None:
+def _deploy(remote: RemoteLike, source: Path | str, server_env: str) -> None:
     remote.wait_until_ready()
     remote.sync(source)
-    if catalog_env:
-        remote.write_file(CATALOG_ENV_FILE, catalog_env)
+    if server_env:
+        remote.write_file(SERVER_ENV_FILE, server_env)
     remote.run(f"cd {REMOTE_DIR} && sh deploy/preview/remote_up.sh")
 
 
@@ -94,7 +94,7 @@ def up(
     source: Path | str,
     public_key: str,
     now: float,
-    catalog_env: str = "",
+    server_env: str = "",
 ) -> PreviewResult:
     """Make sure a preview server is running the current code and return how to reach it."""
     current = plan(client.servers())
@@ -106,7 +106,7 @@ def up(
         _touch(client, server, now)  # so the idle sweep leaves it alone while we deploy
         remote = make_remote(_ip(server))
         try:
-            _deploy(remote, source, catalog_env)
+            _deploy(remote, source, server_env)
         except RemoteError:
             client.delete_server(server["id"])
             server, reused = None, False
@@ -114,7 +114,7 @@ def up(
         server = _create(client, public_key)
         _touch(client, server, now)
         remote = make_remote(_ip(server))
-        _deploy(remote, source, catalog_env)
+        _deploy(remote, source, server_env)
 
     credentials = remote.run(f"cat {CREDENTIALS_FILE} 2>/dev/null || true")
     catalog = remote.run(

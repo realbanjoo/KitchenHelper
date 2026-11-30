@@ -13,7 +13,7 @@ you get a fresh one.
 3. On GitHub, open the repository → Settings → Secrets and variables → Actions → **New repository
    secret**. Name: `HCLOUD_TOKEN`. Value: the token. Save.
    The token is stored encrypted, GitHub never shows it again, and only the preview workflows read it.
-5. The workflows only show up in GitHub once they are on the default branch (`main`), so merge the
+6. The workflows only show up in GitHub once they are on the default branch (`main`), so merge the
    branch that adds them.
 
 4. **Optional: load the catalog from your private repository.** Create a fine-grained GitHub token
@@ -22,12 +22,22 @@ you get a fresh one.
    `KH_CATALOG_GITHUB_TOKEN`. Without it, previews use the catalog bundled with the app.
    The run summary has a "Catalog loading" section showing what happened.
 
+5. **Optional, recommended: choose an admin password once.** Add a third repository secret named
+   `PREVIEW_ADMIN_PASSWORD` (at least 12 characters; letters, digits and `_ . / : @ + = ! % ^ * ( ) ~ -`
+   only). Previews then always use it, and the forced password change is switched off for them.
+   Use a password you use nowhere else: previews are plain HTTP on an IP address. Without this
+   secret a random temporary password is made for each new server.
+
 You never type the tokens again.
 
 ## Using it
 
-1. GitHub → **Actions** → **Preview** → **Run workflow** → Run.
-2. Open the run. After a few minutes (a minute or two if the server is reused), its **summary**
+**Save this link to your phone's home screen** (Share → Add to Home Screen) so it is one tap away:
+`https://github.com/realbanjoo/KitchenHelper/actions/workflows/preview.yml`
+
+1. Open the link → **Run workflow** → Run.
+2. Open the run. The address (and password, if you did not save one) appears in a notice at the
+   top of the run page, in the mobile app too. Also look at the run's Summary in a browser. After a few minutes (a minute or two if the server is reused), its **summary**
    shows the address to open and the temporary admin password. It appears as soon as the server is ready (the first job finishes), while a second job keeps watching for idleness.
 3. Sign in as the admin, choose your own password, and explore.
 4. When you stop visiting, the server is deleted after an hour. A cleanup job also runs every six
