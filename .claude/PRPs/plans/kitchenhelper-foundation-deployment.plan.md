@@ -175,6 +175,8 @@ All are CREATE unless stated.
 | `locale/fr/LC_MESSAGES/django.po` | CREATE | French translations |
 | `Dockerfile`, `docker-compose.yml`, `.env.example`, `deploy/entrypoint.sh`, `deploy/Caddyfile.example` | CREATE | One-command deployment |
 | `scripts/make_icons.py`, `scripts/smoke_test.sh`, `scripts/restore_rehearsal.sh` | CREATE | Icons, deployment smoke test, restore rehearsal |
+| `.github/workflows/ci.yml` | CREATE | Automatic checks on every push |
+| `CLAUDE.md` | CREATE | Short pointer to the written conventions for coding agents |
 | `docs/deployment.md`, `docs/operations.md`, `docs/development.md` | CREATE | Operator and developer documentation |
 | `tests/` (about 30 files) and `tests/conftest.py` | CREATE | Unit, integration and one browser test |
 | `.claude/PRPs/prds/kitchenhelper.prd.md` | UPDATE | Phase status, plan link, stack decision |
@@ -183,7 +185,7 @@ All are CREATE unless stated.
 
 - Inventory, prepared meals and the household tool list (Phase 2); recipes, display measures, `recipes.csv` seeding and user workbook import/export (Phase 3); meal plan (4); grocery list (5); suggestions (6).
 - Google sign-in, open registration, admin demotion, an admin action log, a "download backup" button, offline mode, barcode scanning.
-- Postgres support beyond reading `KH_DATABASE_URL`; automated off-VM copy (documented only); a CI workflow (checks run locally and in the smoke script).
+- Postgres support beyond reading `KH_DATABASE_URL`; automated off-VM copy (documented only).
 - Rate limiting by anything beyond login, password reset request and invitation acceptance.
 
 ---
@@ -196,11 +198,11 @@ Follow TDD in every task: write the tests, see them fail, implement, see them pa
 
 ### Task 1: Project scaffolding
 - **ACTION**: Create the Python project and tool configuration.
-- **IMPLEMENT**: `uv init --app`, Python 3.13. Runtime dependencies: `django~=5.2`, `gunicorn`, `whitenoise`, `dj-database-url`, `requests`, `django-ratelimit`. Dev: `pytest`, `pytest-django`, `pytest-cov`, `pytest-env`, `responses`, `ruff`, `bandit`. `pyproject.toml`: ruff (line length 100; rules `E,F,I,UP,B,N,S,ANN,DJ`, ignore `S101` in tests, `ANN` off in migrations), pytest (`DJANGO_SETTINGS_MODULE=kitchenhelper.settings`, markers `unit integration e2e`, `env` entries for test settings, `addopts = --strict-markers`), coverage (`fail_under = 80`, omit migrations). `.gitignore`: `.env`, `data/`, `backups/`, `*.mo`, `.venv`, `staticfiles/`.
+- **IMPLEMENT**: `uv init --app`, Python 3.13. Runtime dependencies: `django~=5.2`, `gunicorn`, `whitenoise`, `dj-database-url`, `requests`, `django-ratelimit`. Dev: `pytest`, `pytest-django`, `pytest-cov`, `pytest-env`, `responses`, `ruff`, `bandit`, `mypy`, `django-stubs`, `types-requests`. `pyproject.toml`: ruff (line length 100; rules `E,F,I,UP,B,N,S,ANN,DJ`, ignore `S101` in tests, `ANN` off in migrations), pytest (`DJANGO_SETTINGS_MODULE=kitchenhelper.settings`, markers `unit integration e2e`, `env` entries for test settings, `addopts = --strict-markers`), coverage (`fail_under = 80`, omit migrations), mypy (`django-stubs` plugin; strict mode for the `services`, `measures`, `csv_io`, `github_source`, `seeding` and `backups` modules, default strictness elsewhere, tightened later; fall back to pyright if the plugin proves troublesome). `.gitignore`: `.env`, `data/`, `backups/`, `*.mo`, `.venv`, `staticfiles/`.
 - **MIRROR**: NAMING_CONVENTION, python `coding-style.md` (ruff replaces black and isort: `ruff format` and the `I` rules give the same output with one tool; note this in `docs/development.md`).
 - **IMPORTS**: n/a
 - **GOTCHA**: Pin Django to the 5.2 series; `uv.lock` is committed and the Docker build uses `--frozen`. `*.mo` is ignored, so translations are compiled at build and test time.
-- **VALIDATE**: `uv sync && uv run ruff check . && uv run pytest --collect-only` exit 0.
+- **VALIDATE**: `uv sync && uv run ruff check . && uv run mypy . && uv run pytest --collect-only` exit 0.
 
 ### Task 2: Environment helpers and settings
 - **ACTION**: Write `kitchenhelper/env.py` and `settings.py` (tests first in `tests/test_settings.py`).
@@ -233,6 +235,22 @@ Follow TDD in every task: write the tests, see them fail, implement, see them pa
 - **IMPORTS**: n/a
 - **GOTCHA**: Two containers share the SQLite file through one local named volume (same host, so WAL shared memory works); never put it on a network share. `seed_admin` and `seed_catalog` do not exist yet at this checkpoint: the entrypoint guards each call so the image runs from Checkpoint A.
 - **VALIDATE**: `docker compose config` valid; `docker compose build`; `docker compose up -d` then `curl -fsS localhost:8000/healthz`.
+
+### Task 5a: Continuous integration
+- **ACTION**: Add a GitHub Actions workflow that runs the same checks as the validation commands on every push and pull request.
+- **IMPLEMENT**: `.github/workflows/ci.yml` with `permissions: contents: read`. Job `checks`: checkout, install `uv` and Python 3.13, `apt-get install gettext`, `uv sync --frozen`, `ruff check`, `ruff format --check`, `mypy .`, `bandit`, `manage.py check`, `makemigrations --check --dry-run`, `compilemessages`, `pytest -m "not e2e"` with the coverage gate. Job `docker`: `docker build .` and `docker compose config`. No secrets are used (tests take their settings from `pytest-env` and mock GitHub).
+- **MIRROR**: SECRETS_FROM_ENVIRONMENT.
+- **IMPORTS**: n/a
+- **GOTCHA**: Pin third-party actions to full commit SHAs. Never echo environment values. Keep the browser test and the Docker smoke scripts out of CI, because they need a browser and a Docker daemon.
+- **VALIDATE**: Push the branch and confirm the first run is green; the same commands must pass locally.
+
+### Task 5b: Written conventions for agents and developers
+- **ACTION**: Write the conventions down before the first feature.
+- **IMPLEMENT**: First version of `docs/development.md` and a short root `CLAUDE.md` that points to it. Contents: commands (run, test, lint, type check, migrate, messages); layout (flat apps, `services.py`, thin views); the service pattern with a worked example; error handling and logging rules; the household access rule (views use the mixin once it exists); testing rules (TDD, markers, Arrange-Act-Assert, 80% gate); typing policy (annotations everywhere, mypy strict on the listed modules); security rules (no secrets in code, no `print`); definition of done (all checks pass, review by `code-reviewer`, plus `security-reviewer` for sign-in, input, uploads and external calls, one commit per checkpoint); a "do not" list (no raw SQL built from strings, no business rules in views, no mutation of shared objects).
+- **MIRROR**: every pattern in "Patterns to Mirror".
+- **IMPORTS**: n/a
+- **GOTCHA**: Keep it short enough to be read every session (aim for under 250 lines). When a pattern changes, update the document in the same commit.
+- **VALIDATE**: Every command in the document runs, and someone unfamiliar with the project can add a trivial view and test by following only this file.
 
 ### CHECKPOINT B - Accounts
 
@@ -398,7 +416,7 @@ Follow TDD in every task: write the tests, see them fail, implement, see them pa
 
 ### Task 25: Documentation
 - **ACTION**: Write the operator and developer docs.
-- **IMPLEMENT**: `README.md` (what it is, quickstart). `docs/deployment.md`: prerequisites, `.env` walk-through, first start, first login and password change, HTTPS with the Caddy profile or an existing reverse proxy, SMTP setup (and the admin reset link when mail isn't ready), updating. `docs/operations.md`: creating the private catalog repository (copy everything in `starter-catalog/`: the six CSV files and the README) and a fine-grained read-only token limited to that repository, the nightly backup, copying backups off the VM (rsync/rclone example, encryption with `age`), restoring onto a second VM, blocking users, promoting admins, deleting empty households, retrying seeding. `docs/development.md`: commands, conventions, how to add a household-scoped page using the mixin.
+- **IMPLEMENT**: `README.md` (what it is, quickstart). `docs/deployment.md`: prerequisites, `.env` walk-through, first start, first login and password change, HTTPS with the Caddy profile or an existing reverse proxy, SMTP setup (and the admin reset link when mail isn't ready), updating. `docs/operations.md`: creating the private catalog repository (copy everything in `starter-catalog/`: the six CSV files and the README) and a fine-grained read-only token limited to that repository, the nightly backup, copying backups off the VM (rsync/rclone example, encryption with `age`), restoring onto a second VM, blocking users, promoting admins, deleting empty households, retrying seeding. `docs/development.md` (first written in Task 5b): finish it with a walkthrough for adding a household-scoped page now that the mixin exists.
 - **MIRROR**: n/a
 - **IMPORTS**: n/a
 - **GOTCHA**: State plainly that admins can see every household's data. Examples use placeholders, never real secrets.
@@ -475,6 +493,7 @@ Follow TDD in every task: write the tests, see them fail, implement, see them pa
 ```bash
 uv run ruff check .
 uv run ruff format --check .
+uv run mypy .
 uv run bandit -r kitchenhelper core accounts households catalog backups -q
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
@@ -512,7 +531,7 @@ EXPECT: no deploy warnings except those documented; both scripts exit 0
 ---
 
 ## Acceptance Criteria
-- [ ] All 28 tasks completed
+- [ ] All 30 tasks completed (28 numbered tasks plus 5a and 5b)
 - [ ] All validation commands pass
 - [ ] PRD success signals met: clean-VM deployment with the starter catalog loaded; backup restored onto a second VM; two households isolated; FR/EN switch works
 - [ ] Coverage at least 80%, no ruff or bandit findings, no missing migrations
@@ -521,7 +540,7 @@ EXPECT: no deploy warnings except those documented; both scripts exit 0
 ## Completion Checklist
 - [ ] Code follows the conventions in "Patterns to Mirror"
 - [ ] No `print()`, no hardcoded secrets, no secrets in logs
-- [ ] Every function signature is annotated; files under 800 lines
+- [ ] Every function signature is annotated and mypy passes; files under 800 lines; CI is green on the branch
 - [ ] Translations present for every user-facing string in English and French
 - [ ] Docs updated and every documented command was run
 - [ ] No scope additions beyond "NOT Building"
@@ -534,12 +553,14 @@ EXPECT: no deploy warnings except those documented; both scripts exit 0
 | GitHub private fetch untested against a real repository | M | M | Mocked tests plus the manual check; failure never blocks startup; admin can upload the CSV |
 | No Docker daemon in the build sandbox | M | M | Run Docker validations on a real VM; unit tests don't need it |
 | Gettext tools missing locally | M | L | Install `gettext`; Docker build installs it |
+| mypy and the Django stubs slow progress or report false errors | M | L | Strict mode only on service and domain modules; fall back to pyright if the plugin is troublesome |
+| The CI workflow pulls in third-party actions | L | M | Pin actions to full commit SHAs, read-only token permissions, no secrets used |
 | Email delivery from a VM fails | M | M | Admin-generated reset link, documented SMTP relay |
 | Admins can read all households | H | M | Stated in the docs and sign-up notice; few admins |
 | Invitation links leak | M | M | 24-hour expiry, single use, hashed storage, moderators can remove members |
 
 ## Notes
-- **Stack decision (made here, as the PRD asked)**: Python 3.13, Django 5.2 LTS, SQLite in WAL mode with `KH_DATABASE_URL` as the escape to Postgres, server-rendered templates with a small CSS file, gunicorn, whitenoise, Docker Compose. Reasons: Django ships authentication, password reset, translations, an admin site (which covers "admins see and do everything" almost for free), migrations and CSV tooling; SQLite keeps deployment to one volume and backup to one file; an LTS release means little upgrade work for friends hosting it. Change this before implementing if you prefer another stack; the task structure stays the same.
-- **Confirmed by the requester**: self-service sign-up only through an invitation link (admins can still create accounts in the admin site); invitation links are single use; a blocked user keeps their memberships; the login identifier is the email address; the private catalog repository holds all six catalog files (`ingredients.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`, `recipe_tools.csv`) at a configurable path. **Still to confirm**: the technology stack.
+- **Stack decision (made here, as the PRD asked)**: Python 3.13, Django 5.2 LTS, SQLite in WAL mode with `KH_DATABASE_URL` as the escape to Postgres, server-rendered templates with a small CSS file, gunicorn, whitenoise, Docker Compose. Reasons: Django ships authentication, password reset, translations, an admin site (which covers "admins see and do everything" almost for free), migrations and CSV tooling; SQLite keeps deployment to one volume and backup to one file; an LTS release means little upgrade work for friends hosting it. Confirmed by the requester after a comparison with Rails, Laravel, TypeScript, FastAPI and PocketBase. Because the goal is the best results from coding agents, a type checker (mypy), a CI workflow and written conventions were added at the same time (Tasks 5a and 5b).
+- **Confirmed by the requester**: self-service sign-up only through an invitation link (admins can still create accounts in the admin site); invitation links are single use; a blocked user keeps their memberships; the login identifier is the email address; the private catalog repository holds all six catalog files (`ingredients.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`, `recipe_tools.csv`) at a configurable path. The technology stack (Django 5.2 LTS) is confirmed.
 - **Recipes** (`recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`, `recipe_tools.csv`) live in the same private repository but are not loaded in this phase, because the recipe models arrive in Phase 3; the seeding registry is written so Phase 3 adds them after ingredients and tools.
 - **Evidence limits**: the plan comes from the PRD, project rules and three web searches; no code could be run against real GitHub or a Docker daemon during planning.

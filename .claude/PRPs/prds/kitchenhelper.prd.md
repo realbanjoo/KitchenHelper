@@ -58,7 +58,6 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - [ ] Admins can see and do everything, including inside every household. How are users told (for example a notice at sign-up)? No admin action log for now.
 - [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. The admin-generated reset link fallback is accepted by the requester.
 - [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
-- [ ] Technology stack: proposed in the Phase 1 plan (Python 3.13, Django 5.2 LTS, SQLite in WAL mode, Docker Compose); the requester to confirm before implementation starts.
 - [ ] How much manual entry per week will users tolerate, even with defaults? Not measured.
 
 ---
@@ -324,7 +323,8 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Equivalent tools | Generic tools (a pan, a pot, a blender), no alternative groups, owned or not owned | Alternative groups; tool counts | Stated by the requester |
 | Prepared meal portions | Default is the recipe's servings, edited by the cook; splittable between locations | Fixed portions | Recommendation agreed by the requester |
 | Reusing cooked food | Extra stock lines at cooking time (v1), component lines later (phase 6), cooked staples as catalog ingredients | No reuse tracking | Recommendation agreed by the requester |
-| Technology stack | Python 3.13, Django 5.2 LTS, SQLite (WAL) with a database URL setting for Postgres later, server-rendered pages, Docker Compose | Node/Next.js, FastAPI, Postgres from the start | Proposed in the Phase 1 plan; Django covers sign-in, password reset, translations and the admin site; SQLite keeps deployment and backup simple; pending confirmation |
+| Technology stack | Python 3.13, Django 5.2 LTS, SQLite (WAL) with a database URL setting for Postgres later, server-rendered pages, Docker Compose | Node/Next.js, FastAPI, Postgres from the start | Proposed in the Phase 1 plan; Django covers sign-in, password reset, translations and the admin site; SQLite keeps deployment and backup simple; confirmed by the requester after comparing Rails, Laravel, TypeScript, FastAPI and PocketBase |
+| Code quality safeguards | Type checking (mypy with Django stubs), CI on every push, written conventions before the first feature, code and security review before each commit | Tests and linting only | Requested for the best results from coding agents |
 | Sign-up | Self-service sign-up only through a household invitation link; admins can also create accounts | Open registration | Confirmed by the requester |
 | Invitation links | Single use, valid 24 hours | Reusable until they expire | Confirmed by the requester |
 | Sign-in identifier | Email address | Separate username | Confirmed by the requester |
@@ -374,4 +374,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (Phase 1 plan written, stack proposed)*
 *Updated: 2026-11-30 (private catalog repository also holds the recipe files; recipes load from Phase 3)*
 *Updated: 2026-11-30 (sign-up, invitation, sign-in, blocking and catalog repository assumptions confirmed)*
+*Updated: 2026-11-30 (Django stack confirmed; type checking, CI and written conventions added to the plan)*
 *Status: DRAFT - needs validation*
