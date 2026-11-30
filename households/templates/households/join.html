@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Join a household" %} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% blocktrans with name=household.name %}Join {{ name }}{% endblocktrans %}</h1>
+  {% if user.is_authenticated %}
+    {% if already_member %}
+      <p>{% trans "You are already a member of this household." %}</p>
+      <p><a class="button" href="{% url 'households:detail' household_id=household.pk %}">{% trans "Open the household" %}</a></p>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="primary">{% trans "Join this household" %}</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>{% trans "Create your account to join. Already have one? Sign in first, then open this link again." %}</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+      {% endfor %}
+      <button type="submit" class="primary">{% trans "Create my account and join" %}</button>
+    </form>
+    <p><a href="{% url 'accounts:login' %}">{% trans "Sign in" %}</a></p>
+  {% endif %}
+{% endblock %}

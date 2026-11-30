@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Sign in" %} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "Sign in" %}</h1>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label>{{ form.username.label }} {{ form.username }} {{ form.username.errors }}</label>
+    <label>{{ form.password.label }} {{ form.password }} {{ form.password.errors }}</label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="primary">{% trans "Sign in" %}</button>
+  </form>
+  <p><a href="{% url 'accounts:password_reset' %}">{% trans "Forgot your password?" %}</a></p>
+  <p class="muted">{% trans "New here? Ask a household moderator for an invitation link." %}</p>
+{% endblock %}

@@ -1,0 +1,636 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 09:07+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Access"
+msgstr "Accès"
+
+msgid "Dates"
+msgstr "Dates"
+
+msgid "Block selected users"
+msgstr "Bloquer les utilisateurs sélectionnés"
+
+#, python-format
+msgid "%(count)d user blocked."
+msgid_plural "%(count)d users blocked."
+msgstr[0] "%(count)d utilisateur bloqué."
+msgstr[1] "%(count)d utilisateurs bloqués."
+
+msgid "Unblock selected users"
+msgstr "Débloquer les utilisateurs sélectionnés"
+
+msgid "Selected users can sign in again."
+msgstr "Les utilisateurs sélectionnés peuvent se reconnecter."
+
+msgid "Promote selected users to admin"
+msgstr "Promouvoir les utilisateurs sélectionnés administrateurs"
+
+msgid "Selected users are now admins."
+msgstr "Les utilisateurs sélectionnés sont maintenant administrateurs."
+
+msgid "Show a password reset link"
+msgstr "Afficher un lien de réinitialisation du mot de passe"
+
+msgid "Email address"
+msgstr "Adresse e-mail"
+
+msgid "Choose a password that is different from the current one."
+msgstr "Choisissez un mot de passe différent de l’actuel."
+
+msgid "There must always be at least one active admin."
+msgstr "Il doit toujours y avoir au moins un administrateur actif."
+
+msgid "email address"
+msgstr "adresse e-mail"
+
+msgid "display name"
+msgstr "nom affiché"
+
+msgid "language"
+msgstr "langue"
+
+msgid "active"
+msgstr "actif"
+
+msgid "Untick this to block the user from signing in."
+msgstr "Décochez pour empêcher l’utilisateur de se connecter."
+
+msgid "staff status"
+msgstr "accès à l’administration"
+
+msgid "Can use the admin site."
+msgstr "Peut utiliser le site d’administration."
+
+msgid "must change password"
+msgstr "doit changer de mot de passe"
+
+msgid "The user must choose a new password at the next sign-in."
+msgstr ""
+"L’utilisateur doit choisir un nouveau mot de passe à la prochaine connexion."
+
+msgid "date joined"
+msgstr "date d’inscription"
+
+msgid "Only admins can do this."
+msgstr "Seuls les administrateurs peuvent faire cela."
+
+msgid "You cannot block yourself."
+msgstr "Vous ne pouvez pas vous bloquer vous-même."
+
+msgid "Sign in"
+msgstr "Se connecter"
+
+msgid "Forgot your password?"
+msgstr "Mot de passe oublié ?"
+
+msgid "New here? Ask a household moderator for an invitation link."
+msgstr "Nouveau ici ? Demandez un lien d’invitation à un modérateur de foyer."
+
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+msgid "You must choose a new password before you can continue."
+msgstr "Vous devez choisir un nouveau mot de passe avant de continuer."
+
+msgid "Password changed"
+msgstr "Mot de passe modifié"
+
+msgid "Your new password is saved. You can sign in now."
+msgstr ""
+"Votre nouveau mot de passe est enregistré. Vous pouvez vous connecter."
+
+msgid "Choose a new password"
+msgstr "Choisissez un nouveau mot de passe"
+
+msgid "Save the new password"
+msgstr "Enregistrer le nouveau mot de passe"
+
+msgid "This link no longer works"
+msgstr "Ce lien ne fonctionne plus"
+
+msgid "The link has expired or was already used."
+msgstr "Le lien a expiré ou a déjà été utilisé."
+
+msgid "Ask for a new link"
+msgstr "Demander un nouveau lien"
+
+msgid "Check your email"
+msgstr "Vérifiez vos e-mails"
+
+msgid ""
+"If an account exists for that address, a link to choose a new password is on"
+" its way."
+msgstr ""
+"Si un compte existe pour cette adresse, un lien pour choisir un nouveau mot "
+"de passe vous est envoyé."
+
+msgid "Back to sign in"
+msgstr "Retour à la connexion"
+
+msgid "You asked to reset your KitchenHelper password."
+msgstr ""
+"Vous avez demandé la réinitialisation de votre mot de passe KitchenHelper."
+
+msgid ""
+"Open this link to choose a new password (it works once and expires after 24 "
+"hours):"
+msgstr ""
+"Ouvrez ce lien pour choisir un nouveau mot de passe (il ne fonctionne qu’une"
+" fois et expire après 24 heures) :"
+
+msgid "If you did not ask for this, you can ignore this message."
+msgstr "Si vous n’êtes pas à l’origine de cette demande, ignorez ce message."
+
+msgid "Reset your password"
+msgstr "Réinitialiser votre mot de passe"
+
+msgid ""
+"Enter your email address and we will send you a link to choose a new "
+"password."
+msgstr ""
+"Saisissez votre adresse e-mail et nous vous enverrons un lien pour choisir "
+"un nouveau mot de passe."
+
+msgid "Send the link"
+msgstr "Envoyer le lien"
+
+msgid "No email arrives? Ask an admin for a reset link."
+msgstr ""
+"Aucun e-mail ne vous parvient ? Demandez un lien de réinitialisation à un "
+"administrateur."
+
+msgid "Reset your KitchenHelper password"
+msgstr "Réinitialisez votre mot de passe KitchenHelper"
+
+msgid "Export selected as CSV"
+msgstr "Exporter la sélection en CSV"
+
+#, python-format
+msgid "Import %(kind)s from a CSV file"
+msgstr "Importer des %(kind)s depuis un fichier CSV"
+
+#, python-format
+msgid ""
+"%(created)d created, %(updated)d updated, %(skipped)d left as they were."
+msgstr ""
+"%(created)d créés, %(updated)d mis à jour, %(skipped)d laissés tels quels."
+
+msgid "Seeding skipped: no catalog source configured."
+msgstr "Chargement ignoré : aucune source de catalogue configurée."
+
+msgid "ingredients"
+msgstr "ingrédients"
+
+msgid "tools"
+msgstr "outils"
+
+msgid "The file is too large (the limit is 2 MB)."
+msgstr "Le fichier est trop volumineux (limite : 2 Mo)."
+
+msgid "The file is not UTF-8 text."
+msgstr "Le fichier n’est pas un texte UTF-8."
+
+msgid "The file is empty."
+msgstr "Le fichier est vide."
+
+#, python-format
+msgid "Missing columns: %(columns)s"
+msgstr "Colonnes manquantes : %(columns)s"
+
+#| msgid "The file is not UTF-8 text."
+msgid "The file is not valid CSV."
+msgstr "Le fichier n'est pas un CSV valide."
+
+msgid ""
+"Use lowercase letters, digits and underscores, starting with a letter or "
+"digit."
+msgstr ""
+"Utilisez des minuscules, des chiffres et des tirets bas, en commençant par "
+"une lettre ou un chiffre."
+
+msgid "This key is already used earlier in the file."
+msgstr "Cette clé est déjà utilisée plus haut dans le fichier."
+
+msgid "This name is required."
+msgstr "Ce nom est obligatoire."
+
+msgid "This name is too long."
+msgstr "Ce nom est trop long."
+
+#, python-format
+msgid "Use a whole number of days between 0 and %(max)d."
+msgstr "Utilisez un nombre entier de jours entre 0 et %(max)d."
+
+msgid "Use a number of at least 0 with at most 3 decimal places."
+msgstr "Utilisez un nombre d’au moins 0 avec au plus 3 décimales."
+
+msgid "Use true or false."
+msgstr "Utilisez true ou false."
+
+msgid "Unknown measure type."
+msgstr "Type de mesure inconnu."
+
+#, python-format
+msgid "The unit for this measure type is %(unit)s."
+msgstr "L’unité de ce type de mesure est %(unit)s."
+
+msgid "Unknown storage place."
+msgstr "Lieu de rangement inconnu."
+
+msgid "Level and always-available ingredients have no pack size."
+msgstr ""
+"Les ingrédients mesurés par niveau ou toujours disponibles n’ont pas de "
+"taille de paquet."
+
+msgid "This row has the wrong number of fields."
+msgstr "Cette ligne n’a pas le bon nombre de champs."
+
+msgid "CSV file"
+msgstr "Fichier CSV"
+
+msgid "Update entries that already exist"
+msgstr "Mettre à jour les entrées qui existent déjà"
+
+msgid "Leave this off to add new entries only."
+msgstr "Laissez décoché pour ajouter seulement les nouvelles entrées."
+
+msgid "Only check the file, change nothing"
+msgstr "Seulement vérifier le fichier, ne rien modifier"
+
+msgid "Invalid catalog file name."
+msgstr "Nom de fichier de catalogue invalide."
+
+#, python-format
+msgid "%(name)s was not found in the catalog folder."
+msgstr "%(name)s est introuvable dans le dossier du catalogue."
+
+msgid "Could not reach GitHub."
+msgstr "Impossible de joindre GitHub."
+
+msgid ""
+"GitHub refused the access token (expired, or no read access to the "
+"contents)."
+msgstr ""
+"GitHub a refusé le jeton d’accès (expiré, ou sans accès en lecture au "
+"contenu)."
+
+#, python-format
+msgid "%(name)s was not found, or the token cannot see the repository."
+msgstr "%(name)s est introuvable, ou le jeton ne voit pas le dépôt."
+
+#, python-format
+msgid "GitHub answered with status %(status)d."
+msgstr "GitHub a répondu avec le statut %(status)d."
+
+msgid "KH_CATALOG_GITHUB_REPO must look like owner/name."
+msgstr "KH_CATALOG_GITHUB_REPO doit avoir la forme propriétaire/nom."
+
+msgid "key"
+msgstr "clé"
+
+msgid "Stable identifier used by recipes and catalog files. Never change it."
+msgstr ""
+"Identifiant stable utilisé par les recettes et les fichiers du catalogue. Ne"
+" le changez jamais."
+
+msgid "English name"
+msgstr "Nom en anglais"
+
+msgid "French name"
+msgstr "Nom en français"
+
+msgid "measured by"
+msgstr "mesuré en"
+
+msgid "unit"
+msgstr "unité"
+
+msgid "usual storage place"
+msgstr "lieu de rangement habituel"
+
+msgid "usual shelf life (days)"
+msgstr "durée de conservation habituelle (jours)"
+
+msgid "usual pack size"
+msgstr "taille de paquet habituelle"
+
+msgid "always available"
+msgstr "toujours disponible"
+
+msgid "Always at hand (like water): never on a grocery list or in stock."
+msgstr ""
+"Toujours sous la main (comme l’eau) : jamais sur une liste de courses ni en "
+"stock."
+
+#, python-format
+msgid ""
+"%(name)s: %(added)d added, %(existing)d already there, %(invalid)d invalid "
+"rows"
+msgstr ""
+"%(name)s : %(added)d ajoutés, %(existing)d déjà présents, %(invalid)d lignes"
+" invalides"
+
+#, python-format
+msgid "  line %(line)d, %(field)s: %(message)s"
+msgstr "  ligne %(line)d, %(field)s : %(message)s"
+
+#, python-format
+msgid "seeding failed: %(reason)s"
+msgstr "échec de l'initialisation : %(reason)s"
+
+msgid "Import CSV"
+msgstr "Importer un CSV"
+
+msgid "Fetch the starter catalog now"
+msgstr "Récupérer le catalogue de départ maintenant"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid ""
+"Choose a CSV file with the same columns as an export. A file with any error "
+"changes nothing."
+msgstr ""
+"Choisissez un fichier CSV avec les mêmes colonnes qu’un export. Un fichier "
+"contenant une erreur ne modifie rien."
+
+msgid "Check or import"
+msgstr "Vérifier ou importer"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "new"
+msgstr "nouveaux"
+
+msgid "already in the catalog"
+msgstr "déjà dans le catalogue"
+
+msgid "Untick “Only check the file” and submit again to import."
+msgstr ""
+"Décochez « Seulement vérifier le fichier » et validez à nouveau pour "
+"importer."
+
+msgid "Problems found"
+msgstr "Problèmes trouvés"
+
+msgid "Line"
+msgstr "Ligne"
+
+msgid "Field"
+msgstr "Champ"
+
+msgid "Problem"
+msgstr "Problème"
+
+msgid "Not allowed"
+msgstr "Accès refusé"
+
+msgid ""
+"You cannot do that, or you tried too many times. Wait a little and try "
+"again."
+msgstr ""
+"Vous ne pouvez pas faire cela, ou vous avez essayé trop de fois. Patientez "
+"un peu puis réessayez."
+
+msgid "Back to the start"
+msgstr "Retour à l’accueil"
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "This page does not exist, or you do not have access to it."
+msgstr "Cette page n’existe pas, ou vous n’y avez pas accès."
+
+msgid "Main navigation"
+msgstr "Navigation principale"
+
+msgid "Households"
+msgstr "Foyers"
+
+msgid "Admin"
+msgstr "Administration"
+
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+msgid "Inventory, recipes, meal plans and grocery lists for your household."
+msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
+
+msgid "A household needs at least one moderator."
+msgstr "Un foyer doit avoir au moins un modérateur."
+
+msgid "members"
+msgstr "membres"
+
+msgid "No members"
+msgstr "Aucun membre"
+
+msgid "Members"
+msgstr "Membres"
+
+msgid "Household name"
+msgstr "Nom du foyer"
+
+msgid "Your name"
+msgstr "Votre nom"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Repeat the password"
+msgstr "Répétez le mot de passe"
+
+msgid "The two passwords do not match."
+msgstr "Les deux mots de passe ne correspondent pas."
+
+msgid "Moderator"
+msgstr "Modérateur"
+
+msgid "Member"
+msgstr "Membre"
+
+msgid "name"
+msgstr "nom"
+
+msgid "created"
+msgstr "création"
+
+msgid "role"
+msgstr "rôle"
+
+msgid "joined"
+msgstr "arrivée"
+
+msgid "Only a moderator of this household can do this."
+msgstr "Seul un modérateur de ce foyer peut faire cela."
+
+msgid "That person is not a member of this household."
+msgstr "Cette personne n’est pas membre de ce foyer."
+
+msgid ""
+"A household needs at least one moderator. Make someone else a moderator "
+"first."
+msgstr ""
+"Un foyer doit avoir au moins un modérateur. Nommez d’abord un autre "
+"modérateur."
+
+msgid "You are not a member of this household."
+msgstr "Vous n’êtes pas membre de ce foyer."
+
+msgid "This invitation link is not valid."
+msgstr "Ce lien d’invitation n’est pas valide."
+
+msgid "This invitation link was already used."
+msgstr "Ce lien d’invitation a déjà été utilisé."
+
+msgid "This invitation link has expired."
+msgstr "Ce lien d’invitation a expiré."
+
+msgid "You are already a member of this household."
+msgstr "Vous êtes déjà membre de ce foyer."
+
+msgid "An account with this email already exists. Sign in instead."
+msgstr ""
+"Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt."
+
+msgid "Choose a stronger password: "
+msgstr "Choisissez un mot de passe plus robuste : "
+
+msgid "New household"
+msgstr "Nouveau foyer"
+
+msgid "Create household"
+msgstr "Créer le foyer"
+
+msgid "You become its moderator and can invite others with a link."
+msgstr ""
+"Vous en devenez le modérateur et pouvez inviter d’autres personnes avec un "
+"lien."
+
+msgid "You are viewing this household as an admin."
+msgstr "Vous consultez ce foyer en tant qu’administrateur."
+
+msgid "Make moderator"
+msgstr "Nommer modérateur"
+
+msgid "Remove moderator role"
+msgstr "Retirer le rôle de modérateur"
+
+msgid "Remove from household"
+msgstr "Retirer du foyer"
+
+msgid "Invite someone"
+msgstr "Inviter quelqu’un"
+
+msgid ""
+"Send this link. It works once and expires after 24 hours. It will not be "
+"shown again."
+msgstr ""
+"Envoyez ce lien. Il ne fonctionne qu’une fois et expire après 24 heures. Il "
+"ne sera plus affiché."
+
+msgid "Create invite link"
+msgstr "Créer un lien d’invitation"
+
+msgid "Leave"
+msgstr "Quitter"
+
+msgid "Leave this household"
+msgstr "Quitter ce foyer"
+
+msgid "Join a household"
+msgstr "Rejoindre un foyer"
+
+#, python-format
+msgid "Join %(name)s"
+msgstr "Rejoindre %(name)s"
+
+msgid "Open the household"
+msgstr "Ouvrir le foyer"
+
+msgid "Join this household"
+msgstr "Rejoindre ce foyer"
+
+msgid ""
+"Create your account to join. Already have one? Sign in first, then open this"
+" link again."
+msgstr ""
+"Créez votre compte pour rejoindre. Vous en avez déjà un ? Connectez-vous "
+"d’abord, puis rouvrez ce lien."
+
+msgid "Create my account and join"
+msgstr "Créer mon compte et rejoindre"
+
+msgid "Invitation link"
+msgstr "Lien d’invitation"
+
+msgid "This invitation link does not work"
+msgstr "Ce lien d’invitation ne fonctionne pas"
+
+msgid ""
+"The link has expired or was already used. Ask a moderator of the household "
+"for a new one."
+msgstr ""
+"Le lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à un "
+"modérateur du foyer."
+
+msgid "My households"
+msgstr "Mes foyers"
+
+msgid ""
+"You are not in a household yet. Create one, or open an invitation link "
+"someone sent you."
+msgstr ""
+"Vous n’êtes pas encore dans un foyer. Créez-en un, ou ouvrez un lien "
+"d’invitation que l’on vous a envoyé."
+
+msgid "All households (admin)"
+msgstr "Tous les foyers (administration)"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Household created."
+msgstr "Foyer créé."
+
+#, python-format
+msgid "%(name)s is now a moderator."
+msgstr "%(name)s est maintenant modérateur."
+
+#, python-format
+msgid "%(name)s is no longer a moderator."
+msgstr "%(name)s n’est plus modérateur."
+
+#, python-format
+msgid "%(name)s was removed from the household."
+msgstr "%(name)s a été retiré du foyer."
+
+msgid "You left the household."
+msgstr "Vous avez quitté le foyer."
+
+msgid "You joined the household."
+msgstr "Vous avez rejoint le foyer."
+
+msgid "Welcome! You joined the household."
+msgstr "Bienvenue ! Vous avez rejoint le foyer."

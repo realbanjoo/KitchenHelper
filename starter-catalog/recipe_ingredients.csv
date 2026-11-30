@@ -1,0 +1,103 @@
+recipe_key,ingredient_key,quantity,measure_quantity,measure_en,measure_fr,note_en,note_fr
+spaghetti_bolognese,pasta,400,,,,,
+spaghetti_bolognese,ground_beef,400,,,,,
+spaghetti_bolognese,onion,1,,,,,
+spaghetti_bolognese,garlic,0.25,,,,about 2 cloves,environ 2 gousses
+spaghetti_bolognese,carrot,100,,,,,
+spaghetti_bolognese,tomatoes_canned,400,,,,,
+spaghetti_bolognese,tomato_paste,,,,,,
+spaghetti_bolognese,olive_oil,,,,,for cooking,pour la cuisson
+spaghetti_bolognese,oregano,,,,,,
+spaghetti_bolognese,salt,,,,,to taste,selon le goût
+spaghetti_bolognese,black_pepper,,,,,to taste,selon le goût
+spaghetti_bolognese,water,3000,,,,for boiling the pasta,pour cuire les pâtes
+cheese_omelette,eggs,4,,,,,
+cheese_omelette,butter,15,,,,,
+cheese_omelette,cheese_grated,40,,,,,
+cheese_omelette,salt,,,,,to taste,selon le goût
+cheese_omelette,black_pepper,,,,,to taste,selon le goût
+ratatouille,eggplant,1,,,,,
+ratatouille,zucchini,2,,,,,
+ratatouille,bell_pepper,2,,,,,
+ratatouille,tomato,4,,,,,
+ratatouille,onion,1,,,,,
+ratatouille,garlic,0.25,,,,about 2 cloves,environ 2 gousses
+ratatouille,olive_oil,,,,,for cooking,pour la cuisson
+ratatouille,herbes_de_provence,,,,,,
+ratatouille,salt,,,,,to taste,selon le goût
+ratatouille,black_pepper,,,,,to taste,selon le goût
+lentil_soup,lentils,250,,,,,
+lentil_soup,carrot,150,,,,,
+lentil_soup,onion,1,,,,,
+lentil_soup,garlic,0.25,,,,about 2 cloves,environ 2 gousses
+lentil_soup,bouillon_cubes,1,,,,,
+lentil_soup,olive_oil,,,,,for cooking,pour la cuisson
+lentil_soup,cumin,,,,,,
+lentil_soup,salt,,,,,to taste,selon le goût
+lentil_soup,black_pepper,,,,,to taste,selon le goût
+lentil_soup,water,1000,,,,for the soup,pour la soupe
+chicken_curry,chicken_breast,500,,,,,
+chicken_curry,onion,1,,,,,
+chicken_curry,garlic,0.25,,,,about 2 cloves,environ 2 gousses
+chicken_curry,ginger,20,,,,,
+chicken_curry,curry_powder,,,,,,
+chicken_curry,coconut_milk,400,,,,,
+chicken_curry,rice,300,,,,to serve,pour servir
+chicken_curry,sunflower_oil,,,,,for cooking,pour la cuisson
+chicken_curry,salt,,,,,to taste,selon le goût
+chicken_curry,water,600,,,,for cooking the rice,pour cuire le riz
+leek_potato_soup,leek,3,,,,,
+leek_potato_soup,potato,400,,,,,
+leek_potato_soup,butter,20,,,,,
+leek_potato_soup,bouillon_cubes,1,,,,,
+leek_potato_soup,cream_liquid,100,,,,,
+leek_potato_soup,salt,,,,,to taste,selon le goût
+leek_potato_soup,black_pepper,,,,,to taste,selon le goût
+leek_potato_soup,water,1000,,,,for the soup,pour la soupe
+quiche_lorraine,shortcrust_pastry,1,,,,,
+quiche_lorraine,bacon_lardons,200,,,,,
+quiche_lorraine,eggs,3,,,,,
+quiche_lorraine,cream_liquid,200,,,,,
+quiche_lorraine,milk,100,,,,,
+quiche_lorraine,nutmeg,,,,,,
+quiche_lorraine,salt,,,,,to taste,selon le goût
+quiche_lorraine,black_pepper,,,,,to taste,selon le goût
+crepes,flour,250,,,,,
+crepes,eggs,3,,,,,
+crepes,milk,500,,,,,
+crepes,butter,30,,,,,
+crepes,sugar,20,,,,,
+crepes,salt,,,,,a pinch,une pincée
+chili_con_carne,ground_beef,500,,,,,
+chili_con_carne,kidney_beans_canned,400,,,,,
+chili_con_carne,tomatoes_canned,400,,,,,
+chili_con_carne,onion,1,,,,,
+chili_con_carne,bell_pepper,1,,,,,
+chili_con_carne,garlic,0.25,,,,about 2 cloves,environ 2 gousses
+chili_con_carne,cumin,,,,,,
+chili_con_carne,paprika,,,,,,
+chili_con_carne,chili_flakes,,,,,,
+chili_con_carne,rice,250,,,,to serve,pour servir
+chili_con_carne,salt,,,,,to taste,selon le goût
+chili_con_carne,water,500,,,,for cooking the rice,pour cuire le riz
+tomato_mozzarella_salad,tomato,3,,,,,
+tomato_mozzarella_salad,mozzarella,1,,,,,
+tomato_mozzarella_salad,basil_fresh,0.5,,,,half a bunch,une demi-botte
+tomato_mozzarella_salad,olive_oil,,,,,,
+tomato_mozzarella_salad,vinegar,,,,,,
+tomato_mozzarella_salad,salt,,,,,to taste,selon le goût
+tomato_mozzarella_salad,black_pepper,,,,,to taste,selon le goût
+yogurt_cake,yogurt_plain,1,,,,keep the empty pot to measure the other ingredients,garder le pot vide pour mesurer les autres ingrédients
+yogurt_cake,sugar,200,2,yogurt pot(s),pot(s) de yaourt,,
+yogurt_cake,flour,225,3,yogurt pot(s),pot(s) de yaourt,,
+yogurt_cake,eggs,3,,,,,
+yogurt_cake,sunflower_oil,,0.5,yogurt pot(s),pot(s) de yaourt,about 60 ml,environ 60 ml
+yogurt_cake,baking_powder,,,,,1 sachet,1 sachet
+potato_gratin,potato,800,,,,,
+potato_gratin,cream_liquid,200,,,,,
+potato_gratin,milk,300,,,,,
+potato_gratin,garlic,0.25,,,,about 2 cloves,environ 2 gousses
+potato_gratin,butter,20,,,,,
+potato_gratin,nutmeg,,,,,,
+potato_gratin,salt,,,,,to taste,selon le goût
+potato_gratin,black_pepper,,,,,to taste,selon le goût

@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans "Home" %}</a> &rsaquo; {{ opts.verbose_name_plural|capfirst }} &rsaquo; {% trans "Import CSV" %}
+  </div>
+{% endblock %}
+{% block content %}
+  <div id="content-main">
+    <p>{% trans "Choose a CSV file with the same columns as an export. A file with any error changes nothing." %}</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="submit" value="{% trans 'Check or import' %}" class="default">
+    </form>
+
+    {% if preview %}
+      <h2>{% trans "Preview" %}</h2>
+      <p>{{ preview.new }} {% trans "new" %}, {{ preview.existing }} {% trans "already in the catalog" %}.</p>
+      <p class="help">{% trans "Untick “Only check the file” and submit again to import." %}</p>
+    {% endif %}
+
+    {% if errors %}
+      <h2>{% trans "Problems found" %}</h2>
+      <table>
+        <thead><tr><th>{% trans "Line" %}</th><th>{% trans "Field" %}</th><th>{% trans "Problem" %}</th></tr></thead>
+        <tbody>
+          {% for error in errors %}
+            <tr><td>{{ error.line }}</td><td>{{ error.field }}</td><td>{{ error.message }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+{% endblock %}

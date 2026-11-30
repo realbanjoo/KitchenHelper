@@ -1,0 +1,115 @@
+# Running KitchenHelper
+
+## The catalog repository
+
+The ingredient and tool catalog (and, from a later phase, the recipes) is loaded when the app
+starts from CSV files in a **private GitHub repository** that you own. The app always reads the
+latest version. It only adds entries that are new; it never changes what an admin edited.
+
+### Create it
+
+1. Create a new **private** repository on GitHub (any name).
+2. Copy everything from the `starter-catalog/` folder of this project into it: the six CSV files
+   (`ingredients.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`,
+   `recipe_tools.csv`) and the README. Commit and push.
+3. Only `ingredients.csv` and `tools.csv` are read for now; the recipe files are used in a later phase.
+
+### Give the app read-only access
+
+1. On GitHub: **Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate**.
+2. Resource owner: you. **Repository access: only select repositories**, and pick just the catalog repository.
+3. Permissions: **Repository permissions, Contents: Read-only**. Nothing else.
+4. Set an expiry (for example one year) and note the date; an expired token only stops catalog
+   loading, never the app.
+5. Put it in `.env`:
+
+```bash
+KH_CATALOG_GITHUB_REPO=your-name/your-catalog-repo
+KH_CATALOG_GITHUB_PATH=            # folder inside the repo; empty if the files are at the top
+KH_CATALOG_GITHUB_REF=             # empty = the default branch (the latest version)
+KH_CATALOG_GITHUB_TOKEN=github_pat_...
+```
+
+Then `docker compose up -d`. To load the catalog without restarting, sign in as an admin, open
+`/admin/`, go to **Ingredients** and press **Fetch the starter catalog now**.
+
+To try the app without GitHub, set `KH_CATALOG_DIR=/app/starter-catalog` instead (the image includes the starter files).
+
+### If loading fails
+
+The app starts anyway, without the catalog. The reason is in `docker compose logs web` and is never
+the token itself. GitHub answers 404 when a token cannot see a private repository, so "not found"
+usually means the token or the repository name is wrong.
+
+An admin can also upload a CSV file under **Ingredients, Import CSV** (and the same for tools).
+A file with any error changes nothing.
+
+## Backups
+
+A nightly backup runs inside the `backup` service at `KH_BACKUP_HOUR` (default 03:00, in `KH_TIME_ZONE`).
+It uses SQLite's own backup method, checks the result, and keeps the newest `KH_BACKUP_KEEP` (default 14).
+Backups are owner-only files in the `kh-backups` Docker volume.
+
+```bash
+docker compose exec web python manage.py backup_db      # take a backup now
+docker compose run --rm --entrypoint ls backup /backups  # list backups
+```
+
+**A backup on the same machine does not protect you from losing the machine.** Copy backups
+somewhere else. Two simple ways:
+
+```bash
+# copy the newest backup to your computer
+docker compose cp backup:/backups/. ./backups-copy
+
+# or push it to another machine (encrypt first: backups hold personal data)
+age -r <recipient-public-key> -o backup.age ./backups-copy/kitchenhelper-<date>.sqlite3
+rsync backup.age friend@their-machine:kitchenhelper-backups/
+```
+
+Doing this once a week by hand is far better than never. The catalog itself can also be exported
+by an admin (**Ingredients, select all, Export selected as CSV**) and kept in a Git repository.
+
+### Restoring
+
+Stop the app, restore, start it again. The current database is kept as `db.sqlite3.before-restore`.
+
+```bash
+docker compose stop web backup
+docker compose run --rm --no-deps --entrypoint "python manage.py restore_db --file /backups/kitchenhelper-<date>.sqlite3 --yes" web
+docker compose up -d
+```
+
+### Restoring onto another machine
+
+1. Install KitchenHelper on the new machine as in [deployment.md](deployment.md), but do not start it yet.
+2. Copy your backup file into its `kh-backups` volume (for example with `docker compose cp`).
+3. Run the restore command above, then `docker compose up -d`.
+4. Sign in and check the households and the catalog.
+
+Try this once now, before you need it.
+
+## People and access
+
+- **Block a user:** `/admin/`, **Users**, tick them, **Block selected users**. They keep their
+  household memberships but cannot sign in.
+- **Make someone an admin:** same page, **Promote selected users to admin**. Admins can see and do
+  everything, including inside every household.
+- **A user is locked out:** **Show a password reset link** gives you a one-time link to send them.
+- **Delete an empty household:** `/admin/`, **Households**, filter **No members**.
+- **Moderators** (inside a household) invite people, remove members and appoint other moderators.
+  A household always keeps at least one moderator; an admin can assign one from the admin site.
+
+## Good to know
+
+- Sign-in and password reset are rate limited. The counters are per web worker, so the effective
+  limit is a little looser than the numbers in the settings.
+- The web address, the first admin and the catalog source are read from `.env` at start-up.
+- Admin actions are not logged yet.
+
+## Things worth knowing
+
+- **Logs hide secret links.** The web log replaces the token in `/join/<token>` and password-reset addresses with `<hidden>`.
+- **Restoring a backup rolls back accounts too.** Users blocked after the backup become active again and passwords return to their older values. Tell friends who changed their password since.
+- **Accounts cannot be deleted in the admin site.** Block them instead, which keeps household history intact. The last active admin cannot be blocked or demoted.
+- **Behind a proxy**, keep `KH_BIND=127.0.0.1` so only the proxy can reach the app; client addresses (used for rate limits) are read from `X-Forwarded-For`, which is only trustworthy when nothing else can connect directly.
