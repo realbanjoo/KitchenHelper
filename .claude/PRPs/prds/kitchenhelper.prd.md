@@ -313,7 +313,7 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Blocking | Only admins can block users | Moderators can block | Stated by the requester |
 | Admin log | None for now | Log of admin actions | Stated by the requester |
 | Admin accounts | Seeded at deployment, forced password change at first login; admins assign moderators, promote other admins and delete households (empty ones included) | Self-registered first admin | Stated by the requester |
-| Starter catalog | Imported at seeding from the latest CSV in a private GitHub repository; first draft of ingredients and recipes in `starter-catalog/` for the requester to improve | Pinned version; entered by hand; bundled with the app | Stated by the requester |
+| Starter catalog | Imported at seeding from the latest CSV files (ingredients, tools and recipes) in a private GitHub repository; first draft of ingredients and recipes in `starter-catalog/` for the requester to improve | Pinned version; entered by hand; bundled with the app | Stated by the requester |
 | Recipe import from a URL | Not for now | Admin-only import | Stated by the requester |
 | Catalog recipe ingredients | Catalog recipes use only catalog ingredients; custom recipes may use custom ones | Custom ingredients allowed in catalog recipes | Stated by the requester |
 | Water and similar | Catalog ingredient flagged always available | Free text in steps only | Stated by the requester |
@@ -367,4 +367,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (missing tools warn and are suggested on the grocery list)*
 *Updated: 2026-11-30 (generic tools instead of alternative groups, prepared and bought meal portions, reuse of cooked food, cooked staples)*
 *Updated: 2026-11-30 (Phase 1 plan written, stack proposed)*
+*Updated: 2026-11-30 (private catalog repository also holds the recipe files; recipes load from Phase 3)*
 *Status: DRAFT - needs validation*
