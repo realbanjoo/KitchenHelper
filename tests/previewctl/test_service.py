@@ -109,7 +109,7 @@ class FakeRemote:
         return ""
 
 
-def run_up(client: FakeClient, remotes: list[FakeRemote], catalog_env: str = "") -> Any:
+def run_up(client: FakeClient, remotes: list[FakeRemote], server_env: str = "") -> Any:
     queue = list(remotes)
     return up(
         client,
@@ -117,7 +117,7 @@ def run_up(client: FakeClient, remotes: list[FakeRemote], catalog_env: str = "")
         source=".",
         public_key="ssh-ed25519 AAA",
         now=NOW,
-        catalog_env=catalog_env,
+        server_env=server_env,
     )
 
 
@@ -135,9 +135,9 @@ def test_with_no_server_a_new_cheapest_one_is_created_and_deployed() -> None:
 
 def test_catalog_settings_are_written_before_the_start_script_and_the_outcome_is_reported() -> None:
     remote = FakeRemote()
-    result = run_up(FakeClient(), [remote], catalog_env="KH_CATALOG_GITHUB_TOKEN=s3cret\n")
-    assert remote.files == {"/opt/kh-preview/catalog.env": "KH_CATALOG_GITHUB_TOKEN=s3cret\n"}
-    write_at = remote.commands.index("write /opt/kh-preview/catalog.env")
+    result = run_up(FakeClient(), [remote], server_env="KH_CATALOG_GITHUB_TOKEN=s3cret\n")
+    assert remote.files == {"/opt/kh-preview/server.env": "KH_CATALOG_GITHUB_TOKEN=s3cret\n"}
+    write_at = remote.commands.index("write /opt/kh-preview/server.env")
     start_at = next(i for i, c in enumerate(remote.commands) if "remote_up" in c)
     assert write_at < start_at
     assert "116 added" in result.catalog

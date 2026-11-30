@@ -90,3 +90,13 @@ def test_a_superuser_who_is_not_staff_does_not_count_as_an_admin(
     make_user(email="odd@example.org", is_superuser=True, is_staff=False)
     run_command()
     assert User.objects.filter(email="admin@example.org", is_staff=True).exists()
+
+
+def test_the_forced_password_change_can_be_switched_off_for_throwaway_servers(
+    admin_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("KH_ADMIN_MUST_CHANGE_PASSWORD", "false")
+    out = run_command()
+    admin = User.objects.get(email="admin@example.org")
+    assert admin.must_change_password is False
+    assert "change is required" not in out

@@ -114,3 +114,45 @@ def test_catalog_values_that_could_break_the_settings_file_are_refused(
     monkeypatch.setenv("KH_CATALOG_GITHUB_TOKEN", bad)
     with pytest.raises(cli.HetznerError, match="KH_CATALOG_GITHUB_TOKEN"):
         cli.catalog_settings()
+
+
+def test_without_a_saved_admin_password_no_admin_settings_are_sent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PREVIEW_ADMIN_PASSWORD", raising=False)
+    assert cli.admin_settings() == ""
+
+
+def test_a_saved_admin_password_is_sent_and_the_forced_change_is_switched_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PREVIEW_ADMIN_PASSWORD", "  a-long-unique-passphrase-77  ")
+    assert cli.admin_settings() == (
+        "KH_ADMIN_PASSWORD=a-long-unique-passphrase-77\nKH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "bad", ["short", "has space in it 12345", "line\nbreak-123456", "q'uote-123456"]
+)
+def test_admin_passwords_that_are_weak_or_could_break_the_settings_file_are_refused(
+    monkeypatch: pytest.MonkeyPatch, bad: str
+) -> None:
+    monkeypatch.setenv("PREVIEW_ADMIN_PASSWORD", bad)
+    with pytest.raises(cli.HetznerError, match="PREVIEW_ADMIN_PASSWORD") as error:
+        cli.admin_settings()
+    assert bad.strip() not in str(error.value)
+
+
+def test_the_run_page_gets_a_notice_with_the_address_when_running_on_github(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = cli.service.PreviewResult("http://203.0.113.5", "Temporary password: abc", False)
+    monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: result)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert cli.main(["up"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("::notice title=KitchenHelper preview::")
+    assert "http://203.0.113.5" in out.splitlines()[0]
+    assert "Temporary password: abc" in out.splitlines()[0]
+    assert "\n" not in out.splitlines()[0]

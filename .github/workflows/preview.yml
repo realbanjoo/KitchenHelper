@@ -32,6 +32,8 @@ jobs:
           # Optional: loads the catalog from the private repository instead of the bundled copy.
           KH_CATALOG_GITHUB_REPO: realbanjoo/kitchen-catalog
           KH_CATALOG_GITHUB_TOKEN: ${{ secrets.KH_CATALOG_GITHUB_TOKEN }}
+          # Optional: a password you choose once, so there is nothing to look up per preview.
+          PREVIEW_ADMIN_PASSWORD: ${{ secrets.PREVIEW_ADMIN_PASSWORD }}
         run: python -m previewctl up --source . --summary "$GITHUB_STEP_SUMMARY"
 
   # A separate job, so the summary above is shown as soon as the server is ready instead of

@@ -41,6 +41,28 @@ def catalog_settings() -> str:
     return f"KH_CATALOG_GITHUB_REPO={repo}\nKH_CATALOG_GITHUB_TOKEN={token}\n"
 
 
+_SAFE_PASSWORD = re.compile(r"^[A-Za-z0-9_./:@+=!%^*()~-]{12,}$")
+
+
+def admin_settings() -> str:
+    """Settings for a fixed preview admin password saved once as a GitHub secret, or ""."""
+    password = os.environ.get("PREVIEW_ADMIN_PASSWORD", "").strip()
+    if not password:
+        return ""
+    if not _SAFE_PASSWORD.match(password):
+        raise HetznerError(
+            "PREVIEW_ADMIN_PASSWORD must be at least 12 characters, using only letters, digits "
+            "and _ . / : @ + = ! % ^ * ( ) ~ -"
+        )
+    return f"KH_ADMIN_PASSWORD={password}\nKH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+
+
+def _notice(result: service.PreviewResult) -> str:
+    """A GitHub annotation: shown at the top of the run page, also in the mobile app."""
+    text = f"Open {result.url}\n{result.credentials.strip()}".strip()
+    return "::notice title=KitchenHelper preview::" + text.replace("\n", "%0A")
+
+
 def _summary(result: service.PreviewResult) -> str:
     state = (
         "Reused the running preview server." if result.reused else "Started a new preview server."
@@ -96,8 +118,10 @@ def main(argv: list[str] | None = None) -> int:
                 source=args.source,
                 public_key=public_key,
                 now=time.time(),
-                catalog_env=catalog_settings(),
+                server_env=catalog_settings() + admin_settings(),
             )
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(_notice(result))
             print(f"Preview is ready at {result.url}")
             if args.summary:
                 with open(args.summary, "a", encoding="utf-8") as handle:
