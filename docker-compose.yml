@@ -1,0 +1,59 @@
+# KitchenHelper: one command to start everything.
+#   cp .env.example .env   (then edit it)
+#   docker compose up -d
+# Add HTTPS with the bundled Caddy proxy:  docker compose --profile https up -d
+name: kitchenhelper
+
+services:
+  web:
+    build: .
+    image: kitchenhelper:local
+    restart: unless-stopped
+    env_file: .env
+    # Set KH_BIND=127.0.0.1 when a reverse proxy runs on the same machine.
+    ports:
+      - "${KH_BIND:-0.0.0.0}:${KH_PORT:-8000}:8000"
+    volumes:
+      - kh-data:/data
+      - kh-backups:/backups
+
+  # Nightly database backup. Shares the data volume with the web service on the same host.
+  backup:
+    build: .
+    image: kitchenhelper:local
+    restart: unless-stopped
+    env_file: .env
+    entrypoint: []
+    command: ["python", "manage.py", "backup_scheduler"]
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - kh-data:/data
+      - kh-backups:/backups
+
+  # Optional HTTPS in front of the app (needs KH_DOMAIN pointing at this machine).
+  caddy:
+    profiles: ["https"]
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      KH_DOMAIN: ${KH_DOMAIN:-}
+    volumes:
+      - ./deploy/Caddyfile.example:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  kh-data:
+  kh-backups:
+  caddy-data:
+  caddy-config:

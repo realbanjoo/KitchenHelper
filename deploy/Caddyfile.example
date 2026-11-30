@@ -1,0 +1,7 @@
+# Caddy proxy used by "docker compose --profile https up -d".
+# KH_DOMAIN must be a domain name that points at this machine; Caddy then gets a certificate
+# by itself. Also set KH_HTTPS=true, KH_BEHIND_PROXY=true and KH_CSRF_TRUSTED_ORIGINS in .env.
+{$KH_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy web:8000
+}

@@ -1,0 +1,97 @@
+[project]
+name = "kitchenhelper"
+version = "0.1.0"
+description = "Kitchen helper: inventory, recipes, meal plans and grocery lists for households."
+requires-python = ">=3.13"
+dependencies = [
+    "dj-database-url>=3.1.2",
+    "django~=5.2",
+    "django-ratelimit>=4.1.0",
+    "gunicorn>=27.0.1",
+    "requests>=2.34.2",
+    "whitenoise>=6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9.4",
+    "django-stubs>=6.1.2",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "pytest-env>=1.8.8",
+    "responses>=0.26.3",
+    "ruff>=0.17.6",
+    "types-requests>=2.33.0.20261030",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [".claude", "staticfiles", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "N", "S", "ANN", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "ANN"]
+"**/migrations/*" = ["ANN", "E501", "N999"]
+"manage.py" = ["S101"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "kitchenhelper.settings"
+testpaths = ["tests"]
+addopts = "--strict-markers"
+filterwarnings = ["ignore:No directory at:UserWarning"]
+markers = [
+    "unit: fast tests of a single function or class",
+    "integration: tests that use the database, views or several modules",
+    "e2e: browser tests of the critical path (need Chromium)",
+]
+env = [
+    "KH_SECRET_KEY=test-only-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
+    "KH_ALLOWED_HOSTS=testserver,localhost",
+    "KH_DATA_DIR=/tmp/kitchenhelper-test-data",
+    "KH_BACKUP_DIR=/tmp/kitchenhelper-test-backups",
+]
+
+[tool.coverage.run]
+source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups"]
+omit = ["*/migrations/*", "*/management/__init__.py", "kitchenhelper/wsgi.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+exclude = ["/migrations/", "^tests/", "^\\.venv/", "^\\.claude/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "kitchenhelper.env",
+    "catalog.measures",
+    "catalog.csv_io",
+    "catalog.github_source",
+    "catalog.seeding",
+    "backups.*",
+    "accounts.services",
+    "households.services",
+]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_calls = true
+disallow_any_generics = true
+warn_return_any = true
+no_implicit_optional = true
+
+[tool.django-stubs]
+django_settings_module = "kitchenhelper.settings"
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", ".claude", "staticfiles", "data"]
