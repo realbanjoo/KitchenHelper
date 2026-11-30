@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 15:19+0000\n"
+"POT-Creation-Date: 2026-11-30 15:22+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -508,6 +508,9 @@ msgstr "arrivée"
 msgid "Only a moderator of this household can do this."
 msgstr "Seul un modérateur de ce foyer peut faire cela."
 
+msgid "You are not a member of this household."
+msgstr "Vous n’êtes pas membre de ce foyer."
+
 msgid "That person is not a member of this household."
 msgstr "Cette personne n’est pas membre de ce foyer."
 
@@ -517,9 +520,6 @@ msgid ""
 msgstr ""
 "Un foyer doit avoir au moins un modérateur. Nommez d’abord un autre "
 "modérateur."
-
-msgid "You are not a member of this household."
-msgstr "Vous n’êtes pas membre de ce foyer."
 
 msgid "This invitation link is not valid."
 msgstr "Ce lien d’invitation n’est pas valide."
@@ -734,7 +734,6 @@ msgid_plural "%(n)s portions"
 msgstr[0] "%(n)s portion"
 msgstr[1] "%(n)s portions"
 
-#| msgid "ingredients"
 msgid "Ingredient"
 msgstr "Ingrédient"
 
@@ -762,14 +761,12 @@ msgstr "Périmé"
 msgid "Spoiled"
 msgstr "Abîmé"
 
-#| msgid "Not allowed"
 msgid "Not wanted"
 msgstr "Plus envie"
 
 msgid "Other"
 msgstr "Autre"
 
-#| msgid "English name"
 msgid "dish name"
 msgstr "nom du plat"
 
@@ -787,3 +784,51 @@ msgstr "périme le"
 
 msgid "note"
 msgstr "note"
+
+#, python-format
+msgid "There is not that much left: only %(left)s."
+msgstr "Il n'en reste pas autant : seulement %(left)s."
+
+msgid "Something measured by level cannot be split."
+msgstr "Ce qui se mesure par niveau ne peut pas être partagé."
+
+msgid "Choose why it is being thrown away."
+msgstr "Indiquez pourquoi c'est jeté."
+
+#| msgid "Use a number of at least 0 with at most 3 decimal places."
+msgid "Enter an amount with at most 3 decimals, or choose a level."
+msgstr ""
+"Saisissez une quantité avec 3 décimales au plus, ou choisissez un niveau."
+
+msgid "The amount must be more than zero."
+msgstr "La quantité doit être supérieure à zéro."
+
+#| msgid "This name is too long."
+msgid "That amount is too large."
+msgstr "Cette quantité est trop grande."
+
+msgid "Choose where it is kept."
+msgstr "Indiquez où c'est rangé."
+
+#| msgid "That person is not a member of this household."
+msgid "That item does not exist in this household."
+msgstr "Cet article n'existe pas dans ce foyer."
+
+#, python-format
+msgid "%(name)s is always at hand, so it is not kept in stock."
+msgstr ""
+"%(name)s est toujours à portée de main : il n'est pas suivi dans le stock."
+
+#| msgid "dish name"
+msgid "Give the dish a name."
+msgstr "Donnez un nom au plat."
+
+msgid "Give it a name."
+msgstr "Donnez-lui un nom."
+
+msgid "You already have something with this name."
+msgstr "Vous avez déjà quelque chose avec ce nom."
+
+#| msgid "%(name)s is no longer a moderator."
+msgid "That item is no longer in your stock."
+msgstr "Cet article n'est plus dans votre stock."
