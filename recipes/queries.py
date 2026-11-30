@@ -91,6 +91,14 @@ def recipes_for_household(
     return rows
 
 
+def visible_recipe(household: Household, recipe_id: int) -> Recipe:
+    """A catalog recipe or one of the household's own, else ``RecipeNotFoundError``."""
+    try:
+        return Recipe.objects.get(_visible(household), pk=recipe_id)
+    except Recipe.DoesNotExist:
+        raise RecipeNotFoundError("That recipe does not exist.") from None
+
+
 def _scaled_measure(quantity: Decimal | None, base: int, wanted: int, name: str) -> str:
     if quantity is None or not name:
         return ""
@@ -103,10 +111,7 @@ def recipe_detail(
 ) -> RecipeDetail:
     """One recipe with amounts scaled to ``servings`` (display only), steps and tool status."""
     lang = language if language is not None else translation.get_language()
-    try:
-        recipe = Recipe.objects.get(_visible(household), pk=recipe_id)
-    except Recipe.DoesNotExist:
-        raise RecipeNotFoundError("That recipe does not exist.") from None
+    recipe = visible_recipe(household, recipe_id)
     base = recipe.servings
     wanted = clamp_servings(servings, default=base)
 

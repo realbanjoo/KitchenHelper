@@ -1,0 +1,77 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{{ detail.label }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{{ detail.label }}</h1>
+  <p><span class="badge">{% if detail.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span></p>
+
+  <p class="recipe-meta">
+    {% if detail.recipe.prep_minutes is not None %}{% blocktrans with n=detail.recipe.prep_minutes %}Preparation: {{ n }} min{% endblocktrans %} · {% endif %}
+    {% if detail.recipe.cook_minutes is not None %}{% blocktrans with n=detail.recipe.cook_minutes %}Cooking: {{ n }} min{% endblocktrans %} · {% endif %}
+    {% if detail.recipe.keeps_days is not None %}{% blocktrans count n=detail.recipe.keeps_days %}Keeps {{ n }} day in the fridge{% plural %}Keeps {{ n }} days in the fridge{% endblocktrans %}{% endif %}
+  </p>
+
+  <div class="servings" role="group" aria-label="{% trans 'Servings' %}">
+    <a class="button secondary" href="{{ request.path }}?servings={{ fewer }}" aria-label="{% trans 'Fewer servings' %}">−</a>
+    <strong>{% blocktrans count n=detail.servings %}{{ n }} serving{% plural %}{{ n }} servings{% endblocktrans %}</strong>
+    <a class="button secondary" href="{{ request.path }}?servings={{ more }}" aria-label="{% trans 'More servings' %}">+</a>
+    {% if detail.servings != detail.base_servings %}
+      <a class="button quiet" href="{{ request.path }}">{% blocktrans with n=detail.base_servings %}Back to {{ n }}{% endblocktrans %}</a>
+    {% endif %}
+  </div>
+
+  <h2>{% trans "Ingredients" %}</h2>
+  {% if detail.lines %}
+    <ul class="recipe-lines">
+      {% for line in detail.lines %}
+        <li>
+          {% if line.amount_text %}<span class="amount">{{ line.amount_text }}</span>{% endif %}
+          <span>{{ line.label }}</span>
+          {% if line.measure_text %}<span class="muted">({{ line.measure_text }})</span>{% endif %}
+          {% if line.note %}<span class="muted">— {{ line.note }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{% trans "No ingredients yet." %}</p>
+  {% endif %}
+
+  {% if detail.tools %}
+    <h2>{% trans "Tools" %}</h2>
+    {% if detail.missing_required %}
+      <p class="form-error" role="status">
+        {% blocktrans with names=detail.missing_required|join:", " %}You are missing a tool this recipe needs: {{ names }}.{% endblocktrans %}
+        <a href="{% url 'inventory:tools' household_id=household.pk %}">{% trans "Open your tools" %}</a>
+      </p>
+    {% endif %}
+    <ul class="recipe-tools">
+      {% for tool in detail.tools %}
+        <li{% if tool.required and not tool.owned %} class="tool-missing"{% endif %}>
+          <span>{{ tool.label }}{% if not tool.required %} <span class="muted">({% trans "optional" %})</span>{% endif %}</span>
+          <span class="badge">{% if tool.owned %}{% trans "Owned" %}{% else %}{% trans "Missing" %}{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <h2>{% trans "Steps" %}</h2>
+  {% if detail.steps %}
+    <ol class="recipe-steps">
+      {% for step in detail.steps %}<li>{{ step }}</li>{% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">{% trans "No steps yet." %}</p>
+  {% endif %}
+
+  <div class="page-actions">
+    {% if detail.mine %}
+      <a class="button quiet danger-text" href="{% url 'recipes:delete' household_id=household.pk recipe_id=detail.recipe.pk %}">{% trans "Delete recipe" %}</a>
+    {% else %}
+      <form method="post" action="{% url 'recipes:copy' household_id=household.pk recipe_id=detail.recipe.pk %}">
+        {% csrf_token %}
+        <button type="submit">{% trans "Copy to my recipes" %}</button>
+      </form>
+    {% endif %}
+    <a class="button secondary" href="{% url 'recipes:list' household_id=household.pk %}">{% trans "All recipes" %}</a>
+  </div>
+{% endblock %}

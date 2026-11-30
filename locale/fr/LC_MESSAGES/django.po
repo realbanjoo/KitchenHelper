@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:38+0000\n"
+"POT-Creation-Date: 2026-11-30 19:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -543,6 +543,9 @@ msgstr "Ce foyer"
 
 msgid "Stock"
 msgstr "Stock"
+
+msgid "Recipes"
+msgstr "Recettes"
 
 msgid "Tools"
 msgstr "Outils"
@@ -1306,3 +1309,118 @@ msgstr "Cette recette n'existe pas (ou plus)."
 
 msgid "copy"
 msgstr "copie"
+
+msgid "Mine"
+msgstr "Les miennes"
+
+msgid "Catalog"
+msgstr "Catalogue"
+
+#, python-format
+#| msgid "preparation (minutes)"
+msgid "Preparation: %(n)s min"
+msgstr "Préparation : %(n)s min"
+
+#, python-format
+#| msgid "cooking (minutes)"
+msgid "Cooking: %(n)s min"
+msgstr "Cuisson : %(n)s min"
+
+#, python-format
+msgid "Keeps %(n)s day in the fridge"
+msgid_plural "Keeps %(n)s days in the fridge"
+msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
+msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
+
+#| msgid "servings"
+msgid "Servings"
+msgstr "Portions"
+
+#| msgid "servings"
+msgid "Fewer servings"
+msgstr "Moins de portions"
+
+#, python-format
+#| msgid "%(n)s portion"
+#| msgid_plural "%(n)s portions"
+msgid "%(n)s serving"
+msgid_plural "%(n)s servings"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
+#| msgid "servings"
+msgid "More servings"
+msgstr "Plus de portions"
+
+#, python-format
+#| msgid "Back to stock"
+msgid "Back to %(n)s"
+msgstr "Revenir à %(n)s"
+
+#| msgid "Ingredient"
+msgid "Ingredients"
+msgstr "Ingrédients"
+
+#| msgid "ingredients"
+msgid "No ingredients yet."
+msgstr "Pas encore d'ingrédients."
+
+#, python-format
+msgid "You are missing a tool this recipe needs: %(names)s."
+msgstr "Il vous manque un outil dont cette recette a besoin : %(names)s."
+
+msgid "Open your tools"
+msgstr "Ouvrir vos outils"
+
+#| msgid "Portions"
+msgid "optional"
+msgstr "facultatif"
+
+msgid "Steps"
+msgstr "Étapes"
+
+#| msgid "No households yet"
+msgid "No steps yet."
+msgstr "Pas encore d'étapes."
+
+msgid "Delete recipe"
+msgstr "Supprimer la recette"
+
+msgid "Copy to my recipes"
+msgstr "Copier dans mes recettes"
+
+msgid "All recipes"
+msgstr "Toutes les recettes"
+
+#| msgid "Search"
+msgid "Search recipes"
+msgstr "Rechercher une recette"
+
+#, python-format
+msgid "No recipe matches “%(q)s”."
+msgstr "Aucune recette ne correspond à « %(q)s »."
+
+msgid "No recipes here yet"
+msgstr "Pas encore de recettes ici"
+
+msgid "Recipes from the catalog and the ones you write will show up here."
+msgstr ""
+"Les recettes du catalogue et celles que vous écrivez apparaîtront ici."
+
+msgid "Copied to your recipes. You can change it now."
+msgstr "Copiée dans vos recettes. Vous pouvez la modifier maintenant."
+
+#, python-format
+#| msgid "Remove %(name)s?"
+msgid "Delete %(name)s?"
+msgstr "Supprimer %(name)s ?"
+
+msgid "The recipe and its steps are removed for good."
+msgstr "La recette et ses étapes sont supprimées définitivement."
+
+#| msgid "Yes, leave"
+msgid "Yes, delete"
+msgstr "Oui, supprimer"
+
+msgid "Recipe deleted."
+msgstr "Recette supprimée."

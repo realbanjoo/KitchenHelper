@@ -1,0 +1,32 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Recipes" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "Recipes" %}</h1>
+  <form method="get" class="stack" role="search">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <label class="visually-hidden" for="recipe-search">{% trans "Search recipes" %}</label>
+    <input id="recipe-search" type="search" name="q" value="{{ q }}" autocomplete="off" enterkeyhint="search" placeholder="{% trans 'Search recipes' %}">
+    <button type="submit">{% trans "Search" %}</button>
+  </form>
+  <nav class="chips" aria-label="{% trans 'Show' %}">
+    {% for value, label in scopes %}
+      <a class="chip" href="?scope={{ value }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if scope == value %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% for row in rows %}
+    <a class="card card-link" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}">
+      <span><span class="card-title">{{ row.label }}</span> <span class="badge">{% if row.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span></span>
+    </a>
+  {% empty %}
+    {% if q %}
+      <p class="muted">{% blocktrans %}No recipe matches “{{ q }}”.{% endblocktrans %}</p>
+    {% else %}
+      <div class="empty-state">
+        <h2>{% trans "No recipes here yet" %}</h2>
+        <p>{% trans "Recipes from the catalog and the ones you write will show up here." %}</p>
+      </div>
+    {% endif %}
+  {% endfor %}
+{% endblock %}

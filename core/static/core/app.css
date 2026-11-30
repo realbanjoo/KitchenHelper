@@ -239,7 +239,7 @@ button.owned { background: var(--primary); color: var(--on-primary); }
   background: var(--surface); border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
 .tab {
   display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 8px;
   color: var(--muted); font-weight: 600; text-decoration: none;
@@ -248,3 +248,18 @@ button.owned { background: var(--primary); color: var(--on-primary); }
 body:has(.tabs) .container { padding-bottom: 96px; }
 
 .tool-row button { white-space: nowrap; flex-shrink: 0; }
+
+/* ---- Recipes ---- */
+.servings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 20px; }
+.servings .button { min-width: 48px; padding: 0 16px; }
+.recipe-lines, .recipe-tools { list-style: none; margin: 0; padding: 0; }
+.recipe-lines li, .recipe-tools li {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.recipe-lines .amount { min-width: 5.5rem; font-weight: 700; }
+.recipe-tools li { justify-content: space-between; align-items: center; }
+.tool-missing .badge { background: var(--soon); color: var(--soon-ink); }
+.recipe-steps { margin: 0; padding-left: 1.4rem; }
+.recipe-steps li { margin-bottom: 12px; padding-left: 4px; }
+.recipe-meta { color: var(--muted); }
