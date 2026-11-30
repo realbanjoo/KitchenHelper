@@ -11,12 +11,18 @@ from accounts.models import User
 from catalog.models import Tool
 from core.i18n import pick_name
 from households.models import Household
-from inventory.errors import DuplicateNameError, InvalidQuantityError, ItemNotFoundError
+from inventory.errors import (
+    DuplicateNameError,
+    ItemNotFoundError,
+    LimitReachedError,
+)
 from inventory.models import OwnedTool
 from inventory.search import normalize
-from inventory.services import check_access
+from inventory.services import check_access, clean_name
 
 logger = logging.getLogger(__name__)
+
+MAX_CUSTOM_TOOLS = 200
 
 
 @dataclass(frozen=True)
@@ -44,9 +50,9 @@ def set_tool_owned(*, actor: User, household: Household, tool: Tool, owned: bool
 def add_custom_tool(*, actor: User, household: Household, name: str) -> OwnedTool:
     """Add a tool that is not in the catalog. The household owns it by definition."""
     check_access(actor=actor, household=household)
-    cleaned = name.strip()
-    if not cleaned:
-        raise InvalidQuantityError(_("Give the tool a name."))
+    cleaned = clean_name(name, missing=_("Give the tool a name."))
+    if OwnedTool.objects.filter(household=household, tool__isnull=True).count() >= MAX_CUSTOM_TOOLS:
+        raise LimitReachedError(_("You have as many custom tools as are allowed."))
     wanted = normalize(cleaned)
     if any(wanted in (normalize(t.name_en), normalize(t.name_fr)) for t in Tool.objects.all()):
         raise DuplicateNameError(_("That tool is already in the list: tick it there."))

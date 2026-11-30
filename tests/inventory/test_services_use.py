@@ -9,7 +9,12 @@ import pytest
 from catalog.measures import Level
 from households.errors import PermissionDeniedError
 from inventory import removal, services
-from inventory.errors import InvalidQuantityError, ItemNotFoundError, NotEnoughStockError
+from inventory.errors import (
+    AlreadyOutError,
+    InvalidQuantityError,
+    ItemNotFoundError,
+    NotEnoughStockError,
+)
 from inventory.models import EventKind, StockEvent, StockItem
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -93,10 +98,38 @@ def test_a_level_item_steps_down_one_level_and_stays_at_out(
     item = stock(ana, household, salt, amount=None, level=Level.A_BIT)
     left = used(ana, household, item)
     assert left is not None and left.level == "almost_empty"
-    used(ana, household, left)
-    out = used(ana, household, left)  # already out: stays out, the line is kept
+    out = used(ana, household, left)
     assert out is not None and out.level == "out"
     assert StockItem.objects.filter(pk=item.pk).exists()
+
+
+def test_using_a_level_item_that_is_already_out_says_so_and_logs_nothing(
+    ana: Any, household: Any, salt: Any
+) -> None:
+    item = stock(ana, household, salt, amount=None, level=Level.OUT)
+    with pytest.raises(AlreadyOutError):
+        used(ana, household, item)
+    assert not StockEvent.objects.filter(kind=EventKind.USED).exists()
+
+
+@pytest.mark.parametrize("left", ["100", "10", "1000", "1500.5"])
+def test_the_not_enough_message_shows_a_plain_number_not_scientific_notation(
+    ana: Any, household: Any, flour: Any, left: str
+) -> None:
+    item = stock(ana, household, flour, amount=left)
+    with pytest.raises(NotEnoughStockError) as error:
+        used(ana, household, item, "99999")
+    assert f"only {left}" in str(error.value)
+    with pytest.raises(NotEnoughStockError) as moving:
+        removal.move_stock(
+            actor=ana,
+            household=household,
+            item=item,
+            location="cellar",
+            expiry_date=None,
+            portions=Decimal("99999"),
+        )
+    assert f"only {left}" in str(moving.value)
 
 
 def test_using_a_line_of_another_household_is_refused(
@@ -248,3 +281,23 @@ def test_discarding_twice_or_in_the_wrong_household_is_refused(
     removal.discard_stock(actor=ana, household=household, item=item, reason="other")
     with pytest.raises(ItemNotFoundError):
         removal.discard_stock(actor=ana, household=household, item=item, reason="other")
+
+
+def test_splitting_a_line_also_respects_the_household_limit(
+    ana: Any, household: Any, flour: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from inventory.errors import LimitReachedError
+
+    item = stock(ana, household, flour)
+    monkeypatch.setattr(services, "MAX_STOCK_LINES", 1)
+    with pytest.raises(LimitReachedError):
+        removal.move_stock(
+            actor=ana,
+            household=household,
+            item=item,
+            location="freezer",
+            expiry_date=None,
+            portions=Decimal("100"),
+        )
+    item.refresh_from_db()
+    assert item.amount == Decimal("500")

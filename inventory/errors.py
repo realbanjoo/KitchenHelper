@@ -25,3 +25,11 @@ class DuplicateNameError(InventoryError):
 
 class ItemNotFoundError(InventoryError):
     """The stock line does not exist in this household (any more)."""
+
+
+class AlreadyOutError(InventoryError):
+    """A level item that is already out cannot go down any further."""
+
+
+class LimitReachedError(InventoryError):
+    """The household holds as much of this as is allowed."""

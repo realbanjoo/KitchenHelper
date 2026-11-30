@@ -1,5 +1,6 @@
 """Tests for the household tool list: rules and pages."""
 
+import re
 from typing import Any
 
 import pytest
@@ -154,3 +155,26 @@ def test_admins_can_open_any_households_tools(
 ) -> None:
     client.force_login(make_admin())
     assert client.get(url("tools", household)).status_code == 200
+
+
+def test_custom_tool_names_and_the_number_of_custom_tools_are_limited(
+    ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from inventory.errors import LimitReachedError
+
+    with pytest.raises(InvalidQuantityError):
+        tools.add_custom_tool(actor=ana, household=household, name="x" * 121)
+    monkeypatch.setattr(tools, "MAX_CUSTOM_TOOLS", 1)
+    tools.add_custom_tool(actor=ana, household=household, name="Mandoline")
+    with pytest.raises(LimitReachedError):
+        tools.add_custom_tool(actor=ana, household=household, name="Whisk")
+
+
+def test_a_very_long_search_text_is_cut_and_never_breaks_the_page(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("add", household) + "?q=" + "a" * 5000)
+    assert page.status_code == 200
+    box = re.search(r'name="q" value="(a*)"', page.content.decode())
+    assert box is not None and len(box.group(1)) == 100

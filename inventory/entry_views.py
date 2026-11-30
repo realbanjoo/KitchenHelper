@@ -84,7 +84,7 @@ class DishAddView(StockPageView):
         known_id = request.GET.get("known", "")
         known = (
             KnownDish.objects.filter(household=self.household, pk=int(known_id)).first()
-            if known_id.isdigit()
+            if known_id.isascii() and known_id.isdigit()
             else None
         )
         if known is not None:

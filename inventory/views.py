@@ -31,6 +31,7 @@ from inventory.forms import DiscardForm, MoveForm, StockEntryForm, UseForm
 from inventory.models import CustomIngredient, DiscardReason, StockItem, StockKind
 from inventory.search import Candidate, search_choices
 
+MAX_SEARCH_LENGTH = 100
 LOCATION_LABELS = {
     StorageLocation.FRIDGE: _lazy("Fridge"),
     StorageLocation.FREEZER: _lazy("Freezer"),
@@ -108,7 +109,7 @@ def _candidates(household: Any) -> list[Candidate]:
 
 class AddSearchView(StockPageView):
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        query = request.GET.get("q", "").strip()
+        query = request.GET.get("q", "").strip()[:MAX_SEARCH_LENGTH]
         choices = search_choices(
             query=query,
             language=translation.get_language(),

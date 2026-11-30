@@ -21,6 +21,7 @@ from inventory.errors import (
     DuplicateNameError,
     InvalidQuantityError,
     ItemNotFoundError,
+    LimitReachedError,
 )
 from inventory.models import (
     CustomIngredient,
@@ -35,6 +36,12 @@ logger = logging.getLogger(__name__)
 
 MAX_AMOUNT = Decimal(10**7)  # the amount column holds 7 digits before the decimal point
 PORTION_UNIT = "portion"
+# Server-side limits: the HTML limits can be bypassed, and nothing else bounds what one household
+# can store.
+MAX_NAME_LENGTH = 120
+MAX_NOTE_LENGTH = 200
+MAX_STOCK_LINES = 2000
+MAX_CUSTOM_INGREDIENTS = 500
 
 
 def check_access(*, actor: User, household: Household) -> None:
@@ -89,6 +96,24 @@ def validated_quantity(
     return quantity
 
 
+def clean_name(name: str, *, missing: str) -> str:
+    """Trim a free-text name; refuse an empty or over-long one."""
+    cleaned = name.strip()
+    if not cleaned:
+        raise InvalidQuantityError(missing)
+    if len(cleaned) > MAX_NAME_LENGTH:
+        raise InvalidQuantityError(
+            _("Keep it under %(max)s characters.") % {"max": MAX_NAME_LENGTH}
+        )
+    return cleaned
+
+
+def ensure_room_for_stock(household: Household) -> None:
+    """Refuse a new stock line when the household already holds the maximum."""
+    if StockItem.objects.filter(household=household).count() >= MAX_STOCK_LINES:
+        raise LimitReachedError(_("Your stock is full: remove some items before adding more."))
+
+
 def valid_location(location: str) -> str:
     try:
         return StorageLocation(location).value
@@ -130,6 +155,7 @@ def add_stock(
     check_access(actor=actor, household=household)
     fields, measure_type, unit, name = _ingredient_parts(ingredient, household)
     quantity = validated_quantity(measure_type, amount, level)
+    ensure_room_for_stock(household)
     item = StockItem.objects.create(
         household=household,
         kind=StockKind.INGREDIENT,
@@ -166,10 +192,9 @@ def add_dish(
 ) -> StockItem:
     """Add a bought or hand-entered dish, counted in portions, and remember its name."""
     check_access(actor=actor, household=household)
-    cleaned = name.strip()
-    if not cleaned:
-        raise InvalidQuantityError(_("Give the dish a name."))
+    cleaned = clean_name(name, missing=_("Give the dish a name."))
     quantity = validated_quantity(MeasureType.COUNT, portions, None)
+    ensure_room_for_stock(household)
     item = StockItem.objects.create(
         household=household,
         kind=StockKind.DISH,
@@ -213,6 +238,10 @@ def edit_stock(
     check_access(actor=actor, household=household)
     current = locked_item(household=household, item=item)
     quantity = validated_quantity(current.measure_type, amount, level)
+    if len(note.strip()) > MAX_NOTE_LENGTH:
+        raise InvalidQuantityError(
+            _("Keep it under %(max)s characters.") % {"max": MAX_NOTE_LENGTH}
+        )
     current.amount = quantity.amount
     current.level = quantity.level.value if quantity.level else ""
     current.location = valid_location(location)
@@ -244,9 +273,9 @@ def create_custom_ingredient(
 ) -> CustomIngredient:
     """Add an "other / not in catalog" ingredient that only this household sees."""
     check_access(actor=actor, household=household)
-    cleaned = name.strip()
-    if not cleaned:
-        raise InvalidQuantityError(_("Give it a name."))
+    cleaned = clean_name(name, missing=_("Give it a name."))
+    if CustomIngredient.objects.filter(household=household).count() >= MAX_CUSTOM_INGREDIENTS:
+        raise LimitReachedError(_("You have as many custom items as are allowed."))
     if CustomIngredient.objects.filter(household=household, name__iexact=cleaned).exists():
         raise DuplicateNameError(_("You already have something with this name."))
     try:
@@ -276,7 +305,9 @@ def locked_item(*, household: Household, item: StockItem) -> StockItem:
     """Re-read a line inside the transaction, locked, and only if it is in this household."""
     try:
         return (
-            StockItem.objects.select_for_update()
+            # of=("self",): the ingredient joins are nullable, and PostgreSQL cannot lock the
+            # nullable side of an outer join. SQLite ignores the lock altogether.
+            StockItem.objects.select_for_update(of=("self",))
             .select_related("ingredient", "custom_ingredient")
             .get(pk=item.pk, household=household)
         )

@@ -14,6 +14,7 @@ from inventory.errors import (
     DuplicateNameError,
     InvalidQuantityError,
     ItemNotFoundError,
+    LimitReachedError,
 )
 from inventory.models import CustomIngredient, EventKind, KnownDish, StockEvent, StockItem
 
@@ -221,4 +222,69 @@ def test_editing_cannot_reach_another_households_line(
             location="pantry",
             expiry_date=None,
             note="",
+        )
+
+
+def test_names_and_notes_have_a_server_side_length_limit(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    too_long = "x" * (services.MAX_NAME_LENGTH + 1)
+    with pytest.raises(InvalidQuantityError):
+        services.create_custom_ingredient(
+            actor=ana, household=household, name=too_long, measure_type=MeasureType.WEIGHT
+        )
+    with pytest.raises(InvalidQuantityError):
+        services.add_dish(
+            actor=ana,
+            household=household,
+            name=too_long,
+            portions=Decimal(1),
+            location="fridge",
+            expiry_date=None,
+        )
+    item = add(ana, household, flour)
+    with pytest.raises(InvalidQuantityError):
+        services.edit_stock(
+            actor=ana,
+            household=household,
+            item=item,
+            amount=Decimal(1),
+            level=None,
+            location="pantry",
+            expiry_date=None,
+            note="n" * (services.MAX_NOTE_LENGTH + 1),
+        )
+
+
+def test_a_household_cannot_grow_without_limit(
+    ana: Any, household: Any, flour: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(services, "MAX_STOCK_LINES", 2)
+    monkeypatch.setattr(services, "MAX_CUSTOM_INGREDIENTS", 1)
+    add(ana, household, flour)
+    services.add_dish(
+        actor=ana,
+        household=household,
+        name="Soup",
+        portions=Decimal(1),
+        location="fridge",
+        expiry_date=None,
+    )
+    with pytest.raises(LimitReachedError):
+        add(ana, household, flour)
+    with pytest.raises(LimitReachedError):
+        services.add_dish(
+            actor=ana,
+            household=household,
+            name="Stew",
+            portions=Decimal(1),
+            location="fridge",
+            expiry_date=None,
+        )
+    services.create_custom_ingredient(
+        actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
+    )
+    with pytest.raises(LimitReachedError):
+        services.create_custom_ingredient(
+            actor=ana, household=household, name="Sumac", measure_type=MeasureType.WEIGHT
         )

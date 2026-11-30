@@ -237,7 +237,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `.claude/PRPs/reports/kitchenhelper-foundation-deployment-report.md` | `.claude/PRPs/plans/completed/kitchenhelper-foundation-deployment.plan.md` |
-| 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | in-progress | with 3 | 1 | `.claude/PRPs/plans/kitchenhelper-inventory.plan.md` |
+| 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | complete | with 3 | 1 | `.claude/PRPs/reports/kitchenhelper-inventory-report.md` |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
@@ -381,4 +381,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (sign-up, invitation, sign-in, blocking and catalog repository assumptions confirmed)*
 *Updated: 2026-11-30 (Django stack confirmed; type checking, CI and written conventions added to the plan)*
 *Updated: 2026-11-30 (Phase 2 inventory plan written; stock lines, custom item units, expiry threshold, tab bar and acceptance metric proposed)*
+*Updated: 2026-11-30 (Phase 2 inventory complete)*
 *Status: DRAFT - needs validation*

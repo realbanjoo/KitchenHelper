@@ -218,3 +218,11 @@ def test_the_history_never_shows_another_households_events(
 def test_the_stock_page_links_to_the_history(client: Client, ana: Any, household: Any) -> None:
     client.force_login(ana)
     assert url("history", household) in client.get(url("stock", household)).content.decode()
+
+
+@pytest.mark.parametrize("known", ["%C2%B2", "%D9%A3", "abc", "-1", "99999999999999999999"])
+def test_odd_known_dish_ids_never_cause_an_error(
+    client: Client, ana: Any, household: Any, known: str
+) -> None:
+    client.force_login(ana)
+    assert client.get(url("add_dish", household) + f"?known={known}").status_code == 200

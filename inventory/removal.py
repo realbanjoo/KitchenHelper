@@ -10,10 +10,12 @@ from django.utils.translation import gettext as _
 from accounts.models import User
 from catalog.measures import Level, MeasureType, step_down
 from households.models import Household
-from inventory.errors import InvalidQuantityError, NotEnoughStockError
+from inventory.defaults import plain_decimal
+from inventory.errors import AlreadyOutError, InvalidQuantityError, NotEnoughStockError
 from inventory.models import DiscardReason, EventKind, StockItem
 from inventory.services import (
     check_access,
+    ensure_room_for_stock,
     locked_item,
     log_event,
     unit_of,
@@ -37,7 +39,10 @@ def use_stock(
     current = locked_item(household=household, item=item)
     name, unit = current.display_name, unit_of(current)
     if current.measure_type is MeasureType.LEVEL:
-        current.level = step_down(Level(current.level)).value
+        lower = step_down(Level(current.level)).value
+        if lower == current.level:
+            raise AlreadyOutError(_("It is already out."))
+        current.level = lower
         current.save(update_fields=["level", "updated_at"])
         log_event(
             actor=actor,
@@ -56,7 +61,7 @@ def use_stock(
     )
     if used is None or used > remaining:
         raise NotEnoughStockError(
-            _("There is not that much left: only %(left)s.") % {"left": remaining.normalize()}
+            _("There is not that much left: only %(left)s.") % {"left": plain_decimal(remaining)}
         )
     if used == remaining:
         log_event(
@@ -115,8 +120,10 @@ def move_stock(
         part = validated_quantity(MeasureType.COUNT, portions, None).amount or Decimal(0)
         if part > remaining:
             raise NotEnoughStockError(
-                _("There is not that much left: only %(left)s.") % {"left": remaining.normalize()}
+                _("There is not that much left: only %(left)s.")
+                % {"left": plain_decimal(remaining)}
             )
+        ensure_room_for_stock(household)
         current.amount = remaining - part
         current.save(update_fields=["amount", "updated_at"])
         moved = StockItem.objects.create(
