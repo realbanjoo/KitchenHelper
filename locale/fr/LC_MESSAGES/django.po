@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 13:50+0000\n"
+"POT-Creation-Date: 2026-11-30 15:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -51,7 +51,6 @@ msgstr "Les utilisateurs sélectionnés sont maintenant administrateurs."
 msgid "Show a password reset link"
 msgstr "Afficher un lien de réinitialisation du mot de passe"
 
-#| msgid "The two passwords do not match."
 msgid "Email or password is not right."
 msgstr "L'adresse e-mail ou le mot de passe n'est pas correct."
 
@@ -443,7 +442,6 @@ msgstr "Menu"
 msgid "Admin"
 msgstr "Administration"
 
-#| msgid "language"
 msgid "Language"
 msgstr "Langue"
 
@@ -510,6 +508,9 @@ msgstr "arrivée"
 msgid "Only a moderator of this household can do this."
 msgstr "Seul un modérateur de ce foyer peut faire cela."
 
+msgid "You are not a member of this household."
+msgstr "Vous n’êtes pas membre de ce foyer."
+
 msgid "That person is not a member of this household."
 msgstr "Cette personne n’est pas membre de ce foyer."
 
@@ -519,9 +520,6 @@ msgid ""
 msgstr ""
 "Un foyer doit avoir au moins un modérateur. Nommez d’abord un autre "
 "modérateur."
-
-msgid "You are not a member of this household."
-msgstr "Vous n’êtes pas membre de ce foyer."
 
 msgid "This invitation link is not valid."
 msgstr "Ce lien d’invitation n’est pas valide."
@@ -541,6 +539,15 @@ msgstr ""
 
 msgid "Choose a stronger password: "
 msgstr "Choisissez un mot de passe plus robuste : "
+
+msgid "This household"
+msgstr "Ce foyer"
+
+msgid "Stock"
+msgstr "Stock"
+
+msgid "Tools"
+msgstr "Outils"
 
 msgid "Cancel"
 msgstr "Annuler"
@@ -571,11 +578,9 @@ msgstr "Retirer du foyer"
 msgid "Invite someone"
 msgstr "Inviter quelqu’un"
 
-#| msgid "Create invite link"
 msgid "Your invite link is ready"
 msgstr "Votre lien d'invitation est prêt"
 
-#| msgid "Invitation link"
 msgid "Invite link"
 msgstr "Lien d'invitation"
 
@@ -583,16 +588,12 @@ msgid "Copy link"
 msgstr "Copier le lien"
 
 #, python-format
-#| msgid "Join %(name)s"
 msgid "Join %(name)s on KitchenHelper"
 msgstr "Rejoignez %(name)s sur KitchenHelper"
 
 msgid "Share"
 msgstr "Partager"
 
-#| msgid ""
-#| "Send this link. It works once and expires after 24 hours. It will not be "
-#| "shown again."
 msgid ""
 "Valid for 24 hours and works once. Copy it now: it will not be shown again."
 msgstr ""
@@ -647,13 +648,9 @@ msgstr ""
 msgid "My households"
 msgstr "Mes foyers"
 
-#| msgid "My households"
 msgid "No households yet"
 msgstr "Pas encore de foyer"
 
-#| msgid ""
-#| "You are not in a household yet. Create one, or open an invitation link "
-#| "someone sent you."
 msgid ""
 "A household is the group that shares a kitchen. Create one, or open an "
 "invitation link someone sent you."
@@ -661,7 +658,6 @@ msgstr ""
 "Un foyer est le groupe qui partage une cuisine. Créez-en un, ou ouvrez un "
 "lien d'invitation que l'on vous a envoyé."
 
-#| msgid "Create household"
 msgid "Create your first household"
 msgstr "Créer votre premier foyer"
 
@@ -675,7 +671,6 @@ msgid "Household created."
 msgstr "Foyer créé."
 
 #, python-format
-#| msgid "Join %(name)s"
 msgid "Remove %(name)s?"
 msgstr "Retirer %(name)s ?"
 
@@ -703,7 +698,6 @@ msgid "%(name)s was removed from the household."
 msgstr "%(name)s a été retiré du foyer."
 
 #, python-format
-#| msgid "Leave this household"
 msgid "Leave %(household)s?"
 msgstr "Quitter %(household)s ?"
 
@@ -721,3 +715,410 @@ msgstr "Vous avez rejoint le foyer."
 
 msgid "Welcome! You joined the household."
 msgstr "Bienvenue ! Vous avez rejoint le foyer."
+
+msgid "Full"
+msgstr "Plein"
+
+msgid "A lot left"
+msgstr "Il en reste beaucoup"
+
+msgid "A bit left"
+msgstr "Il en reste un peu"
+
+msgid "Almost empty"
+msgstr "Presque vide"
+
+msgid "Out"
+msgstr "Épuisé"
+
+#, python-format
+msgid "%(n)s piece"
+msgid_plural "%(n)s pieces"
+msgstr[0] "%(n)s pièce"
+msgstr[1] "%(n)s pièces"
+
+#, python-format
+msgid "%(n)s portion"
+msgid_plural "%(n)s portions"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
+msgid "Something that is not in the list"
+msgstr "Quelque chose qui n'est pas dans la liste"
+
+msgid ""
+"Only your household sees it. An admin can add it to the shared list later."
+msgstr ""
+"Seul votre foyer le voit. Un administrateur pourra l'ajouter à la liste "
+"commune plus tard."
+
+msgid "Continue"
+msgstr "Continuer"
+
+msgid "Add a dish"
+msgstr "Ajouter un plat"
+
+msgid ""
+"A ready meal you bought, or something you cooked and want to keep track of."
+msgstr ""
+"Un plat préparé acheté, ou quelque chose que vous avez cuisiné et que vous "
+"voulez suivre."
+
+msgid "Add to stock"
+msgstr "Ajouter au stock"
+
+#, python-format
+msgid "Added %(what)s."
+msgstr "%(what)s ajouté."
+
+msgid "Fridge"
+msgstr "Réfrigérateur"
+
+msgid "Freezer"
+msgstr "Congélateur"
+
+msgid "Cellar"
+msgstr "Cave"
+
+msgid "Pantry"
+msgstr "Placard"
+
+msgid "By weight (grams)"
+msgstr "Au poids (grammes)"
+
+msgid "By volume (millilitres)"
+msgstr "Au volume (millilitres)"
+
+msgid "Whole items"
+msgstr "À la pièce"
+
+msgid "By feel: full, a bit left, out"
+msgstr "À l'œil : plein, il en reste un peu, épuisé"
+
+msgid "Expires"
+msgstr "Périme le"
+
+msgid "Where"
+msgstr "Où"
+
+msgid "How much is left"
+msgstr "Ce qu'il en reste"
+
+#, python-format
+msgid "Amount (%(unit)s)"
+msgstr "Quantité (%(unit)s)"
+
+msgid "Note"
+msgstr "Note"
+
+#, python-format
+msgid "Used (%(unit)s)"
+msgstr "Utilisé (%(unit)s)"
+
+msgid "Move to"
+msgstr "Déplacer vers"
+
+msgid "New expiry date"
+msgstr "Nouvelle date de péremption"
+
+msgid "How much to move (empty = all)"
+msgstr "Quantité à déplacer (vide = tout)"
+
+msgid "Why?"
+msgstr "Pourquoi ?"
+
+msgid "Dish"
+msgstr "Plat"
+
+msgid "Portions"
+msgstr "Portions"
+
+msgid "Measured"
+msgstr "Mesuré"
+
+msgid "Usually kept"
+msgstr "Habituellement rangé"
+
+msgid "Usually lasts (days)"
+msgstr "Se conserve habituellement (jours)"
+
+msgid "Ingredient"
+msgstr "Ingrédient"
+
+msgid "Added"
+msgstr "Ajouté"
+
+msgid "Used"
+msgstr "Utilisé"
+
+msgid "Moved"
+msgstr "Déplacé"
+
+msgid "Edited"
+msgstr "Modifié"
+
+msgid "Discarded"
+msgstr "Jeté"
+
+msgid "Expired"
+msgstr "Périmé"
+
+msgid "Spoiled"
+msgstr "Abîmé"
+
+msgid "Not wanted"
+msgstr "Plus envie"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "dish name"
+msgstr "nom du plat"
+
+msgid "amount"
+msgstr "quantité"
+
+msgid "level"
+msgstr "niveau"
+
+msgid "where"
+msgstr "où"
+
+msgid "expires"
+msgstr "périme le"
+
+msgid "note"
+msgstr "note"
+
+msgid "It is already out."
+msgstr "Il n'y en a déjà plus."
+
+#, python-format
+msgid "There is not that much left: only %(left)s."
+msgstr "Il n'en reste pas autant : seulement %(left)s."
+
+msgid "Something measured by level cannot be split."
+msgstr "Ce qui se mesure par niveau ne peut pas être partagé."
+
+msgid "Choose why it is being thrown away."
+msgstr "Indiquez pourquoi c'est jeté."
+
+msgid "Enter an amount with at most 3 decimals, or choose a level."
+msgstr ""
+"Saisissez une quantité avec 3 décimales au plus, ou choisissez un niveau."
+
+msgid "The amount must be more than zero."
+msgstr "La quantité doit être supérieure à zéro."
+
+msgid "That amount is too large."
+msgstr "Cette quantité est trop grande."
+
+#, python-format
+msgid "Keep it under %(max)s characters."
+msgstr "Gardez moins de %(max)s caractères."
+
+msgid "Your stock is full: remove some items before adding more."
+msgstr "Votre stock est plein : retirez des articles avant d'en ajouter."
+
+msgid "Choose where it is kept."
+msgstr "Indiquez où c'est rangé."
+
+msgid "That item does not exist in this household."
+msgstr "Cet article n'existe pas dans ce foyer."
+
+#, python-format
+msgid "%(name)s is always at hand, so it is not kept in stock."
+msgstr ""
+"%(name)s est toujours à portée de main : il n'est pas suivi dans le stock."
+
+msgid "Give the dish a name."
+msgstr "Donnez un nom au plat."
+
+msgid "Give it a name."
+msgstr "Donnez-lui un nom."
+
+msgid "You have as many custom items as are allowed."
+msgstr "Vous avez atteint le nombre maximum d'articles personnalisés."
+
+msgid "You already have something with this name."
+msgstr "Vous avez déjà quelque chose avec ce nom."
+
+msgid "That item is no longer in your stock."
+msgstr "Cet article n'est plus dans votre stock."
+
+msgid "What did you buy?"
+msgstr "Qu'avez-vous acheté ?"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "No match."
+msgstr "Aucun résultat."
+
+msgid "Add something that is not in the list"
+msgstr "Ajouter quelque chose qui n'est pas dans la liste"
+
+msgid "Dishes you entered before"
+msgstr "Plats saisis précédemment"
+
+msgid "History"
+msgstr "Historique"
+
+msgid "The latest changes to your stock, newest first."
+msgstr ""
+"Les derniers changements de votre stock, du plus récent au plus ancien."
+
+msgid "Nothing yet"
+msgstr "Rien pour l'instant"
+
+msgid "Adding, using, moving and throwing away stock will show up here."
+msgstr ""
+"Les ajouts, utilisations, déplacements et mises à la poubelle apparaîtront "
+"ici."
+
+msgid "Back to stock"
+msgstr "Retour au stock"
+
+msgid "All"
+msgstr "Tout"
+
+msgid "Move"
+msgstr "Déplacer"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Throw away"
+msgstr "Jeter"
+
+msgid "Nothing in stock yet"
+msgstr "Rien en stock pour l'instant"
+
+msgid "Add what you have, and see at a glance what needs eating soon."
+msgstr ""
+"Ajoutez ce que vous avez et voyez d'un coup d'œil ce qu'il faut manger "
+"bientôt."
+
+msgid "Add your first item"
+msgstr "Ajouter votre premier article"
+
+#, python-format
+msgid "You own %(owned_count)s of %(total_count)s tools."
+msgstr "Vous possédez %(owned_count)s outils sur %(total_count)s."
+
+msgid ""
+"Tick what you have in your kitchen. Recipes will warn you when a tool is "
+"missing."
+msgstr ""
+"Cochez ce que vous avez dans votre cuisine. Les recettes vous préviendront "
+"quand un outil manque."
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "I have it"
+msgstr "Je l'ai"
+
+msgid "I don't have it"
+msgstr "Je ne l'ai pas"
+
+msgid "Add a tool that is not in the list"
+msgstr "Ajouter un outil qui n'est pas dans la liste"
+
+msgid "Add tool"
+msgstr "Ajouter l'outil"
+
+#, python-format
+msgid "expired %(n)s day ago"
+msgid_plural "expired %(n)s days ago"
+msgstr[0] "périmé depuis %(n)s jour"
+msgstr[1] "périmé depuis %(n)s jours"
+
+msgid "expires today"
+msgstr "périme aujourd'hui"
+
+msgid "expires tomorrow"
+msgstr "périme demain"
+
+#, python-format
+msgid "expires in %(n)s days"
+msgstr "périme dans %(n)s jours"
+
+msgid "Tool added."
+msgstr "Outil ajouté."
+
+msgid "Give the tool a name."
+msgstr "Donnez un nom à l'outil."
+
+msgid "You have as many custom tools as are allowed."
+msgstr "Vous avez atteint le nombre maximum d'outils personnalisés."
+
+msgid "That tool is already in the list: tick it there."
+msgstr "Cet outil est déjà dans la liste : cochez-le là."
+
+msgid "That tool is not in your list."
+msgstr "Cet outil n'est pas dans votre liste."
+
+#, python-format
+msgid "Add %(name)s"
+msgstr "Ajouter %(name)s"
+
+msgid "Filled in with the usual values. Change anything, or just tap Add."
+msgstr ""
+"Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez"
+" simplement Ajouter."
+
+msgid "portions"
+msgstr "portions"
+
+#, python-format
+msgid "Edit %(name)s"
+msgstr "Modifier %(name)s"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Saved."
+msgstr "Enregistré."
+
+msgid "Used it all"
+msgstr "Tout utilisé"
+
+#, python-format
+msgid "Used %(name)s"
+msgstr "%(name)s utilisé"
+
+msgid "It will go one level down."
+msgstr "Le niveau va baisser d'un cran."
+
+msgid "How much did you use?"
+msgstr "Quelle quantité avez-vous utilisée ?"
+
+msgid "One level down"
+msgstr "Un niveau de moins"
+
+msgid "Updated your stock."
+msgstr "Stock mis à jour."
+
+#, python-format
+msgid "Move %(name)s"
+msgstr "Déplacer %(name)s"
+
+msgid ""
+"Put it somewhere else and enter its new date, for example when freezing it."
+msgstr ""
+"Rangez-le ailleurs et saisissez sa nouvelle date, par exemple en le "
+"congelant."
+
+msgid "Moved."
+msgstr "Déplacé."
+
+#, python-format
+msgid "Throw away %(name)s?"
+msgstr "Jeter %(name)s ?"
+
+msgid "It is recorded so you can see what goes to waste."
+msgstr "C'est enregistré pour voir ce qui part à la poubelle."
+
+msgid "Thrown away."
+msgstr "Jeté."

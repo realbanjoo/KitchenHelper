@@ -4,7 +4,7 @@
 {% block content %}
   <h1>{% trans "My households" %}</h1>
   {% for membership in memberships %}
-    <a class="card card-link" href="{% url 'households:detail' household_id=membership.household_id %}">
+    <a class="card card-link" href="{% url 'inventory:stock' household_id=membership.household_id %}">
       <span><span class="card-title">{{ membership.household.name }}</span> <span class="badge">{{ membership.get_role_display }}</span></span>
     </a>
   {% empty %}

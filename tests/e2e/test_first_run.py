@@ -5,36 +5,17 @@ switch to French. Run with ``uv run pytest -m e2e``; it uses the Chromium that i
 installed (set KH_E2E_CHROMIUM to point at another one). Never run ``playwright install``.
 """
 
-import os
 import re
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from django.contrib.auth import get_user_model
-from playwright.sync_api import Browser, expect, sync_playwright
+from playwright.sync_api import Browser, expect
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
-CHROMIUM = os.environ.get("KH_E2E_CHROMIUM", "/opt/pw-browsers/chromium")
 FIRST_PASSWORD = "first-sign-in-passphrase-77"
 NEW_PASSWORD = "my-own-new-passphrase-31"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def allow_database_next_to_playwright() -> Iterator[None]:
-    """Playwright's sync API runs an event loop; Django must be told that is fine here."""
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
-        yield
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    with sync_playwright() as playwright:
-        chromium = playwright.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
-        yield chromium
-        chromium.close()
 
 
 def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_server: Any) -> None:

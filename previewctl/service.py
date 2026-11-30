@@ -15,14 +15,20 @@ from previewctl.planning import (
     Candidate,
     candidates,
     count_requests,
+    deployment_idle,
     is_idle,
     parse_created,
+    parse_deployments,
     plan,
+    slugify,
 )
-from previewctl.remote import REMOTE_DIR, RemoteError
+from previewctl.remote import RemoteError, deployment_dir, source_dir
 
 SERVER_NAME = "kitchenhelper-preview"
-CREDENTIALS_FILE = "/opt/kh-preview/summary.txt"
+LIST_DEPLOYMENTS = (
+    'for d in /opt/kh/*/; do [ -d "$d" ] || continue; '
+    'echo "$(basename "$d") $(cat "$d/port" 2>/dev/null) $(cat "$d/touched" 2>/dev/null)"; done'
+)
 SERVER_ENV_FILE = "/opt/kh-preview/server.env"
 UNAVAILABLE_CODES = {"resource_unavailable", "placement_error", "unsupported_error"}
 WATCH_INTERVAL_SECONDS = 300
@@ -42,7 +48,7 @@ class Client(Protocol):
 
 class RemoteLike(Protocol):
     def wait_until_ready(self) -> None: ...
-    def sync(self, source: Path | str) -> None: ...
+    def sync(self, source: Path | str, destination: str) -> None: ...
     def write_file(self, path: str, content: str) -> None: ...
     def run(self, command: str) -> str: ...
 
@@ -79,12 +85,43 @@ def _create(client: Client, public_key: str) -> dict[str, Any]:
     raise HetznerError("No server type is available right now. Try again in a few minutes.")
 
 
-def _deploy(remote: RemoteLike, source: Path | str, server_env: str) -> None:
+def _server_with_remote(
+    client: Client,
+    make_remote: MakeRemote,
+    public_key: str,
+    now: float,
+    keep: dict[str, Any] | None,
+) -> tuple[dict[str, Any], RemoteLike, bool]:
+    """The server to deploy on, a connection to it, and whether it was reused.
+
+    Only an unreachable server is replaced. A deploy that fails must never delete a server that
+    other previews are running on, so that error is raised by the caller instead.
+    """
+    if keep is not None:
+        _touch(client, keep, now)  # so the idle sweep leaves it alone while we deploy
+        remote = make_remote(_ip(keep))
+        try:
+            remote.wait_until_ready()
+            return keep, remote, True
+        except RemoteError:
+            client.delete_server(keep["id"])
+    server = _create(client, public_key)
+    _touch(client, server, now)
+    remote = make_remote(_ip(server))
     remote.wait_until_ready()
-    remote.sync(source)
+    return server, remote, False
+
+
+def _logs_command(name: str, extra: str = "") -> str:
+    return f"cd {source_dir(name)} && docker compose -p kh-{name} logs {extra}--no-log-prefix web"
+
+
+def _deploy(remote: RemoteLike, source: Path | str, name: str, server_env: str) -> None:
+    """Copy the project to its own folder and (re)start this preview; others are untouched."""
+    remote.sync(source, source_dir(name))
     if server_env:
         remote.write_file(SERVER_ENV_FILE, server_env)
-    remote.run(f"cd {REMOTE_DIR} && sh deploy/preview/remote_up.sh")
+    remote.run(f"cd {source_dir(name)} && sh deploy/preview/remote_up.sh {name}")
 
 
 def up(
@@ -94,38 +131,37 @@ def up(
     source: Path | str,
     public_key: str,
     now: float,
+    name: str,
     server_env: str = "",
 ) -> PreviewResult:
-    """Make sure a preview server is running the current code and return how to reach it."""
+    """Deploy ``name`` on the preview server (reusing it, or making one) and say how to reach it."""
+    slug = slugify(name)
     current = plan(client.servers())
     for stale in current.delete:
         client.delete_server(stale["id"])
+    server, remote, reused = _server_with_remote(client, make_remote, public_key, now, current.keep)
 
-    server, reused = current.keep, current.keep is not None
-    if server is not None:
-        _touch(client, server, now)  # so the idle sweep leaves it alone while we deploy
-        remote = make_remote(_ip(server))
-        try:
-            _deploy(remote, source, server_env)
-        except RemoteError:
-            client.delete_server(server["id"])
-            server, reused = None, False
-    if server is None:
-        server = _create(client, public_key)
-        _touch(client, server, now)
-        remote = make_remote(_ip(server))
-        _deploy(remote, source, server_env)
-
-    credentials = remote.run(f"cat {CREDENTIALS_FILE} 2>/dev/null || true")
+    _deploy(remote, source, slug, server_env)
+    port = remote.run(f"cat {deployment_dir(slug)}/port").strip()
+    credentials = remote.run(f"cat {deployment_dir(slug)}/summary.txt 2>/dev/null || true")
     catalog = remote.run(
-        f"cd {REMOTE_DIR} && docker compose logs --no-log-prefix web 2>&1"
-        " | grep -iE 'catalog|seeding|already there' | tail -8 || true"
+        _logs_command(slug) + " 2>&1 | grep -iE 'catalog|seeding|already there' | tail -8 || true"
     )
-    return PreviewResult(f"http://{_ip(server)}", credentials, reused, catalog.strip())
+    return PreviewResult(f"http://{_ip(server)}:{port}", credentials, reused, catalog.strip())
+
+
+def _visits(remote: RemoteLike, name: str) -> int:
+    try:
+        return count_requests(remote.run(_logs_command(name, "--since 60m ")))
+    except RemoteError:
+        return 0  # a log that cannot be read is treated as no visits, never a crash
 
 
 def check_idle(client: Client, *, make_remote: MakeRemote, now: float) -> str:
-    """Delete the preview server if nobody used it for an hour. Returns none/active/deleted."""
+    """Delete the preview server once EVERY deployment on it was idle for an hour.
+
+    Returns "none" (no server), "active" (someone is still using one) or "deleted".
+    """
     current = plan(client.servers())
     for stale in current.delete:
         client.delete_server(stale["id"])
@@ -133,22 +169,35 @@ def check_idle(client: Client, *, make_remote: MakeRemote, now: float) -> str:
     if server is None:
         return "deleted" if current.delete else "none"
 
-    logs = f"cd {REMOTE_DIR} && docker compose logs --since 60m --no-log-prefix web"
     try:
-        recent = count_requests(make_remote(_ip(server)).run(logs))
+        remote = make_remote(_ip(server))
+        deployments = parse_deployments(remote.run(LIST_DEPLOYMENTS))
     except RemoteError:
-        recent = 0  # a server that cannot be reached is no use to anyone
+        remote, deployments = None, []  # an unreachable server is no use to anyone
+    busy = remote is not None and any(
+        not deployment_idle(d, now=now, recent_requests=_visits(remote, d.name))
+        for d in deployments
+    )
     touched = server.get("labels", {}).get(TOUCHED_LABEL)
-    if is_idle(
+    server_idle = is_idle(
         now=now,
         created=parse_created(server["created"]),
         touched=float(touched) if touched else None,
-        recent_requests=recent,
+        recent_requests=0,
         idle_seconds=IDLE_SECONDS,
-    ):
+    )
+    if busy or not server_idle:
+        return "active"
+    client.delete_server(server["id"])
+    return "deleted"
+
+
+def destroy_all(client: Client) -> int:
+    """Remove every preview server, and with them every deployment. Returns how many."""
+    servers = client.servers()
+    for server in servers:
         client.delete_server(server["id"])
-        return "deleted"
-    return "active"
+    return len(servers)
 
 
 def watch(

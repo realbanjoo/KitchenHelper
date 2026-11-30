@@ -7,7 +7,8 @@ name: kitchenhelper
 services:
   web:
     build: .
-    image: kitchenhelper:local
+    # KH_IMAGE is only set by preview servers, so several previews keep separate images.
+    image: ${KH_IMAGE:-kitchenhelper:local}
     restart: unless-stopped
     env_file: .env
     # Set KH_BIND=127.0.0.1 when a reverse proxy runs on the same machine.
@@ -20,7 +21,8 @@ services:
   # Nightly database backup. Shares the data volume with the web service on the same host.
   backup:
     build: .
-    image: kitchenhelper:local
+    # KH_IMAGE is only set by preview servers, so several previews keep separate images.
+    image: ${KH_IMAGE:-kitchenhelper:local}
     restart: unless-stopped
     # Only what the backup job needs: it never sees the GitHub token, the SMTP password or the
     # first admin's password. Values are read from .env.

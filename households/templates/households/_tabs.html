@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="tabs" aria-label="{% trans 'This household' %}">
+  <div class="tabs-inner">
+    <a class="tab" href="{% url 'inventory:stock' household_id=household.pk %}"{% if active_tab == 'stock' %} aria-current="page"{% endif %}>{% trans "Stock" %}</a>
+    <a class="tab" href="{% url 'inventory:tools' household_id=household.pk %}"{% if active_tab == 'tools' %} aria-current="page"{% endif %}>{% trans "Tools" %}</a>
+    <a class="tab" href="{% url 'households:detail' household_id=household.pk %}"{% if active_tab == 'members' %} aria-current="page"{% endif %}>{% trans "Members" %}</a>
+  </div>
+</nav>

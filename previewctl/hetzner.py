@@ -7,7 +7,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-from previewctl.planning import LABEL_KEY, LABEL_VALUE, Candidate
+from previewctl.planning import LABEL_KEY, LABEL_VALUE, LAYOUT_LABEL, LAYOUT_VERSION, Candidate
 
 API = "https://api.hetzner.cloud/v1"
 IMAGE = "docker-ce"  # Ubuntu with Docker and Compose already installed
@@ -89,7 +89,7 @@ class Hetzner:
             "image": IMAGE,
             "ssh_keys": [ssh_key],
             "user_data": user_data,
-            "labels": {LABEL_KEY: LABEL_VALUE},
+            "labels": {LABEL_KEY: LABEL_VALUE, LAYOUT_LABEL: LAYOUT_VERSION},
             "start_after_create": True,
         }
         return dict(self._request("POST", "/servers", body)["server"])

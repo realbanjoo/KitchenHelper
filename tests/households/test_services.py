@@ -280,3 +280,14 @@ def test_an_existing_email_must_sign_in_instead(ana: Any, marc: Any, household: 
             language="en",
         )
     assert Invitation.objects.get(household=household).used_at is None
+
+
+def test_members_and_admins_may_use_a_household_but_outsiders_may_not(
+    ana: Any, marc: Any, household: Any, make_user: Callable[..., Any]
+) -> None:
+    services.require_member_or_admin(actor=ana, household=household)  # the moderator
+    services.require_member_or_admin(
+        actor=make_user(is_staff=True, is_superuser=True), household=household
+    )
+    with pytest.raises(PermissionDeniedError):
+        services.require_member_or_admin(actor=marc, household=household)

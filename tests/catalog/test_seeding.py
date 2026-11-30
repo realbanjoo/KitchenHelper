@@ -151,3 +151,23 @@ def test_the_token_never_appears_in_output_or_logs(
     assert token not in output
     assert token not in caplog.text
     assert "token" in output
+
+
+def test_the_command_names_a_local_folder_as_its_source(settings: Any) -> None:
+    settings.CATALOG_DIR = str(STARTER)
+    assert f"Catalog source: folder {STARTER}" in run_command()
+
+
+@responses.activate
+def test_the_command_names_the_github_repository_but_never_the_token(settings: Any) -> None:
+    settings.CATALOG_DIR = ""
+    settings.CATALOG_GITHUB_REPO = "acme/catalog"
+    settings.CATALOG_GITHUB_PATH = ""
+    settings.CATALOG_GITHUB_REF = ""
+    settings.CATALOG_GITHUB_TOKEN = "github_pat_secret_value_123"
+    for name in ("ingredients.csv", "tools.csv"):
+        url = f"https://api.github.com/repos/acme/catalog/contents/{name}"
+        responses.add(responses.GET, url, body=(STARTER / name).read_text(), status=200)
+    output = run_command()
+    assert "Catalog source: GitHub acme/catalog" in output
+    assert "github_pat_secret_value_123" not in output

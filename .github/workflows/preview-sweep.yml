@@ -1,6 +1,9 @@
 name: Preview cleanup
 
-# Safety net: if the Preview job was interrupted, remove an idle server so it stops costing money.
+# Run by hand (Actions > Preview cleanup > Run workflow): removes the preview server and with it
+# EVERY preview on it, at once.
+# Run by the schedule (every 6 hours): a safety net that removes the server only when every
+# preview on it has been idle for an hour, in case the Preview job was interrupted.
 on:
   schedule:
     - cron: "41 */6 * * *"
@@ -10,11 +13,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: kitchenhelper-preview-sweep
+  group: kitchenhelper-preview-cleanup
   cancel-in-progress: false
 
 jobs:
-  sweep:
+  cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,7 +26,13 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install cryptography
-      - name: Delete the preview server if it has been idle for an hour
+      - name: Remove the preview server (all previews), or only if idle when scheduled
         env:
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
-        run: python -m previewctl sweep
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "schedule" ]; then
+            python -m previewctl sweep
+          else
+            python -m previewctl destroy
+          fi

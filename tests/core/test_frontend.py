@@ -144,6 +144,8 @@ TEXT_PAIRS = [
     ("badge-ink", "badge"),
     ("danger-text", "paper"),
     ("danger-text", "surface"),
+    ("soon-ink", "soon"),
+    ("expired-ink", "expired"),
 ]
 
 

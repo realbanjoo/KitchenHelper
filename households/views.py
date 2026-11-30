@@ -79,6 +79,7 @@ class HouseholdDetailView(HouseholdMemberRequiredMixin, TemplateView):
             .select_related("user")
             .order_by("-role", "user__display_name"),
             viewing_as_admin=self.membership is None,
+            active_tab="members",
         )
         return context
 

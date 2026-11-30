@@ -4,10 +4,10 @@ A kitchen helper for friends who each run a household: keep an inventory with ex
 recipes and meal plans, and build grocery lists that stay linked to what you have and what you plan
 to cook. The interface is available in French and English.
 
-**Status:** Phase 1 (foundation and deployment) is built: one-command deployment, sign-in with
-password reset, a seeded admin, households with moderators and invitation links, a bilingual
-catalog of ingredients and tools, and nightly backups. Inventory, recipes, meal plans and grocery
-lists come in the next phases (see the PRD).
+**Status:** Phase 1 (foundation and deployment) and Phase 2 (inventory) are built. Households keep
+their stock with expiry dates (weight, volume, whole items or "a bit left"), add things in a tap
+from catalog defaults, record what was used, moved or thrown away, track bought and cooked dishes,
+and keep a tool list. Recipes, meal plans and grocery lists come in the next phases (see the PRD).
 
 ## Preview on demand
 

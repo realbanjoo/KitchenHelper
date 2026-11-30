@@ -1,0 +1,22 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{{ heading }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{{ heading }}</h1>
+  {% if intro %}<p class="lead">{{ intro }}</p>{% endif %}
+  {% block before_form %}{% endblock %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {% for field in form %}
+      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit"{% if submit_class %} class="{{ submit_class }}"{% endif %}>{{ submit_label }}</button>
+      {% for extra in extra_buttons %}
+        <button type="submit" name="{{ extra.name }}" value="{{ extra.value }}" class="{{ extra.css }}">{{ extra.label }}</button>
+      {% endfor %}
+      <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+{% endblock %}

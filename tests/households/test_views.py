@@ -366,7 +366,8 @@ def test_every_household_in_the_list_is_one_big_link(
     mine, _ = two_households
     client.force_login(ana)
     page = client.get(reverse("households:list")).content.decode()
-    assert re.search(rf'<a class="card card-link" href="{re.escape(detail(mine))}"', page)
+    stock = reverse("inventory:stock", kwargs={"household_id": mine.pk})
+    assert re.search(rf'<a class="card card-link" href="{re.escape(stock)}"', page)
 
 
 def test_the_list_has_a_friendly_empty_state(client: Client, make_user: Callable[..., Any]) -> None:

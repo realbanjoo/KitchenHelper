@@ -35,27 +35,52 @@ You never type the tokens again.
 **Save this link to your phone's home screen** (Share → Add to Home Screen) so it is one tap away:
 `https://github.com/realbanjoo/KitchenHelper/actions/workflows/preview.yml`
 
-1. Open the link → **Run workflow** → Run.
-2. Open the run. The address is in the title of the second job ("Preview at http://..."), which
-   the GitHub mobile app shows. The first job's log also has it, and in a browser the run page has
-   a notice and a Summary with the address and, if you did not save one, the temporary password. After a few minutes (a minute or two if the server is reused), its **summary**
-   shows the address to open and the temporary admin password. It appears as soon as the server is ready (the first job finishes), while a second job keeps watching for idleness.
-3. Sign in as the admin, choose your own password, and explore.
-4. When you stop visiting, the server is deleted after an hour. A cleanup job also runs every six
-   hours as a safety net.
+1. Open the link → **Run workflow**. Under **Use workflow from**, pick the branch to preview
+   (the default is `main`). Optionally type a **name**; the default is the branch name.
+2. Tap Run. A minute or two later (a few minutes for a brand-new server) the title of the second job
+   reads "Preview at http://IP:PORT · catalog OK · …". Open that address.
+3. Sign in as `admin@preview.example.org` with the password you saved as `PREVIEW_ADMIN_PASSWORD`
+   (or, without that secret, the temporary one in the run's Summary, shown in a browser).
 
-Run it again to redeploy the latest code to a running preview. Pick another branch in the "Use
-workflow from" box to preview that branch.
+**Several previews at once.** Each name gets its own folder, its own database and its own port on
+the same server: the first is `http://IP:8001`, the next `http://IP:8002`, and so on. Run Preview
+on another branch and both keep running. Run it again on the same branch to redeploy that branch
+only; its data and port are kept.
+
+**When the server is deleted.** Only when *every* preview on it has had no visits for an hour (and
+none was deployed in the last hour). One busy preview keeps them all alive. The Preview job watches
+this; a cleanup job also checks every six hours as a safety net.
+
+**Remove everything now.** Actions → **Preview cleanup** → Run workflow. Run by hand it deletes the
+server and every preview on it at once (the scheduled run only removes it when all are idle).
+
+## The admin password
+
+The password you saved as `PREVIEW_ADMIN_PASSWORD` is set on the admin account **on every deploy**,
+including on a server that already has the account. (Before this was fixed, changing the secret
+had no effect on a reused server, because the app only creates the admin once.)
+
+- Change the secret in GitHub, then run Preview again for that branch. The new password works as
+  soon as the run finishes.
+- The email is always `admin@preview.example.org`; it is case-insensitive.
+- If you typed it wrong several times, sign-in pauses for a few minutes (a rate limit). Wait a
+  few minutes and try again.
+- Without the secret, the first password is random and you must change it at the first sign-in; a
+  later deploy keeps whatever you chose. To get a clean slate, run **Preview cleanup** and then
+  Preview again.
 
 ## What to know
 
 - **Throwaway data.** Everything on a preview server is deleted with it. Previews are never for real
   household data.
-- **Plain HTTP on an IP address.** Fine for looking around; do not reuse a password you care about.
-- **Cost.** Hetzner bills servers by the hour, so a preview costs cents. The cheapest suitable
-  server type (2 cores, 4 GB) is picked at run time. GitHub Actions minutes are used while the
-  workflow waits for the idle hour; the free allowance of a private repository is 2,000 minutes a
-  month, so a few previews a month fit comfortably.
+- **Plain HTTP on an IP address and a port.** Fine for looking around; do not reuse a password you
+  care about. Up to 99 previews fit by port (8001 to 8099), but the server (2 cores, 4 GB) is
+  comfortable with a handful.
+- **Cost.** Hetzner bills servers by the hour, so previews cost cents. One server is shared by all
+  previews. GitHub Actions minutes are used while the watcher waits for the idle hour; the free
+  allowance of a private repository is 2,000 minutes a month.
+- **If a deploy fails**, only that preview is affected; the others keep running. The server is only
+  replaced when it cannot be reached at all.
 - **If the idle deletion fails** (for example GitHub is down), the cleanup job removes the server
   within six hours. To remove it by hand, delete the server named `kitchenhelper-preview` in the
   Hetzner console.
@@ -63,11 +88,23 @@ workflow from" box to preview that branch.
   the token.
 - **First connection to a new server trusts its SSH key** (Hetzner offers no way to read it first).
   The server is throwaway and holds no real data.
+- **Servers made before the multi-preview layout** are replaced automatically on the next run.
 
 ## How it works
 
 `previewctl/` talks to the Hetzner API. A new server gets Docker from Hetzner's `docker-ce` image
-and an SSH key worked out from the token, so there is no second secret to store. The project is
-copied over, `deploy/preview/remote_up.sh` writes a throwaway `.env` with fresh random secrets on
-the first run and builds the image, and the server is considered idle when the web log shows no
-requests (other than health checks and static files) for an hour.
+and an SSH key worked out from the token, so there is no second secret to store. Each preview is
+copied to `/opt/kh/<name>/src` and started by `deploy/preview/remote_up.sh <name>` as its own Docker
+Compose project (`kh-<name>`, so its own volumes and database) on its own port. The script writes a
+throwaway `.env` with fresh random secrets on the first run for that name, and applies the saved
+settings (catalog repository, admin password) on every run. A preview counts as idle when its web
+log shows no requests (other than health checks and static files) for an hour and it was not
+deployed in the last hour.
+
+## Checking the private catalog
+
+With `KH_CATALOG_GITHUB_TOKEN` saved, the preview should load the catalog from your private
+repository. The second job's title ends in `catalog OK` when it did (116 ingredients, 23 tools,
+loaded from GitHub). `catalog CHECK LOG` means something is off: open the first job's log, the
+line starting `Catalog:` says what (for example "GitHub refused the token", or "not from GitHub"
+when the bundled copy was used instead).

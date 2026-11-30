@@ -5,22 +5,29 @@ name: Preview
 # with no visits. The Hetzner token lives only in the encrypted HCLOUD_TOKEN secret.
 on:
   workflow_dispatch:
+    inputs:
+      name:
+        description: "Name of this preview (leave empty to use the branch name)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
-# A new press takes over from an older one that is still watching the same server.
-concurrency:
-  group: kitchenhelper-preview
-  cancel-in-progress: true
+# Several previews (one per name, usually per branch) run side by side on one server.
+# Deploys queue one after another; only the newest watcher stays, and it watches the whole server.
 
 jobs:
   start:
     name: Start or reuse the preview server
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    concurrency:
+      group: kitchenhelper-preview-deploy
+      cancel-in-progress: false
     outputs:
       url: ${{ steps.up.outputs.url }}
+      catalog: ${{ steps.up.outputs.catalog }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -37,16 +44,20 @@ jobs:
           KH_CATALOG_GITHUB_TOKEN: ${{ secrets.KH_CATALOG_GITHUB_TOKEN }}
           # Optional: a password you choose once, so there is nothing to look up per preview.
           PREVIEW_ADMIN_PASSWORD: ${{ secrets.PREVIEW_ADMIN_PASSWORD }}
+          PREVIEW_NAME: ${{ inputs.name || github.ref_name }}
         run: python -m previewctl up --source . --summary "$GITHUB_STEP_SUMMARY"
 
   # A separate job, so the summary above is shown as soon as the server is ready instead of
   # after the (up to hours long) wait for it to go idle.
   watch:
     # The address shows up in this title (the mobile app shows job titles, not summaries).
-    name: "Preview at ${{ needs.start.outputs.url }} (deleted after an hour without visits)"
+    name: "Preview at ${{ needs.start.outputs.url }} · catalog ${{ needs.start.outputs.catalog }} · deleted after 1 h idle"
     needs: start
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    concurrency:
+      group: kitchenhelper-preview-watch
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

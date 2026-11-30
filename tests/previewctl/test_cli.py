@@ -116,6 +116,35 @@ def test_catalog_values_that_could_break_the_settings_file_are_refused(
         cli.catalog_settings()
 
 
+GOOD_CATALOG = """\
+Catalog source: GitHub realbanjoo/kitchen-catalog
+ingredients: 116 added, 0 already there, 0 invalid rows
+tools: 23 added, 0 already there, 0 invalid rows
+"""
+
+
+def test_the_catalog_outcome_is_printed_in_the_log_and_never_hides_a_problem(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("KH_CATALOG_GITHUB_TOKEN", "tok_123")
+    monkeypatch.setenv("KH_CATALOG_GITHUB_REPO", "realbanjoo/kitchen-catalog")
+    good = cli.service.PreviewResult("http://203.0.113.5", "", False, GOOD_CATALOG)
+    monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: good)
+    assert cli.main(["up"]) == 0
+    out = capsys.readouterr().out
+    assert "Catalog: Catalog loaded from GitHub realbanjoo/kitchen-catalog" in out
+    assert "::warning" not in out
+
+    bad = cli.service.PreviewResult(
+        "http://203.0.113.5", "", False, "Catalog seeding failed: GitHub refused the token."
+    )
+    monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: bad)
+    assert cli.main(["up"]) == 0  # the preview itself still works
+    out = capsys.readouterr().out
+    assert "::warning title=Catalog::Catalog NOT loaded: GitHub refused the token." in out
+    assert "tok_123" not in out
+
+
 def test_without_a_saved_admin_password_no_admin_settings_are_sent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -128,7 +157,9 @@ def test_a_saved_admin_password_is_sent_and_the_forced_change_is_switched_off(
 ) -> None:
     monkeypatch.setenv("PREVIEW_ADMIN_PASSWORD", "  a-long-unique-passphrase-77  ")
     assert cli.admin_settings() == (
-        "KH_ADMIN_PASSWORD=a-long-unique-passphrase-77\nKH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+        "KH_ADMIN_PASSWORD=a-long-unique-passphrase-77\n"
+        "KH_ADMIN_MUST_CHANGE_PASSWORD=false\n"
+        "KH_ADMIN_SYNC_PASSWORD=true\n"
     )
 
 
@@ -161,11 +192,45 @@ def test_the_run_page_gets_a_notice_with_the_address_when_running_on_github(
 def test_the_address_is_handed_to_the_next_job_through_the_github_output_file(
     configured: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    result = cli.service.PreviewResult("http://203.0.113.5", "Temporary password: abc", False)
+    result = cli.service.PreviewResult(
+        "http://203.0.113.5", "Temporary password: abc", False, GOOD_CATALOG
+    )
     monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: result)
     output = configured / "github_output"
     output.write_text("earlier=1\n")
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("KH_CATALOG_GITHUB_TOKEN", "tok_123")
+    monkeypatch.setenv("KH_CATALOG_GITHUB_REPO", "realbanjoo/kitchen-catalog")
     assert cli.main(["up"]) == 0
-    assert output.read_text() == "earlier=1\nurl=http://203.0.113.5\n"
+    assert output.read_text() == "earlier=1\nurl=http://203.0.113.5\ncatalog=OK\n"
     assert "abc" not in output.read_text()
+
+
+def test_the_preview_name_comes_from_the_option_then_the_environment(
+    configured: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+    result = cli.service.PreviewResult("http://203.0.113.5:8001", "", False, "")
+
+    def fake_up(*args: object, **kwargs: object) -> object:
+        seen.append(str(kwargs["name"]))
+        return result
+
+    monkeypatch.setattr(cli.service, "up", fake_up)
+    monkeypatch.setenv("PREVIEW_NAME", "claude/ecc-guide")
+    assert cli.main(["up"]) == 0
+    assert cli.main(["up", "--name", "feature-x"]) == 0
+    monkeypatch.delenv("PREVIEW_NAME")
+    assert cli.main(["up"]) == 0
+    assert seen == ["claude/ecc-guide", "feature-x", "preview"]
+
+
+def test_destroy_removes_everything_and_says_how_many(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cli.service, "destroy_all", lambda client: 2)
+    assert cli.main(["destroy"]) == 0
+    assert "Removed 2 preview server(s)" in capsys.readouterr().out
+    monkeypatch.setattr(cli.service, "destroy_all", lambda client: 0)
+    assert cli.main(["destroy"]) == 0
+    assert "Nothing to remove" in capsys.readouterr().out

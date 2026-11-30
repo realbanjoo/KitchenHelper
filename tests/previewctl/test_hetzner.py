@@ -62,7 +62,7 @@ def test_a_server_is_created_with_the_label_the_key_and_the_start_script() -> No
     assert body["location"] == "fsn1"
     assert body["image"] == "docker-ce"
     assert body["ssh_keys"] == ["kh-1"]
-    assert body["labels"] == {"kitchenhelper-preview": "yes"}
+    assert body["labels"] == {"kitchenhelper-preview": "yes", "layout": "2"}
     assert body["start_after_create"] is True
 
 

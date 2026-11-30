@@ -1,4 +1,9 @@
-"""Create the first admin from KH_ADMIN_* environment variables when no admin exists."""
+"""Create the first admin from KH_ADMIN_* environment variables when no admin exists.
+
+With KH_ADMIN_SYNC_PASSWORD=true (throwaway preview servers only) the admin named by
+KH_ADMIN_EMAIL is created or has its password reset to KH_ADMIN_PASSWORD on every start, so the
+secret in GitHub is always the password that works.
+"""
 
 from typing import Any
 
@@ -16,7 +21,8 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         user_model = get_user_model()
-        if user_model.objects.filter(is_staff=True, is_superuser=True).exists():
+        sync = env.flag("KH_ADMIN_SYNC_PASSWORD", False)
+        if not sync and user_model.objects.filter(is_staff=True, is_superuser=True).exists():
             self.stdout.write("An admin already exists; nothing to do.")
             return
 
@@ -37,6 +43,16 @@ class Command(BaseCommand):
             raise CommandError(
                 "KH_ADMIN_PASSWORD is not strong enough: " + " ".join(error.messages)
             ) from error
+
+        existing = user_model.objects.filter(email__iexact=email.strip()).first() if sync else None
+        if existing is not None:
+            if not (existing.is_staff and existing.is_superuser):
+                raise CommandError(f"The account {email.lower()} exists but is not an admin.")
+            services.set_admin_password(
+                user=existing, password=password, must_change_password=must_change
+            )
+            self.stdout.write(f"Admin password synced from the settings for {email.lower()}.")
+            return
 
         services.create_admin(
             email=email,

@@ -56,6 +56,14 @@ def require_can_manage(*, actor: User, household: Household) -> None:
         raise PermissionDeniedError(_("Only a moderator of this household can do this."))
 
 
+def require_member_or_admin(*, actor: User, household: Household) -> None:
+    """Refuse anyone who is neither a member of the household nor an admin."""
+    if actor.is_admin:
+        return
+    if get_membership(household=household, user=actor) is None:
+        raise PermissionDeniedError(_("You are not a member of this household."))
+
+
 def _require_member(*, household: Household, target: User) -> Membership:
     membership = get_membership(household=household, user=target)
     if membership is None:

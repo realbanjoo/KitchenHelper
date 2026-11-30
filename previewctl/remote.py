@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-REMOTE_DIR = "/opt/kitchenhelper"
+DEPLOY_ROOT = "/opt/kh"  # one folder per preview: <root>/<name>/src, port, touched, summary.txt
 COMMAND_TIMEOUT_SECONDS = 1500  # a first Docker build on a small server can take minutes
 SYNC_EXCLUDES = (
     "/.env",
@@ -22,6 +22,14 @@ SYNC_EXCLUDES = (
 )
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+def deployment_dir(name: str) -> str:
+    return f"{DEPLOY_ROOT}/{name}"
+
+
+def source_dir(name: str) -> str:
+    return f"{deployment_dir(name)}/src"
 
 
 class RemoteError(Exception):
@@ -74,19 +82,19 @@ class Remote:
                     sleep(delay)
         raise RemoteError(f"The server {self.host} did not become ready in time.")
 
-    def sync(self, source: Path | str) -> None:
-        """Copy the project to the server, leaving the server's own settings alone."""
+    def sync(self, source: Path | str, destination: str) -> None:
+        """Copy the project to ``destination`` on the server, leaving its own settings alone."""
         command = [
             "rsync",
             "-az",
             "--delete",
             *(f"--exclude={pattern}" for pattern in SYNC_EXCLUDES),
             "--rsync-path",
-            f"mkdir -p {REMOTE_DIR} && rsync",
+            f"mkdir -p {destination} && rsync",
             "-e",
             shlex.join(self._ssh),
             str(source).rstrip("/") + "/",
-            f"root@{self.host}:{REMOTE_DIR}/",
+            f"root@{self.host}:{destination}/",
         ]
         self._execute(command)
 
