@@ -1,4 +1,4 @@
-"""Admin pages for the shared catalog recipes. Household recipes are written in the app, not here."""
+"""Admin pages for the shared catalog recipes. Household recipes are written in the app."""
 
 from django.contrib import admin
 from django.db.models import QuerySet
