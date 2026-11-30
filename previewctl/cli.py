@@ -123,6 +123,10 @@ def main(argv: list[str] | None = None) -> int:
             if os.environ.get("GITHUB_ACTIONS"):
                 print(_notice(result))
             print(f"Preview is ready at {result.url}")
+            if os.environ.get("GITHUB_OUTPUT"):
+                # Only the address: it becomes the title of the next job, which anyone can see.
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+                    handle.write(f"url={result.url}\n")
             if args.summary:
                 with open(args.summary, "a", encoding="utf-8") as handle:
                     handle.write(_summary(result))

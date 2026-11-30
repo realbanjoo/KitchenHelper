@@ -156,3 +156,16 @@ def test_the_run_page_gets_a_notice_with_the_address_when_running_on_github(
     assert "http://203.0.113.5" in out.splitlines()[0]
     assert "Temporary password: abc" in out.splitlines()[0]
     assert "\n" not in out.splitlines()[0]
+
+
+def test_the_address_is_handed_to_the_next_job_through_the_github_output_file(
+    configured: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = cli.service.PreviewResult("http://203.0.113.5", "Temporary password: abc", False)
+    monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: result)
+    output = configured / "github_output"
+    output.write_text("earlier=1\n")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    assert cli.main(["up"]) == 0
+    assert output.read_text() == "earlier=1\nurl=http://203.0.113.5\n"
+    assert "abc" not in output.read_text()

@@ -36,8 +36,9 @@ You never type the tokens again.
 `https://github.com/realbanjoo/KitchenHelper/actions/workflows/preview.yml`
 
 1. Open the link → **Run workflow** → Run.
-2. Open the run. The address (and password, if you did not save one) appears in a notice at the
-   top of the run page, in the mobile app too. Also look at the run's Summary in a browser. After a few minutes (a minute or two if the server is reused), its **summary**
+2. Open the run. The address is in the title of the second job ("Preview at http://..."), which
+   the GitHub mobile app shows. The first job's log also has it, and in a browser the run page has
+   a notice and a Summary with the address and, if you did not save one, the temporary password. After a few minutes (a minute or two if the server is reused), its **summary**
    shows the address to open and the temporary admin password. It appears as soon as the server is ready (the first job finishes), while a second job keeps watching for idleness.
 3. Sign in as the admin, choose your own password, and explore.
 4. When you stop visiting, the server is deleted after an hour. A cleanup job also runs every six
