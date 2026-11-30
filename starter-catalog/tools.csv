@@ -1,35 +1,23 @@
 key,name_en,name_fr
-chef_knife,Chef's knife,Couteau de chef
-paring_knife,Paring knife,Couteau d'office
-bread_knife,Bread knife,Couteau à pain
+knife,Knife,Couteau
 cutting_board,Cutting board,Planche à découper
 peeler,Vegetable peeler,Éplucheur
-grater,Box grater,Râpe
+grater,Grater,Râpe
 whisk,Whisk,Fouet
-wooden_spoon,Wooden spoon,Cuillère en bois
-spatula,Spatula,Spatule
-ladle,Ladle,Louche
+spoon_spatula,Spoon or spatula,Cuillère ou spatule
 colander,Colander,Passoire
 mixing_bowl,Mixing bowl,Saladier
 measuring_jug,Measuring jug,Verre doseur
 kitchen_scale,Kitchen scale,Balance de cuisine
-saucepan,Saucepan,Casserole
-stock_pot,Stock pot,Faitout
-frying_pan,Frying pan,Poêle
-crepe_pan,Crêpe pan,Poêle à crêpes
-dutch_oven,Dutch oven,Cocotte en fonte
+pot,Pot,Casserole
+pan,Pan,Poêle
+baking_dish,Baking dish or tin,Plat ou moule à four
 baking_tray,Baking tray,Plaque à pâtisserie
-baking_dish,Baking dish,Plat à gratin
-cake_tin,Cake tin,Moule à gâteau
-tart_tin,Tart tin,Moule à tarte
 oven,Oven,Four
 hob,Hob,Plaque de cuisson
 microwave,Microwave,Micro-ondes
-blender,Blender,Blender
-hand_blender,Immersion blender,Mixeur plongeant
-food_processor,Food processor,Robot culinaire
+blender,Blender,Mixeur
 rice_cooker,Rice cooker,Cuiseur à riz
-pressure_cooker,Pressure cooker,Autocuiseur
 kettle,Kettle,Bouilloire
 toaster,Toaster,Grille-pain
 can_opener,Can opener,Ouvre-boîte

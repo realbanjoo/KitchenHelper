@@ -48,13 +48,13 @@ We'll know we're right when, after 8 weeks of use, households report TBD% fewer 
 - [ ] MVP scope, must-haves and hypothesis targets are proposals, not confirmed by the requester.
 - [ ] Catalog recipes are written by admins in each ingredient's unit, so units match. Recipe import from a URL is out for now; if added later, imported lines must map to catalog ingredients and units.
 - [ ] Household measures per ingredient (tablespoon, teaspoon, cup, yogurt pot) that convert to the ingredient's unit when a user types a custom recipe: v1 or later? They need a source for grams or millilitres per measure for each ingredient.
-- [ ] Tools: how are equivalent tools handled (immersion blender or blender, frying pan or crêpe pan)? Should a household be able to own several of one tool, or only own or not own it? Should optional tools also be suggested on the grocery list, or only required ones?
-- [ ] Prepared meals: can the cook change how many portions were made (default is the recipe's servings), and can portions be split between the fridge and the freezer? Is the "keeps" default per recipe enough?
-- [ ] Bought meals: are they free-text items (a name, portions and expiry) or do they come from a catalog? Which meal types does a plan slot have (cook, eat from stock, bought, eating out)?
+- [ ] Tools: should optional tools also be suggested on the grocery list, or only required ones (proposal: required only)?
+- [ ] Prepared meals: is a single "keeps" default per recipe enough?
+- [ ] Which meal types does a plan slot have (cook, eat from stock, bought, eating out)?
 - [ ] What are the level steps for items measured by feel (salt, spices, oil)? Proposal: full, a lot left, a bit left, almost empty, out. Does a recipe's "a pinch" lower the level, or only the user's manual choice? The starter recipes assume the manual choice: recipe lines for level ingredients have no quantity, so cooking suggests no level change for them (proposal).
 - [ ] Workbook layout for custom ingredients and recipes: proposal is one Excel (.xlsx) file with an ingredients sheet and a recipes sheet, with a row per recipe ingredient line. Should CSV also be offered? The admin catalog export as CSV is useful for versioning in Git, because text files show changes and workbooks don't.
 - [ ] Custom "other / not in catalog" ingredients: proposal is one name and a unit chosen by the user, with the admin adding the missing French or English name when merging. What unit choices do users get? At merge the admin sets the conversion; can it only be a multiplying factor within a measure type, or also between types (whole items to grams, levels to amounts)?
-- [ ] The starter catalog draft (114 ingredients and 12 recipes) is in `starter-catalog/` and needs the requester's review, especially the shelf lives and recipe quantities, which are rough defaults from general knowledge and not an authoritative source. Which private repository and address will it live in, and how is the read-only access token set up (limited to that one repository)?
+- [ ] The starter catalog draft (116 ingredients, 12 recipes and 23 tools) is in `starter-catalog/` and needs the requester's review, especially the shelf lives and recipe quantities, which are rough defaults from general knowledge and not an authoritative source. Which private repository and address will it live in, and how is the read-only access token set up (limited to that one repository)?
 - [ ] Admins can see and do everything, including inside every household. How are users told (for example a notice at sign-up)? No admin action log for now.
 - [ ] Password reset by email needs an outgoing mail (SMTP) account in the deployment settings, and many VM providers block direct mail sending, so a mail relay is likely needed. The admin-generated reset link fallback is accepted by the requester.
 - [ ] Backups: a built-in nightly backup with an off-VM copy, plus admin export and import of the catalog as files, is proposed. Should the catalog export also be pushed automatically to a private Git repository? How are updates applied?
@@ -113,10 +113,11 @@ Every catalog ingredient has both a French and an English name, and the app requ
 
 ### Tools and prepared meals (decided by the requester)
 
-- **Tools**: a catalog of kitchen tools with French and English names and a starter list, managed by admins like ingredients. Each household keeps its own list of the tools it owns. No storage location for now. Users can add custom tools, which admins can merge into the catalog.
+- **Tools**: a catalog of kitchen tools with French and English names and a starter list, managed by admins like ingredients. Tools are kept generic (a pan, a pot, a blender) instead of listing every variant, so there are no alternative groups. Each household keeps its own list of the tools it owns: owned or not, with no counts and no storage location for now. Users can add custom tools, which admins can merge into the catalog.
 - **Tools in recipes**: each recipe lists the tools it needs, each marked required or optional. A missing tool only warns and never blocks a recipe. Planning shows which planned recipes need a tool the household doesn't own, and missing tools are suggested in a separate "tools" section of the grocery list.
-- **Meal prep output**: cooking a planned meal prep session produces prepared meals (portions), stored in the fridge by default, with an expiry suggested from the recipe's "keeps" days. Prepared meals are inventory items: they can be planned as meals, eaten, moved to the freezer by hand, and discarded.
-- **Bought meals**: a meal can be bought instead of cooked (ready meal, deli or takeaway). It needs no ingredients. A ready meal bought in a shop goes on the grocery list and joins inventory as a prepared meal once bought; eating out is a planned meal that is not cooked.
+- **Meal prep output**: cooking a planned meal prep session produces prepared meals (portions), stored in the fridge by default, with an expiry suggested from the recipe's "keeps" days. Prepared meals are inventory items: they can be planned as meals, eaten, moved to the freezer by hand, and discarded. The number of portions defaults to the recipe's servings and the cook confirms or edits it. Portions can be split between locations, because each stock line has its own location and expiry; the new expiry is entered by hand.
+- **Bought meals**: a meal can be bought instead of cooked (ready meal, deli or takeaway). It needs no ingredients and is entered as free text (name, portions, location, expiry). The household keeps a personal list of dishes it has bought before for quick re-entry; there is no shared catalog of bought dishes. A ready meal bought in a shop goes on the grocery list and joins inventory as a prepared meal once bought; eating out is a planned meal that is not cooked.
+- **Reusing something cooked**: stock is one model of lines (an ingredient, a prepared dish or a bought dish, each with quantity or portions, location and expiry). Unplanned reuse: when confirming what was used, the cook can add any stock line that isn't in the recipe, such as leftover rice. Planned reuse (later): a recipe can have a component line, "uses N portions of recipe X"; planning uses prepared portions from stock when there are enough, otherwise it suggests adding the component to a meal prep session and puts its ingredients on the grocery list. Loops (A uses B uses A) are prevented. Cooked staples such as cooked rice and cooked pasta are also catalog ingredients, for leftovers entered by hand.
 
 ### Manual entry with defaults (decided by the requester)
 
@@ -149,11 +150,13 @@ Priorities below are proposals except where marked as stated by the requester.
 | Must | Recipes and a weekly meal plan, including meal prep sessions | Stated |
 | Must | Tool catalog (with starter list) and a tool list per household; recipes list the tools they need; a missing tool warns in planning (never blocks) and is suggested on the grocery list | Stated |
 | Must | Prepared meals: cooking produces portions stored in the fridge with a suggested expiry; meals can also be bought | Stated |
+| Must | When confirming a cooked meal, the cook can add stock lines that aren't in the recipe (for example leftover rice) | Agreed recommendation |
 | Must | Grocery list generated from the plan minus inventory | Stated: groceries consider planned meals and inventory |
 | Must | Server that deploys in one step on a private VM, a friend's VM or a cloud host | Stated |
 | Should | "Use what expires soon" recipe and plan suggestions | Stated: inventory is used to optimise meal prep |
 | Should | Discard logging | Needed to measure food waste |
 | Should | Display measure on recipe lines (for example 3 yogurt pots next to 225 g) | Requested: where a household measure is the point of the recipe |
+| Should | Component lines: a recipe uses portions of another recipe, taken from prepared stock when available | Planned reuse of something cooked (phase 6) |
 | Could | Barcode scanning for adding items | Reduces entry effort; free lookup exists |
 | Could | Offline use of lists | Useful in stores |
 | Could | Household measures per ingredient (tablespoon, cup, yogurt pot) that convert to the ingredient's unit when typing a custom recipe | Option raised; decide later |
@@ -192,7 +195,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 - One instance serves several households; each household is a separate data space, a person can belong to several, any user can create one, its moderators (the creator by default) invite others by link valid for 24 hours, remove members and manage who is a moderator (there is always at least one), and admins can see and do everything, including blocking users and managing the shared catalog. Users' custom entries stay inside their household until an admin merges them.
 - Phone-friendly web app (installable), served by the same deployment.
 - Tools follow the same pattern as ingredients: a bilingual catalog seeded from CSV, custom entries per household, admin merge. A household's tools are a simple owned list.
-- Prepared meals are inventory items (portions, location, expiry) that record the recipe they came from when there is one. Their ingredients are not tracked individually after cooking.
+- Prepared meals are inventory items (portions, location, expiry) that record the recipe they came from when there is one. Their ingredients are not tracked individually after cooking. Stock is one model of lines: an ingredient, a prepared dish or a bought dish, each with quantity or portions, location and expiry. Component lines (a recipe using portions of another recipe) come later and must not loop.
 - Quantity model with three measure types (weight or volume, whole items, level). Each ingredient has exactly one unit used everywhere, so there is no conversion logic.
 - Every ingredient stores a French and an English name; required on create.
 - Default suggestions (pack size, shelf life, storage location) are data attached to catalog ingredients, set by the admin. The consumption suggestion comes from the recipe and the portions cooked.
@@ -239,7 +242,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | pending | with 2 | 1 | - |
 | 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
-| 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning | pending | with 7 | 5 | - |
+| 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, component recipes | pending | with 7 | 5 | - |
 | 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
 | 8 | Catalog curation | Admins edit custom entries and merge them into the catalog | pending | with 4-7 | 3 | - |
 
@@ -252,7 +255,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 2: Inventory**
 - **Goal**: A household can record what it has and when it expires, quickly.
-- **Scope**: Add, edit and remove stock in any of the three measure types, including custom "other / not in catalog" items; prepared meals as portions with a location and expiry, including bought meals; the household's tool list; shopped and consumed entries pre-filled with defaults; expiry suggestions; a view sorted by expiry; discard logging.
+- **Scope**: Add, edit and remove stock in any of the three measure types, including custom "other / not in catalog" items; prepared meals as portions with a location and expiry, including bought meals entered as free text with a personal list of dishes bought before; the household's tool list; shopped and consumed entries pre-filled with defaults; expiry suggestions; a view sorted by expiry; discard logging.
 - **Success signal**: Entries can be confirmed in one tap, and expiring items stand out.
 
 **Phase 3: Recipes**
@@ -262,7 +265,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 4: Meal plan**
 - **Goal**: A household can plan a week and see whether inventory covers it.
-- **Scope**: Weekly calendar, meal prep sessions, a cooked entry pre-filled with the recipe's amounts that also produces prepared meals in the fridge, meals eaten from stock, bought meals, shortfall and missing tools shown per meal.
+- **Scope**: Weekly calendar, meal prep sessions, a cooked entry pre-filled with the recipe's amounts that also produces prepared meals in the fridge (portions confirmed or edited by the cook, splittable between locations) and lets the cook add other stock lines that were used, meals eaten from stock, bought meals, shortfall and missing tools shown per meal.
 - **Success signal**: Confirming a cooked meal updates inventory with the amounts the cook agreed to.
 
 **Phase 5: Grocery list**
@@ -272,7 +275,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 6: Smart suggestions**
 - **Goal**: Inventory drives what to cook.
-- **Scope**: Suggest recipes that use items near expiry; flag plan changes that would avoid waste.
+- **Scope**: Suggest recipes that use items near expiry; flag plan changes that would avoid waste; component lines let a recipe use portions of another recipe from prepared stock, or add that recipe to a meal prep session.
 - **Success signal**: Suggestions appear for items expiring soon and are judged useful by the friends.
 
 **Phase 7: Polish and operations**
@@ -317,7 +320,10 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Measuring aids | Display measure on recipe lines now; household measures per ingredient later | Free-text notes only | Requested; see open questions |
 | Tools | Bilingual tool catalog with starter list, an owned-tools list per household, tools listed per recipe, a missing tool warns and is suggested on the grocery list | No tool tracking; blocking recipes with missing tools | Stated by the requester; no storage location for now |
 | Prepared meals | Cooking produces portions stored in the fridge by default, with an expiry from the recipe's keeps days | Ingredients only, no leftovers | Stated by the requester |
-| Bought meals | A meal can be bought instead of cooked; bought ready meals join inventory as prepared meals | Cooked meals only | Stated by the requester |
+| Bought meals | A meal can be bought instead of cooked; bought ready meals join inventory as prepared meals, entered as free text with a personal list of dishes bought before | Cooked meals only; a shared catalog of bought dishes | Stated by the requester; free text agreed |
+| Equivalent tools | Generic tools (a pan, a pot, a blender), no alternative groups, owned or not owned | Alternative groups; tool counts | Stated by the requester |
+| Prepared meal portions | Default is the recipe's servings, edited by the cook; splittable between locations | Fixed portions | Recommendation agreed by the requester |
+| Reusing cooked food | Extra stock lines at cooking time (v1), component lines later (phase 6), cooked staples as catalog ingredients | No reuse tracking | Recommendation agreed by the requester |
 | Storage movement | Freezing and unfreezing entered by hand; fixed location list | Automatic shelf-life change, configurable locations | Stated by the requester, for now |
 | Instances | One instance serves several households | One instance per household | Stated by the requester |
 | Sign-in | Login/password with password reset by email; Google later | Google in v1 | Stated by the requester; Google needs HTTPS and host setup |
@@ -358,4 +364,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-29 (water and always-available ingredients, catalog recipes limited to catalog ingredients, display measures on recipe lines)*
 *Updated: 2026-11-29 (tool catalog and household tool lists, prepared meals in the fridge, bought meals)*
 *Updated: 2026-11-30 (missing tools warn and are suggested on the grocery list)*
+*Updated: 2026-11-30 (generic tools instead of alternative groups, prepared and bought meal portions, reuse of cooked food, cooked staples)*
 *Status: DRAFT - needs validation*

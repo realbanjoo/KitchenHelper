@@ -40,7 +40,7 @@ Rules for `recipe_ingredients.csv`:
 | `tools.csv` | `key`, `name_en`, `name_fr` |
 | `recipe_tools.csv` | `recipe_key`, `tool_key`, `required` |
 
-`required` is `true` when the recipe can't reasonably be made without the tool and `false` when the tool only helps. Seed `tools.csv` before `recipe_tools.csv`. A catalog recipe may only use catalog tools. Each household keeps its own list of the tools it owns; these files define only the catalog.
+Tools are deliberately generic (a pan, a pot, a blender) so a household's list stays short and recipes have no alternative groups. `required` is `true` when the recipe can't reasonably be made without the tool and `false` when the tool only helps. Seed `tools.csv` before `recipe_tools.csv`. A catalog recipe may only use catalog tools. Each household keeps its own list of the tools it owns; these files define only the catalog.
 
 ## Prepared dishes
 

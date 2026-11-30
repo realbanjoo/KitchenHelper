@@ -113,3 +113,5 @@ curry_powder,Curry powder,Curry en poudre,level,level,pantry,1095,,false
 nutmeg,Nutmeg,Noix de muscade,level,level,pantry,1095,,false
 chili_flakes,Chili flakes,Piment en flocons,level,level,pantry,1095,,false
 water,Water,Eau,volume,ml,pantry,,,true
+cooked_rice,Cooked rice,Riz cuit,weight,g,fridge,3,300,false
+cooked_pasta,Cooked pasta,Pâtes cuites,weight,g,fridge,3,300,false
