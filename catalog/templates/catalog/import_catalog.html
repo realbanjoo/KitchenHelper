@@ -11,13 +11,15 @@
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {{ form.as_p }}
-      <input type="submit" value="{% trans 'Check or import' %}" class="default">
+      {# Check first: it is the default button, so pressing Enter can never import by accident. #}
+      <input type="submit" name="check" value="{% trans 'Check the file' %}" class="default">
+      <input type="submit" name="import" value="{% trans 'Import now' %}">
     </form>
 
     {% if preview %}
       <h2>{% trans "Preview" %}</h2>
       <p>{{ preview.new }} {% trans "new" %}, {{ preview.existing }} {% trans "already in the catalog" %}.</p>
-      <p class="help">{% trans "Untick “Only check the file” and submit again to import." %}</p>
+      <p class="help">{% trans "If this looks right, choose “Import now”." %}</p>
     {% endif %}
 
     {% if errors %}

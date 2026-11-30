@@ -4,21 +4,21 @@
 {% block content %}
   <h1>{% trans "Tools" %}</h1>
   <p class="lead">{% blocktrans %}You own {{ owned_count }} of {{ total_count }} tools.{% endblocktrans %}</p>
-  <p class="muted">{% trans "Tick what you have in your kitchen. Recipes will warn you when a tool is missing." %}</p>
+  <p class="muted">{% trans "Mark what you have in your kitchen. Recipes will warn you when a tool is missing." %}</p>
 
   {% for row in rows %}
     <div class="card tool-row">
-      <span class="stock-name">{{ row.label }}</span>
+      <span>
+        <span class="stock-name">{{ row.label }}</span>
+        <span class="badge">{% if row.owned %}{% trans "Owned" %}{% else %}{% trans "Missing" %}{% endif %}</span>
+      </span>
       {% if row.custom %}
         <form method="post" action="{% url 'inventory:tool_remove' household_id=household.pk tool_id=row.owned_id %}" class="inline-form">
-          {% csrf_token %}<button type="submit" class="quiet danger-text">{% trans "Remove" %}</button>
+          {% csrf_token %}<button type="submit" class="quiet danger-text">{% trans "Remove tool" %}</button>
         </form>
       {% else %}
         <form method="post" action="{% url 'inventory:tool_toggle' household_id=household.pk key=row.key %}" class="inline-form">
-          {% csrf_token %}
-          <button type="submit" class="{% if row.owned %}owned{% else %}secondary{% endif %}"{% if row.owned %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>
-            {% if row.owned %}{% trans "I have it" %}{% else %}{% trans "I don't have it" %}{% endif %}
-          </button>
+          {% csrf_token %}<button type="submit"{% if row.owned %} class="secondary"{% endif %}>{% if row.owned %}{% trans "Mark as missing" %}{% else %}{% trans "Mark as owned" %}{% endif %}</button>
         </form>
       {% endif %}
     </div>
@@ -27,7 +27,7 @@
   <h2>{% trans "Add a tool that is not in the list" %}</h2>
   <form method="post" action="{% url 'inventory:tool_add' household_id=household.pk %}" class="stack">
     {% csrf_token %}
-    <label>{% trans "Name" %} <input type="text" name="name" maxlength="120" required></label>
+    <label>{% trans "Name" %} <input type="text" name="name" maxlength="120" required enterkeyhint="done"></label>
     <button type="submit">{% trans "Add tool" %}</button>
   </form>
 {% endblock %}

@@ -196,3 +196,13 @@ def test_posting_credentials_to_the_admin_sign_in_page_does_not_sign_anyone_in(
 def test_a_visitor_sent_to_the_admin_lands_on_the_rate_limited_page(client: Client) -> None:
     response = client.get("/admin/", follow=True)
     assert response.redirect_chain[-1][0].startswith("/accounts/login/")
+
+
+def test_the_password_reset_button_says_what_it_sends(client: Client) -> None:
+    page = client.get(reverse("accounts:password_reset")).content.decode()
+    assert "Send the reset link" in page
+
+
+def test_the_sign_in_fields_ask_for_next_and_go_keys_on_phones(client: Client) -> None:
+    page = client.get(reverse("accounts:login")).content.decode()
+    assert 'enterkeyhint="next"' in page and 'enterkeyhint="go"' in page

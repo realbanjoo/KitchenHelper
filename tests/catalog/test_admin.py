@@ -37,8 +37,11 @@ def import_url(kind: str = "ingredient") -> str:
     return reverse(f"admin:catalog_{kind}_import_csv")
 
 
-def upload(client: Client, file: SimpleUploadedFile, **flags: str) -> Any:
-    return client.post(import_url(), {"file": file, **flags})
+def upload(client: Client, file: SimpleUploadedFile, *, check: bool = False, **flags: str) -> Any:
+    """Post the import form. By default press "Import now"; ``check=True`` presses "Check"."""
+    data: dict[str, Any] = {"file": file, **flags}
+    data["check" if check else "import"] = "1"
+    return client.post(import_url(), data)
 
 
 def make_flour(**overrides: Any) -> Ingredient:
@@ -98,7 +101,7 @@ def test_the_import_page_shows_the_upload_form(admin_client: Client) -> None:
 
 
 def test_a_check_only_run_previews_the_file_and_changes_nothing(admin_client: Client) -> None:
-    response = upload(admin_client, csv_file(FLOUR, RICE), dry_run="on")
+    response = upload(admin_client, csv_file(FLOUR, RICE), check=True)
     assert response.status_code == 200
     assert "2 new" in response.content.decode()
     assert Ingredient.objects.count() == 0
@@ -133,7 +136,7 @@ def test_existing_rows_are_kept_unless_the_update_box_is_ticked(admin_client: Cl
 
 def test_tools_can_be_imported_too(admin_client: Client) -> None:
     file = SimpleUploadedFile("tools.csv", b"key,name_en,name_fr\npan,Pan,Poele\n")
-    admin_client.post(import_url("tool"), {"file": file})
+    admin_client.post(import_url("tool"), {"file": file, "import": "1"})
     assert Tool.objects.filter(key="pan").exists()
 
 
@@ -164,3 +167,16 @@ def test_the_fetch_button_needs_post_and_an_admin(
 ) -> None:
     client.force_login(make_user(is_staff=True))
     assert client.post(reverse("admin:catalog_ingredient_fetch_github")).status_code == 403
+
+
+def test_the_import_page_has_the_safe_check_button_first_so_enter_never_imports(
+    admin_client: Client,
+) -> None:
+    page = admin_client.get(import_url()).content.decode()
+    assert page.index('value="Check the file"') < page.index('value="Import now"')
+    assert "Check or import" not in page and "dry_run" not in page
+
+
+def test_enter_in_the_form_without_pressing_import_only_checks(admin_client: Client) -> None:
+    response = admin_client.post(import_url(), {"file": csv_file(FLOUR, RICE)})
+    assert response.status_code == 200 and Ingredient.objects.count() == 0

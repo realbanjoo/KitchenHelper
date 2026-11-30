@@ -253,7 +253,7 @@ def test_using_asks_how_much_with_the_whole_remainder_ready(
 ) -> None:
     client.force_login(ana)
     page = client.get(url("used", household, item_id=line.pk)).content.decode()
-    assert 'value="500"' in page and "Used it all" in page
+    assert 'value="500"' in page and "Use all" in page
     client.post(url("used", household, item_id=line.pk), {"amount": "200"})
     line.refresh_from_db()
     assert line.amount == Decimal("300")
@@ -283,7 +283,7 @@ def test_a_level_item_steps_down_with_one_tap(
     item = put(ana, household, salt)
     client.force_login(ana)
     page = client.get(url("used", household, item_id=item.pk)).content.decode()
-    assert "One level down" in page
+    assert "Lower the level" in page
     client.post(url("used", household, item_id=item.pk), {})
     item.refresh_from_db()
     assert item.level == "a_lot"
@@ -330,3 +330,32 @@ def test_outsiders_cannot_change_stock(
     assert client.post(url("used", household, item_id=line.pk), {"all": "1"}).status_code == 404
     assert client.post(url("add_catalog", household, key="flour"), {}).status_code == 404
     assert StockItem.objects.filter(pk=line.pk).exists()
+
+
+def test_the_row_actions_are_named_after_what_they_do(
+    client: Client, ana: Any, household: Any, line: StockItem
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("stock", household)).content.decode()
+    for label in (">Use<", ">Move<", ">Edit<", ">Throw away<"):
+        assert label in page
+    assert ">Used<" not in page
+
+
+def test_the_use_page_has_a_primary_use_button_before_use_all_so_enter_uses_the_typed_amount(
+    client: Client, ana: Any, household: Any, line: StockItem
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("used", household, item_id=line.pk)).content.decode()
+    assert page.index(">Use<") < page.index(">Use all<")
+    assert "Use Wheat flour" in page and "Amount used (g)" in page
+
+
+def test_search_and_amount_fields_ask_the_phone_keyboard_for_the_right_enter_key(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    client.force_login(ana)
+    search = client.get(url("add", household)).content.decode()
+    assert 'type="search"' in search and 'enterkeyhint="search"' in search
+    add = client.get(url("add_catalog", household, key="flour")).content.decode()
+    assert 'enterkeyhint="done"' in add

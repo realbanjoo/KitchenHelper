@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 15:35+0000\n"
+"POT-Creation-Date: 2026-11-30 19:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -174,8 +174,8 @@ msgstr ""
 "Saisissez votre adresse e-mail et nous vous enverrons un lien pour choisir "
 "un nouveau mot de passe."
 
-msgid "Send the link"
-msgstr "Envoyer le lien"
+msgid "Send the reset link"
+msgstr "Envoyer le lien de réinitialisation"
 
 msgid "No email arrives? Ask an admin for a reset link."
 msgstr ""
@@ -276,9 +276,6 @@ msgstr "Mettre à jour les entrées qui existent déjà"
 msgid "Leave this off to add new entries only."
 msgstr "Laissez décoché pour ajouter seulement les nouvelles entrées."
 
-msgid "Only check the file, change nothing"
-msgstr "Seulement vérifier le fichier, ne rien modifier"
-
 msgid "Invalid catalog file name."
 msgstr "Nom de fichier de catalogue invalide."
 
@@ -376,8 +373,11 @@ msgstr ""
 "Choisissez un fichier CSV avec les mêmes colonnes qu’un export. Un fichier "
 "contenant une erreur ne modifie rien."
 
-msgid "Check or import"
-msgstr "Vérifier ou importer"
+msgid "Check the file"
+msgstr "Vérifier le fichier"
+
+msgid "Import now"
+msgstr "Importer maintenant"
 
 msgid "Preview"
 msgstr "Aperçu"
@@ -388,10 +388,8 @@ msgstr "nouveaux"
 msgid "already in the catalog"
 msgstr "déjà dans le catalogue"
 
-msgid "Untick “Only check the file” and submit again to import."
-msgstr ""
-"Décochez « Seulement vérifier le fichier » et validez à nouveau pour "
-"importer."
+msgid "If this looks right, choose “Import now”."
+msgstr "Si cela vous semble correct, choisissez « Importer maintenant »."
 
 msgid "Problems found"
 msgstr "Problèmes trouvés"
@@ -752,8 +750,8 @@ msgstr ""
 "Seul votre foyer le voit. Un administrateur pourra l'ajouter à la liste "
 "commune plus tard."
 
-msgid "Continue"
-msgstr "Continuer"
+msgid "Create and add to stock"
+msgstr "Créer et ajouter au stock"
 
 msgid "Add a dish"
 msgstr "Ajouter un plat"
@@ -812,8 +810,8 @@ msgid "Note"
 msgstr "Note"
 
 #, python-format
-msgid "Used (%(unit)s)"
-msgstr "Utilisé (%(unit)s)"
+msgid "Amount used (%(unit)s)"
+msgstr "Quantité utilisée (%(unit)s)"
 
 msgid "Move to"
 msgstr "Déplacer vers"
@@ -982,6 +980,9 @@ msgstr "Retour au stock"
 msgid "All"
 msgstr "Tout"
 
+msgid "Use"
+msgstr "Utiliser"
+
 msgid "Move"
 msgstr "Déplacer"
 
@@ -1006,21 +1007,30 @@ msgstr "Ajouter votre premier article"
 msgid "You own %(owned_count)s of %(total_count)s tools."
 msgstr "Vous possédez %(owned_count)s outils sur %(total_count)s."
 
+#| msgid ""
+#| "Tick what you have in your kitchen. Recipes will warn you when a tool is "
+#| "missing."
 msgid ""
-"Tick what you have in your kitchen. Recipes will warn you when a tool is "
+"Mark what you have in your kitchen. Recipes will warn you when a tool is "
 "missing."
 msgstr ""
-"Cochez ce que vous avez dans votre cuisine. Les recettes vous préviendront "
-"quand un outil manque."
+"Indiquez ce que vous avez dans votre cuisine. Les recettes vous préviendront"
+" quand un outil manque."
 
-msgid "Remove"
-msgstr "Retirer"
+msgid "Owned"
+msgstr "Possédé"
 
-msgid "I have it"
-msgstr "Je l'ai"
+msgid "Missing"
+msgstr "Manquant"
 
-msgid "I don't have it"
-msgstr "Je ne l'ai pas"
+msgid "Remove tool"
+msgstr "Retirer l'outil"
+
+msgid "Mark as missing"
+msgstr "Marquer comme manquant"
+
+msgid "Mark as owned"
+msgstr "Marquer comme possédé"
 
 msgid "Add a tool that is not in the list"
 msgstr "Ajouter un outil qui n'est pas dans la liste"
@@ -1081,12 +1091,12 @@ msgstr "Enregistrer"
 msgid "Saved."
 msgstr "Enregistré."
 
-msgid "Used it all"
-msgstr "Tout utilisé"
+msgid "Use all"
+msgstr "Tout utiliser"
 
 #, python-format
-msgid "Used %(name)s"
-msgstr "%(name)s utilisé"
+msgid "Use %(name)s"
+msgstr "Utiliser %(name)s"
 
 msgid "It will go one level down."
 msgstr "Le niveau va baisser d'un cran."
@@ -1094,8 +1104,8 @@ msgstr "Le niveau va baisser d'un cran."
 msgid "How much did you use?"
 msgstr "Quelle quantité avez-vous utilisée ?"
 
-msgid "One level down"
-msgstr "Un niveau de moins"
+msgid "Lower the level"
+msgstr "Baisser le niveau"
 
 msgid "Updated your stock."
 msgstr "Stock mis à jour."

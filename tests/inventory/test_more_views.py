@@ -152,7 +152,10 @@ def test_a_dish_can_be_used_moved_and_discarded_with_portions_wording(
         expiry_date=None,
     )
     client.force_login(ana)
-    assert "Used (portions)" in client.get(url("used", household, item_id=dish.pk)).content.decode()
+    assert (
+        "Amount used (portions)"
+        in client.get(url("used", household, item_id=dish.pk)).content.decode()
+    )
     client.post(url("used", household, item_id=dish.pk), {"amount": "1"})
     client.post(
         url("move", household, item_id=dish.pk),
@@ -226,3 +229,11 @@ def test_odd_known_dish_ids_never_cause_an_error(
 ) -> None:
     client.force_login(ana)
     assert client.get(url("add_dish", household) + f"?known={known}").status_code == 200
+
+
+def test_the_custom_item_page_says_what_its_button_does(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("custom_new", household)).content.decode()
+    assert "Create and add to stock" in page and ">Continue<" not in page

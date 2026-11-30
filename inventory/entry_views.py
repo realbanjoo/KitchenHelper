@@ -29,7 +29,7 @@ class CustomIngredientCreateView(StockPageView):
             heading=_("Something that is not in the list"),
             intro=_("Only your household sees it. An admin can add it to the shared list later."),
             form=form,
-            submit_label=_("Continue"),
+            submit_label=_("Create and add to stock"),
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
         )
 
