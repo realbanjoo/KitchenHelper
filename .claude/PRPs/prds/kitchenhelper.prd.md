@@ -325,6 +325,11 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Prepared meal portions | Default is the recipe's servings, edited by the cook; splittable between locations | Fixed portions | Recommendation agreed by the requester |
 | Reusing cooked food | Extra stock lines at cooking time (v1), component lines later (phase 6), cooked staples as catalog ingredients | No reuse tracking | Recommendation agreed by the requester |
 | Technology stack | Python 3.13, Django 5.2 LTS, SQLite (WAL) with a database URL setting for Postgres later, server-rendered pages, Docker Compose | Node/Next.js, FastAPI, Postgres from the start | Proposed in the Phase 1 plan; Django covers sign-in, password reset, translations and the admin site; SQLite keeps deployment and backup simple; pending confirmation |
+| Sign-up | Self-service sign-up only through a household invitation link; admins can also create accounts | Open registration | Confirmed by the requester |
+| Invitation links | Single use, valid 24 hours | Reusable until they expire | Confirmed by the requester |
+| Sign-in identifier | Email address | Separate username | Confirmed by the requester |
+| Blocked users | Keep their household memberships | Removed from households | Confirmed by the requester |
+| Catalog repository | Private repository holding all six catalog files at a configurable path | Fixed path; files bundled with the app | Confirmed by the requester |
 | Storage movement | Freezing and unfreezing entered by hand; fixed location list | Automatic shelf-life change, configurable locations | Stated by the requester, for now |
 | Instances | One instance serves several households | One instance per household | Stated by the requester |
 | Sign-in | Login/password with password reset by email; Google later | Google in v1 | Stated by the requester; Google needs HTTPS and host setup |
@@ -368,4 +373,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (generic tools instead of alternative groups, prepared and bought meal portions, reuse of cooked food, cooked staples)*
 *Updated: 2026-11-30 (Phase 1 plan written, stack proposed)*
 *Updated: 2026-11-30 (private catalog repository also holds the recipe files; recipes load from Phase 3)*
+*Updated: 2026-11-30 (sign-up, invitation, sign-in, blocking and catalog repository assumptions confirmed)*
 *Status: DRAFT - needs validation*

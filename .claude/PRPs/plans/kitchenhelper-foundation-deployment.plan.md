@@ -54,7 +54,7 @@ Empty repository (only the PRD and `starter-catalog/` data) → a deployable, te
 |---|---|---|---|
 | Deployment | None | `docker compose up -d` | Copy `.env.example` to `.env` first |
 | First admin | None | Seeded from env, forced password change | Password variable removed after first login |
-| Sign-up | None | Only through an invitation link or by an admin | No open registration |
+| Sign-up | None | Only through an invitation link (admins can also create accounts in the admin site) | No open registration |
 | Households | None | Create, invite, promote, demote, remove | Always at least one moderator |
 | Language | None | EN/FR switch, remembered per user | Catalog names shown in the active language |
 | Catalog | None | Seeded from GitHub CSV, editable by admins | Never overwritten by seeding |
@@ -540,6 +540,6 @@ EXPECT: no deploy warnings except those documented; both scripts exit 0
 
 ## Notes
 - **Stack decision (made here, as the PRD asked)**: Python 3.13, Django 5.2 LTS, SQLite in WAL mode with `KH_DATABASE_URL` as the escape to Postgres, server-rendered templates with a small CSS file, gunicorn, whitenoise, Docker Compose. Reasons: Django ships authentication, password reset, translations, an admin site (which covers "admins see and do everything" almost for free), migrations and CSV tooling; SQLite keeps deployment to one volume and backup to one file; an LTS release means little upgrade work for friends hosting it. Change this before implementing if you prefer another stack; the task structure stays the same.
-- **Assumptions to confirm**: registration only through an invitation link or by an admin; invitation links are single use; a blocked user keeps their memberships; login identifier is the email address; the private catalog repository holds all six catalog files (`ingredients.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`, `recipe_tools.csv`) at a configurable path.
+- **Confirmed by the requester**: self-service sign-up only through an invitation link (admins can still create accounts in the admin site); invitation links are single use; a blocked user keeps their memberships; the login identifier is the email address; the private catalog repository holds all six catalog files (`ingredients.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`, `recipe_tools.csv`) at a configurable path. **Still to confirm**: the technology stack.
 - **Recipes** (`recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`, `recipe_tools.csv`) live in the same private repository but are not loaded in this phase, because the recipe models arrive in Phase 3; the seeding registry is written so Phase 3 adds them after ingredients and tools.
 - **Evidence limits**: the plan comes from the PRD, project rules and three web searches; no code could be run against real GitHub or a Docker daemon during planning.
