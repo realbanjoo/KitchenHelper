@@ -1,5 +1,6 @@
 """Tests for household pages: isolation, invitations and member management."""
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -130,9 +131,9 @@ def test_a_forged_request_cannot_touch_another_households_membership(
 def create_link(client: Client, household: Any) -> str:
     response = client.post(reverse("households:invite", kwargs={"household_id": household.pk}))
     assert response.status_code == 200
-    page = response.content.decode()
-    start = page.index("/join/")
-    return page[start : page.index("<", start)].strip()
+    match = re.search(r"/join/[^\"<\s]+", response.content.decode())
+    assert match is not None
+    return match.group(0)
 
 
 def test_a_moderator_creates_a_link_that_is_shown_once(
@@ -257,9 +258,50 @@ def test_a_moderator_promotes_demotes_and_removes(
     assert not Membership.objects.filter(household=shared, user=marc).exists()
 
 
-def test_member_actions_need_post(client: Client, ana: Any, marc: Any, shared: Any) -> None:
+def test_promoting_and_demoting_need_post(client: Client, ana: Any, marc: Any, shared: Any) -> None:
     client.force_login(ana)
-    assert client.get(member_url(shared, marc, "remove")).status_code == 405
+    assert client.get(member_url(shared, marc, "promote")).status_code == 405
+    assert client.get(member_url(shared, marc, "demote")).status_code == 405
+
+
+def test_removing_a_member_asks_for_confirmation_before_doing_anything(
+    client: Client, ana: Any, marc: Any, shared: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(member_url(shared, marc, "remove")).content.decode()
+    assert "Marc" in page and "Casa Dupont" in page
+    assert f'action="{member_url(shared, marc, "remove")}"' in page
+    assert f'href="{detail(shared)}"' in page  # the way back
+    assert Membership.objects.filter(household=shared, user=marc).exists()
+
+
+def test_only_moderators_see_the_removal_confirmation(
+    client: Client, ana: Any, marc: Any, shared: Any, two_households: tuple[Any, Any]
+) -> None:
+    client.force_login(marc)
+    assert client.get(member_url(shared, ana, "remove")).status_code == 403
+    _, theirs = two_households
+    client.force_login(ana)
+    assert client.get(member_url(theirs, marc, "remove")).status_code == 404
+
+
+def test_leaving_asks_for_confirmation_first(client: Client, marc: Any, shared: Any) -> None:
+    client.force_login(marc)
+    leave = reverse("households:leave", kwargs={"household_id": shared.pk})
+    page = client.get(leave).content.decode()
+    assert "Casa Dupont" in page and f'action="{leave}"' in page
+    assert Membership.objects.filter(household=shared, user=marc).exists()
+
+
+def test_the_household_page_links_to_the_confirmation_instead_of_acting_directly(
+    client: Client, ana: Any, marc: Any, shared: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(detail(shared)).content.decode()
+    assert f'href="{member_url(shared, marc, "remove")}"' in page
+    assert f'action="{member_url(shared, marc, "remove")}"' not in page
+    leave = reverse("households:leave", kwargs={"household_id": shared.pk})
+    assert f'href="{leave}"' in page and f'action="{leave}"' not in page
 
 
 def test_the_last_moderator_refusal_is_shown_to_the_user(
@@ -302,3 +344,33 @@ def test_the_page_with_a_new_invite_link_is_never_cached(
     client.force_login(ana)
     response = client.post(reverse("households:invite", kwargs={"household_id": mine.pk}))
     assert "no-store" in response["Cache-Control"]
+
+
+def test_a_new_invite_link_comes_with_copy_and_share_buttons_and_a_clear_expiry(
+    client: Client, ana: Any, two_households: tuple[Any, Any]
+) -> None:
+    mine, _ = two_households
+    client.force_login(ana)
+    page = client.post(
+        reverse("households:invite", kwargs={"household_id": mine.pk})
+    ).content.decode()
+    assert 'id="invite-link"' in page and "readonly" in page
+    assert 'data-copy-target="invite-link"' in page
+    assert 'data-share-target="invite-link"' in page
+    assert "24 hours" in page and "once" in page
+
+
+def test_every_household_in_the_list_is_one_big_link(
+    client: Client, ana: Any, two_households: tuple[Any, Any]
+) -> None:
+    mine, _ = two_households
+    client.force_login(ana)
+    page = client.get(reverse("households:list")).content.decode()
+    assert re.search(rf'<a class="card card-link" href="{re.escape(detail(mine))}"', page)
+
+
+def test_the_list_has_a_friendly_empty_state(client: Client, make_user: Callable[..., Any]) -> None:
+    client.force_login(make_user())
+    page = client.get(reverse("households:list")).content.decode()
+    assert 'class="empty-state"' in page
+    assert reverse("households:create") in page

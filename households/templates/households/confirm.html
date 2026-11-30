@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ heading }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{{ heading }}</h1>
+  <p class="lead">{{ message }}</p>
+  <form method="post" action="{{ action_url }}" class="actions">
+    {% csrf_token %}
+    <button type="submit" class="danger">{{ confirm_label }}</button>
+    <a class="button secondary" href="{{ back_url }}">{% trans "Cancel" %}</a>
+  </form>
+{% endblock %}

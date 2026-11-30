@@ -47,9 +47,15 @@ def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_serve
     page = browser.new_page()
     page.goto(f"{live_server.url}/accounts/login/")
 
+    # The Show button reveals what was typed, and Hide covers it again.
+    page.fill('input[name="password"]', FIRST_PASSWORD)
+    page.get_by_role("button", name="Show").click()
+    expect(page.locator('input[name="password"]')).to_have_attribute("type", "text")
+    page.get_by_role("button", name="Hide").click()
+    expect(page.locator('input[name="password"]')).to_have_attribute("type", "password")
+
     # Sign in with the seeded admin: the app asks for a new password before anything else.
     page.fill('input[name="username"]', "admin@example.org")
-    page.fill('input[name="password"]', FIRST_PASSWORD)
     page.click('main button[type="submit"]')
     expect(page).to_have_url(re.compile(r"/accounts/password/change/$"))
 
@@ -61,14 +67,33 @@ def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_serve
     expect(page.get_by_role("heading", name="My households")).to_be_visible()
 
     # Create a household and an invitation link.
-    page.get_by_role("link", name="New household").click()
+    page.get_by_role("link", name="Create your first household").click()
     page.fill('input[name="name"]', "Casa Dupont")
     page.click('main button[type="submit"]')
     expect(page.get_by_role("heading", name="Casa Dupont")).to_be_visible()
     page.get_by_role("button", name="Create invite link").click()
-    expect(page.locator(".invite-link")).to_contain_text("/join/")
+    expect(page.locator("#invite-link")).to_have_value(re.compile(r"/join/"))
+    expect(page.get_by_role("button", name="Copy link")).to_be_visible()
 
-    # Switch the interface to French.
-    page.get_by_role("button", name="FR", exact=True).click()
+    # Removing someone asks first; here the only member is the admin, so check leaving instead.
+    page.get_by_role("link", name="Leave this household").click()
+    expect(page.get_by_role("heading", name="Leave Casa Dupont?")).to_be_visible()
+    page.get_by_role("link", name="Cancel").click()
+    expect(page.get_by_role("heading", name="Casa Dupont")).to_be_visible()
+
+    # On the smallest phones nothing may force the page to scroll sideways.
+    page.set_viewport_size({"width": 320, "height": 640})
+    for path in ("/households/", page.url.replace(live_server.url, "")):
+        page.goto(live_server.url + path)
+        widths = page.evaluate(
+            "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+        )
+        assert widths[0] <= widths[1], f"{path} is wider than the screen: {widths}"
+    page.set_viewport_size({"width": 1280, "height": 720})
+
+    # Switch the interface to French from the menu.
+    page.locator("summary").click()
+    page.get_by_role("button", name="Français").click()
+    page.locator("summary").click()
     expect(page.get_by_role("button", name="Se déconnecter")).to_be_visible()
     page.close()

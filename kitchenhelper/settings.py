@@ -36,13 +36,13 @@ HTTPS = env.flag("KH_HTTPS")
 BEHIND_PROXY = env.flag("KH_BEHIND_PROXY")
 
 INSTALLED_APPS = [
+    "core",  # first, so its admin/base_site.html replaces the stock one
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "core",
     "accounts",
     "households",
     "catalog",

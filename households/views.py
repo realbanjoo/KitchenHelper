@@ -104,10 +104,40 @@ class InviteCreateView(HouseholdDetailView):
 
 
 class MemberActionView(HouseholdMemberRequiredMixin, View):
-    """Promote, demote or remove one member. POST only."""
+    """Promote, demote or remove one member.
 
-    http_method_names = ["post"]
+    Changes happen on POST. Removing someone first shows a confirmation page on GET.
+    """
+
+    http_method_names = ["get", "post"]
     action = ""
+
+    def get(self, request: HttpRequest, household_id: Any, user_id: int) -> HttpResponse:
+        if self.action != "remove":
+            return self.http_method_not_allowed(request)
+        if not self.can_moderate:
+            raise PermissionDenied
+        membership = get_object_or_404(
+            Membership.objects.select_related("user"), household=self.household, user_id=user_id
+        )
+        name = membership.user.display_name
+        return render(
+            request,
+            "households/confirm.html",
+            {
+                "heading": _("Remove %(name)s?") % {"name": name},
+                "message": _(
+                    "%(name)s will lose access to %(household)s. They can only come back with a"
+                    " new invitation link."
+                )
+                % {"name": name, "household": self.household.name},
+                "confirm_label": _("Yes, remove"),
+                "action_url": request.path,
+                "back_url": reverse(
+                    "households:detail", kwargs={"household_id": self.household.pk}
+                ),
+            },
+        )
 
     def post(self, request: HttpRequest, household_id: Any, user_id: int) -> HttpResponse:
         membership = get_object_or_404(Membership, household=self.household, user_id=user_id)
@@ -129,7 +159,24 @@ class MemberActionView(HouseholdMemberRequiredMixin, View):
 
 
 class LeaveView(HouseholdMemberRequiredMixin, View):
-    http_method_names = ["post"]
+    """Leave a household. Asks first (GET), leaves on POST."""
+
+    http_method_names = ["get", "post"]
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        return render(
+            request,
+            "households/confirm.html",
+            {
+                "heading": _("Leave %(household)s?") % {"household": self.household.name},
+                "message": _("You will need a new invitation link to come back."),
+                "confirm_label": _("Yes, leave"),
+                "action_url": request.path,
+                "back_url": reverse(
+                    "households:detail", kwargs={"household_id": self.household.pk}
+                ),
+            },
+        )
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         try:

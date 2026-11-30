@@ -16,6 +16,11 @@ from accounts.services import other_active_admin_exists
 class EmailAuthenticationForm(AuthenticationForm):
     """Sign in with an email address (letter case does not matter)."""
 
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "invalid_login": _("Email or password is not right."),
+    }
+
     username = forms.EmailField(
         label=_("Email address"),
         widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}),
