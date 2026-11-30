@@ -9,6 +9,10 @@ password reset, a seeded admin, households with moderators and invitation links,
 catalog of ingredients and tools, and nightly backups. Inventory, recipes, meal plans and grocery
 lists come in the next phases (see the PRD).
 
+## Preview on demand
+
+See [docs/preview.md](docs/preview.md): one button on GitHub starts a temporary server.
+
 ## Run it
 
 You need a machine with Docker and Docker Compose (a private VM, a friend's VM or a cloud host).

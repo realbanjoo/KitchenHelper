@@ -1,0 +1,90 @@
+"""Command line used by the GitHub workflows: ``python -m previewctl up|watch|sweep``."""
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+from previewctl import service
+from previewctl.hetzner import Hetzner, HetznerError, urllib_request
+from previewctl.keys import derive_keypair
+from previewctl.remote import Remote, RemoteError
+
+KEY_FILE_NAME = "kh_preview_key"
+KNOWN_HOSTS_NAME = "kh_preview_known_hosts"
+
+
+def prepare_key(ssh_dir: Path) -> str:
+    """Write the private key (owner-only) and return the public key."""
+    private, public = derive_keypair(os.environ["HCLOUD_TOKEN"])
+    ssh_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    descriptor = os.open(ssh_dir / KEY_FILE_NAME, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write(private)
+    return public
+
+
+def _summary(result: service.PreviewResult) -> str:
+    state = (
+        "Reused the running preview server." if result.reused else "Started a new preview server."
+    )
+    return "\n".join(
+        [
+            "## KitchenHelper preview",
+            "",
+            f"**Open:** {result.url}",
+            "",
+            state,
+            "",
+            "```",
+            result.credentials.strip() or "Sign in with the admin you chose earlier.",
+            "```",
+            "",
+            "The password only works until you first sign in (you then choose your own).",
+            "The server is deleted automatically after an hour with no visits.",
+            "",
+        ]
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="previewctl")
+    parser.add_argument("command", choices=["up", "watch", "sweep"])
+    parser.add_argument("--source", default=".", help="project folder to copy to the server")
+    parser.add_argument("--summary", default="", help="file to write the result summary to")
+    args = parser.parse_args(argv)
+
+    if not os.environ.get("HCLOUD_TOKEN"):
+        print("error: the HCLOUD_TOKEN secret is not set (see docs/preview.md).", file=sys.stderr)
+        return 2
+
+    ssh_dir = Path(os.environ.get("KH_PREVIEW_SSH_DIR") or Path.home() / ".ssh")
+    public_key = prepare_key(ssh_dir)
+    client = Hetzner(urllib_request(os.environ["HCLOUD_TOKEN"]))
+
+    def make_remote(ip: str) -> Remote:
+        return Remote(ip, ssh_dir / KEY_FILE_NAME, ssh_dir / KNOWN_HOSTS_NAME)
+
+    try:
+        if args.command == "up":
+            result = service.up(
+                client,
+                make_remote=make_remote,
+                source=args.source,
+                public_key=public_key,
+                now=time.time(),
+            )
+            print(f"Preview is ready at {result.url}")
+            if args.summary:
+                with open(args.summary, "a", encoding="utf-8") as handle:
+                    handle.write(_summary(result))
+        elif args.command == "watch":
+            print(f"Watch ended: {service.watch(client, make_remote=make_remote)}")
+        else:
+            outcome = service.check_idle(client, make_remote=make_remote, now=time.time())
+            print(f"Sweep result: {outcome}")
+    except (HetznerError, RemoteError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0

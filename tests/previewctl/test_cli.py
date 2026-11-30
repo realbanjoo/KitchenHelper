@@ -1,0 +1,91 @@
+"""Tests for the command line used by the GitHub workflows."""
+
+import stat
+from pathlib import Path
+
+import pytest
+
+from previewctl import cli
+
+pytestmark = pytest.mark.unit
+
+
+def test_a_missing_token_is_reported_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("HCLOUD_TOKEN", raising=False)
+    assert cli.main(["sweep"]) == 2
+    assert "HCLOUD_TOKEN" in capsys.readouterr().err
+
+
+def test_the_private_key_is_written_owner_only_and_the_token_is_not_printed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("HCLOUD_TOKEN", "super-secret-token")
+    monkeypatch.setenv("KH_PREVIEW_SSH_DIR", str(tmp_path))
+    public = cli.prepare_key(tmp_path)
+    key_file = tmp_path / "kh_preview_key"
+    assert public.startswith("ssh-ed25519 ")
+    assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
+    out = capsys.readouterr()
+    assert "super-secret-token" not in out.out + out.err
+
+
+@pytest.fixture
+def configured(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    monkeypatch.setenv("HCLOUD_TOKEN", "super-secret-token")
+    monkeypatch.setenv("KH_PREVIEW_SSH_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_up_prints_the_address_and_writes_the_summary(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = cli.service.PreviewResult("http://203.0.113.5", "Temporary password: abc", False)
+    monkeypatch.setattr(cli.service, "up", lambda *args, **kwargs: result)
+    summary = configured / "summary.md"
+    assert cli.main(["up", "--summary", str(summary)]) == 0
+    assert "http://203.0.113.5" in capsys.readouterr().out
+    text = summary.read_text()
+    assert "http://203.0.113.5" in text
+    assert "Temporary password: abc" in text
+    assert "deleted automatically after an hour" in text
+
+
+def test_watch_and_sweep_report_their_outcome(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cli.service, "watch", lambda *args, **kwargs: "deleted")
+    monkeypatch.setattr(cli.service, "check_idle", lambda *args, **kwargs: "active")
+    assert cli.main(["watch"]) == 0
+    assert cli.main(["sweep"]) == 0
+    out = capsys.readouterr().out
+    assert "Watch ended: deleted" in out
+    assert "Sweep result: active" in out
+
+
+def test_failures_are_one_clear_line_without_the_token(
+    configured: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise cli.HetznerError("Hetzner API GET /servers failed (HTTP 401): unauthorized")
+
+    monkeypatch.setattr(cli.service, "check_idle", refuse)
+    assert cli.main(["sweep"]) == 1
+    err = capsys.readouterr().err
+    assert "unauthorized" in err
+    assert "super-secret-token" not in err
+
+
+def test_the_remote_is_built_from_the_servers_address(
+    configured: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built: list[str] = []
+
+    def fake_sweep(client: object, *, make_remote: object, now: float) -> str:
+        built.append(make_remote("203.0.113.8").host)  # type: ignore[operator]
+        return "none"
+
+    monkeypatch.setattr(cli.service, "check_idle", fake_sweep)
+    assert cli.main(["sweep"]) == 0
+    assert built == ["203.0.113.8"]

@@ -15,6 +15,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",
+    "cryptography>=46.0.0",
     "django-stubs>=6.1.2",
     "mypy>=2.4.1",
     "playwright>=1.65.2",
@@ -61,8 +62,8 @@ env = [
 ]
 
 [tool.coverage.run]
-source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups"]
-omit = ["*/migrations/*", "*/management/__init__.py", "kitchenhelper/wsgi.py"]
+source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups", "previewctl"]
+omit = ["*/migrations/*", "*/management/__init__.py", "kitchenhelper/wsgi.py", "previewctl/__main__.py"]
 
 [tool.coverage.report]
 fail_under = 80
@@ -89,6 +90,7 @@ module = [
     "catalog.seeding",
     "catalog.services",
     "backups.*",
+    "previewctl.*",
     "accounts.services",
     "households.services",
 ]
