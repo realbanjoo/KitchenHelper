@@ -1,0 +1,66 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% blocktrans with name=suggestion.entry.title %}Cooked: {{ name }}{% endblocktrans %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  {% include "core/_crumb.html" with href=back_url label=back_label %}
+  <h1>{% blocktrans with name=suggestion.entry.title %}Cooked: {{ name }}{% endblocktrans %}</h1>
+  <p class="muted">{% trans "Check what you used. Nothing changes in your stock until you save." %}</p>
+
+  <form method="get" class="inline-row" action="{{ request.path }}">
+    <label>{% trans "Portions cooked" %}
+      <input type="text" name="servings" value="{{ suggestion.servings }}" inputmode="numeric" autocomplete="off" enterkeyhint="done">
+    </label>
+    <button type="submit" class="secondary">{% trans "Update amounts" %}</button>
+  </form>
+
+  <form method="post" class="stack cook-form">
+    {% csrf_token %}
+    {{ form.servings_cooked }}
+    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+    {% if form.non_field_errors %}<div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+    <section class="section">
+      <h2>{% trans "Ingredients used" %}</h2>
+      {% for row in form.line_rows %}
+        <div class="cook-line">
+          {% if row.amount %}
+            <label>{{ row.line.label }} ({{ row.line.unit }}) {{ row.amount }} {{ row.amount.errors }}</label>
+            <span class="muted">{% blocktrans with text=row.in_stock_text %}In stock: {{ text }}{% endblocktrans %}</span>
+          {% else %}
+            <label class="check">{{ row.level }} {{ row.line.label }}: {{ row.level.label }}</label>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="muted">{% trans "This recipe has no ingredients to take from stock." %}</p>
+      {% endfor %}
+    </section>
+
+    <details class="section"{% if form.extra_rows.0.1.errors %} open{% endif %}>
+      <summary>{% trans "Other stock used" %}</summary>
+      <p class="muted">{% trans "For example leftover rice that is not in the recipe." %}</p>
+      {% for item, amount in form.extra_rows %}
+        <div class="cook-line">
+          <label>{{ item.label }} {{ item }} {{ item.errors }}</label>
+          <label>{{ amount.label }} {{ amount }} {{ amount.errors }}</label>
+        </div>
+      {% endfor %}
+    </details>
+
+    <section class="section">
+      <h2>{% trans "Portions to store" %}</h2>
+      <p class="muted">{% trans "Prepared portions go to your stock with an expiry date. Split them between places if you like." %}</p>
+      {% for portions, place, expiry in form.stored_rows %}
+        <div class="cook-line stored-row">
+          <label>{{ portions.label }} {{ portions }} {{ portions.errors }}</label>
+          <label>{{ place.label }} {{ place }}</label>
+          <label>{{ expiry.label }} {{ expiry }} {{ expiry.errors }}</label>
+        </div>
+      {% endfor %}
+    </section>
+
+    <div class="actions">
+      <button type="submit">{% trans "Mark as cooked" %}</button>
+      <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+{% endblock %}

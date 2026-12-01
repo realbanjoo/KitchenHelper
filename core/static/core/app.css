@@ -221,6 +221,7 @@ form.stack .actions { margin-bottom: 0; }
   border: 1px solid var(--line); border-left: 6px solid var(--primary); border-radius: var(--radius-m);
 }
 .message.error { border-left-color: var(--danger); }
+.message.warning { border-left-color: var(--attention); }
 
 /* ---- Cards, sections, badges, lists ---- */
 .card {
@@ -395,3 +396,12 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 .plain-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
 .plain-list li:last-child { border-bottom: 0; }
 .recently-done summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.inline-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin: var(--space-3) 0; }
+.inline-row label { min-width: 0; }
+.cook-form { max-width: 48rem; }
+.cook-line { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.cook-line:last-child { border-bottom: 0; }
+.cook-line label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.stored-row { grid-template-columns: 5rem minmax(0, 1fr); }
+.stored-row label:last-child { grid-column: 1 / -1; }
+.section summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
