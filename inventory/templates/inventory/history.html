@@ -2,6 +2,8 @@
 {% load i18n %}
 {% block title %}{% trans "History" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% url 'inventory:stock' household_id=household.pk as stock_url %}{% trans "Stock" as stock_label %}
+  {% include "core/_crumb.html" with href=stock_url label=stock_label %}
   <h1>{% trans "History" %}</h1>
   <p class="muted">{% trans "The latest changes to your stock, newest first." %}</p>
   {% for row in rows %}
@@ -22,5 +24,4 @@
       <p>{% trans "Adding, using, moving and throwing away stock will show up here." %}</p>
     </div>
   {% endfor %}
-  <p><a class="button secondary" href="{% url 'inventory:stock' household_id=household.pk %}">{% trans "Back to stock" %}</a></p>
 {% endblock %}

@@ -1,0 +1,170 @@
+"""Every page has the same shape: a back link first, one row of actions, tabs before the content."""
+
+import re
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from inventory.models import StockItem, StockKind
+from recipes import services as recipe_services
+from recipes.services import IngredientInput, RecipeInput
+
+pytestmark = [pytest.mark.integration, pytest.mark.django_db]
+
+
+def hh(name: str, household: Any, **kwargs: Any) -> str:
+    return reverse(name, kwargs={"household_id": household.pk, **kwargs})
+
+
+def crumb(page: str) -> tuple[str, str] | None:
+    match = re.search(r'<nav class="crumb"[^>]*>\s*<a href="([^"]+)">‹ ([^<]+)</a>', page)
+    return (match.group(1), match.group(2).strip()) if match else None
+
+
+@pytest.fixture
+def recipe(ana: Any, household: Any, flour: Any) -> Any:
+    data = RecipeInput(
+        "My cake", 4, None, None, None, (IngredientInput("Wheat flour", Decimal(5)),), (), ()
+    )
+    return recipe_services.create_recipe(actor=ana, household=household, data=data)
+
+
+@pytest.fixture
+def stock_line(household: Any, flour: Any) -> StockItem:
+    return StockItem.objects.create(
+        household=household,
+        kind=StockKind.INGREDIENT,
+        ingredient=flour,
+        amount=Decimal(500),
+        location="pantry",
+    )
+
+
+def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent(
+    client: Client, ana: Any, household: Any, recipe: Any, stock_line: StockItem, flour: Any
+) -> None:
+    pages = {
+        hh("recipes:detail", household, recipe_id=recipe.pk): (
+            hh("recipes:list", household),
+            "Recipes",
+        ),
+        hh("recipes:create", household): (hh("recipes:list", household), "Recipes"),
+        hh("recipes:edit", household, recipe_id=recipe.pk): (
+            hh("recipes:detail", household, recipe_id=recipe.pk),
+            "My cake",
+        ),
+        hh("recipes:delete", household, recipe_id=recipe.pk): (
+            hh("recipes:detail", household, recipe_id=recipe.pk),
+            "My cake",
+        ),
+        hh("inventory:history", household): (hh("inventory:stock", household), "Stock"),
+        hh("inventory:add", household): (hh("inventory:stock", household), "Stock"),
+        hh("inventory:add_catalog", household, key="flour"): (
+            hh("inventory:add", household),
+            "Add to stock",
+        ),
+        hh("inventory:custom_new", household): (hh("inventory:add", household), "Add to stock"),
+        hh("inventory:add_dish", household): (hh("inventory:add", household), "Add to stock"),
+        hh("inventory:edit", household, item_id=stock_line.pk): (
+            hh("inventory:stock", household),
+            "Stock",
+        ),
+        hh("inventory:used", household, item_id=stock_line.pk): (
+            hh("inventory:stock", household),
+            "Stock",
+        ),
+        hh("inventory:move", household, item_id=stock_line.pk): (
+            hh("inventory:stock", household),
+            "Stock",
+        ),
+        hh("inventory:discard", household, item_id=stock_line.pk): (
+            hh("inventory:stock", household),
+            "Stock",
+        ),
+    }
+    client.force_login(ana)
+    for url, expected in pages.items():
+        page = client.get(url).content.decode()
+        assert crumb(page) == expected, url
+        assert page.index('class="crumb"') < page.index("<h1"), url
+
+
+def test_tab_pages_have_no_back_link(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    for name in ("inventory:stock", "recipes:list", "inventory:tools", "households:detail"):
+        assert 'class="crumb"' not in client.get(hh(name, household)).content.decode(), name
+
+
+def test_the_old_bottom_back_buttons_and_the_second_action_row_name_are_gone(
+    client: Client, ana: Any, household: Any, recipe: Any
+) -> None:
+    client.force_login(ana)
+    for url in (
+        hh("recipes:detail", household, recipe_id=recipe.pk),
+        hh("inventory:history", household),
+        hh("inventory:stock", household),
+        hh("inventory:add", household),
+    ):
+        page = client.get(url).content.decode()
+        assert (
+            "page-actions" not in page and "All recipes" not in page and "Back to stock" not in page
+        )
+
+
+def test_the_recipe_page_has_one_filled_button_then_sections_and_a_last_text_only_delete(
+    client: Client, ana: Any, household: Any, recipe: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(hh("recipes:detail", household, recipe_id=recipe.pk)).content.decode()
+    assert page.count('class="button"') == 1
+    assert page.index("Edit recipe") < page.index('class="section"') < page.index("Delete recipe")
+    assert page.count('class="section"') >= 2
+    assert re.search(r'class="button quiet danger-text"[^>]*>Delete recipe', page)
+
+
+def test_a_catalog_recipe_offers_copy_as_its_one_filled_button(
+    client: Client, ana: Any, household: Any
+) -> None:
+    from recipes.models import Recipe
+
+    catalog = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    client.force_login(ana)
+    page = client.get(hh("recipes:detail", household, recipe_id=catalog.pk)).content.decode()
+    assert page.index("Copy to my recipes") < page.index('class="section"')
+    assert "Edit recipe" not in page and "Delete recipe" not in page
+
+
+def test_the_servings_control_is_one_pill_with_a_minus_and_a_plus(
+    client: Client, ana: Any, household: Any, recipe: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(hh("recipes:detail", household, recipe_id=recipe.pk)).content.decode()
+    pill = re.search(r'<div class="stepper".*?</div>', page, re.S)
+    assert pill is not None
+    assert (
+        "Fewer servings" in pill.group(0)
+        and "More servings" in pill.group(0)
+        and "4 servings" in pill.group(0)
+    )
+
+
+def test_the_section_tabs_come_before_the_page_content_and_name_the_household(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(hh("recipes:list", household)).content.decode()
+    assert page.index('class="tabs"') < page.index('<main id="main"')
+    assert (
+        'class="tabs-title"' in page and household.name in page.split('class="tabs-title"')[1][:80]
+    )
+
+
+def test_lists_are_grids_so_wide_screens_can_use_the_room(
+    client: Client, ana: Any, household: Any, recipe: Any, stock_line: StockItem
+) -> None:
+    client.force_login(ana)
+    assert 'class="card-grid"' in client.get(hh("recipes:list", household)).content.decode()
+    assert 'class="card-grid"' in client.get(hh("inventory:stock", household)).content.decode()

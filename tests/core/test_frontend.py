@@ -146,6 +146,10 @@ TEXT_PAIRS = [
     ("danger-text", "surface"),
     ("soon-ink", "soon"),
     ("expired-ink", "expired"),
+    ("link", "primary-soft"),
+    ("attention", "paper"),
+    ("attention", "surface"),
+    ("on-attention", "attention"),
 ]
 
 
@@ -163,3 +167,19 @@ def test_the_focus_ring_is_visible_on_every_surface(theme: str) -> None:
     tokens = _themes()[theme]
     assert _contrast(tokens["focus"], tokens["paper"]) >= 3
     assert _contrast(tokens["focus"], tokens["surface"]) >= 3
+
+
+CSS_TEXT = CSS.read_text(encoding="utf-8")
+
+
+@pytest.mark.unit
+def test_every_colour_variable_the_stylesheet_uses_is_defined() -> None:
+    defined = set(re.findall(r"--([a-z0-9-]+)\s*:", CSS_TEXT))
+    used = set(re.findall(r"var\(--([a-z0-9-]+)", CSS_TEXT))
+    assert used - defined == set()
+
+
+@pytest.mark.unit
+def test_transitions_name_their_properties_and_there_is_a_wide_screen_layout() -> None:
+    assert "transition: all" not in CSS_TEXT and "transition-property: all" not in CSS_TEXT
+    assert "@media (min-width: 48rem)" in CSS_TEXT and "@media (min-width: 64rem)" in CSS_TEXT

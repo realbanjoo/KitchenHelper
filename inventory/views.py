@@ -148,6 +148,7 @@ class AddStockView(StockPageView):
             form=form,
             submit_label=_("Add to stock"),
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+            back_label=_("Add to stock"),
         )
 
     def get(self, request: HttpRequest, household_id: Any, **kwargs: Any) -> HttpResponse:
@@ -220,6 +221,7 @@ class ItemView(StockPageView):
 
     def form_page(self, request: HttpRequest, item: StockItem, **context: Any) -> HttpResponse:
         context.setdefault("back_url", self.stock_url)
+        context.setdefault("back_label", _("Stock"))
         return self.page(request, "inventory/form_page.html", item=item, **context)
 
 

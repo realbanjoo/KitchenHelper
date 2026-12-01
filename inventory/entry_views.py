@@ -32,6 +32,7 @@ class CustomIngredientCreateView(StockPageView):
             form=form,
             submit_label=_("Create and add to stock"),
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+            back_label=_("Add to stock"),
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
@@ -87,6 +88,7 @@ class DishAddView(StockPageView):
             submit_label=_("Add to stock"),
             known_dishes=self._known(),
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+            back_label=_("Add to stock"),
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:

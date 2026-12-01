@@ -2,6 +2,8 @@
 {% load i18n %}
 {% block title %}{% trans "Add to stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% url 'inventory:stock' household_id=household.pk as stock_url %}{% trans "Stock" as stock_label %}
+  {% include "core/_crumb.html" with href=stock_url label=stock_label %}
   <h1>{% trans "Add to stock" %}</h1>
   <form method="get" class="stack" role="search">
     <label>{% trans "What did you buy?" %}
@@ -19,7 +21,7 @@
       {% if q %}<p class="muted">{% trans "No match." %}</p>{% endif %}
     {% endfor %}
   </div>
-  <div class="page-actions">
+  <div class="actions">
     <a class="button secondary" href="{% url 'inventory:custom_new' household_id=household.pk %}">{% trans "Add something that is not in the list" %}</a>
     <a class="button secondary" href="{% url 'inventory:add_dish' household_id=household.pk %}">{% trans "Add a dish" %}</a>
   </div>

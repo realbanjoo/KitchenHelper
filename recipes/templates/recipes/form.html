@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block title %}{{ heading }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% include "core/_crumb.html" with href=back_url label=back_label %}
   <h1>{{ heading }}</h1>
   <form method="post" class="stack recipe-form">
     {% csrf_token %}
@@ -11,12 +12,14 @@
         {% if custom_url %}<a href="{{ custom_url }}" target="_blank" rel="noopener">{% trans "Add a custom ingredient" %}</a>{% endif %}
       </div>
     {% endif %}
-    {% for field in header %}
-      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
-    {% endfor %}
+    <div class="form-grid">
+      {% for field in header %}
+        <label class="{% if field.name == 'name' %}wide{% endif %}">{{ field.label }} {{ field }} {{ field.errors }}</label>
+      {% endfor %}
+    </div>
 
     <h2>{% trans "Ingredients" %}</h2>
-    <p class="muted">{% trans "Type a name and pick it from the suggestions. Amounts are in grams, millilitres or pieces; leave the amount empty for things measured by feel." %}</p>
+    <p class="muted hint">{% trans "Type a name and pick it from the suggestions. Amounts are in grams, millilitres or pieces; leave the amount empty for things measured by feel." %}</p>
     {{ ingredients.management_form }}
     {{ ingredients.non_form_errors }}
     {% for row in ingredients %}
