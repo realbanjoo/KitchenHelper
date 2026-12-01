@@ -68,6 +68,8 @@ def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent
         hh("plans:add", household) + "?kind=cook": (hh("plans:plan", household), "Plan"),
         hh("plans:edit", household, entry_id=entry.pk): (hh("plans:plan", household), "Plan"),
         hh("plans:delete", household, entry_id=entry.pk): (hh("plans:plan", household), "Plan"),
+        hh("inventory:tools", household): (hh("households:more", household), "More"),
+        hh("households:detail", household): (hh("households:more", household), "More"),
         hh("inventory:history", household): (hh("inventory:stock", household), "Stock"),
         hh("inventory:add", household): (hh("inventory:stock", household), "Stock"),
         hh("inventory:add_catalog", household, key="flour"): (
@@ -106,8 +108,8 @@ def test_tab_pages_have_no_back_link(client: Client, ana: Any, household: Any) -
         "inventory:stock",
         "recipes:list",
         "plans:plan",
-        "inventory:tools",
-        "households:detail",
+        "groceries:list",
+        "households:more",
     ):
         assert 'class="crumb"' not in client.get(hh(name, household)).content.decode(), name
 

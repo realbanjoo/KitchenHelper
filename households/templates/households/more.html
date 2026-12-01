@@ -1,0 +1,18 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "More" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "More" %}</h1>
+  <ul class="card-grid plain-grid">
+    <li>
+      <a class="card card-link" href="{% url 'inventory:tools' household_id=household.pk %}">
+        <span><span class="card-title">{% trans "Tools" %}</span><br><span class="muted">{% trans "Mark what you have in your kitchen." %}</span></span>
+      </a>
+    </li>
+    <li>
+      <a class="card card-link" href="{% url 'households:detail' household_id=household.pk %}">
+        <span><span class="card-title">{% trans "Members" %}</span><br><span class="muted">{% trans "Invite people and manage who can do what." %}</span></span>
+      </a>
+    </li>
+  </ul>
+{% endblock %}

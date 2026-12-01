@@ -93,14 +93,15 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
     expect(page.get_by_text("Spoiled").first).to_be_visible()
 
     # Tools: tick the pan.
-    page.get_by_role("link", name="Tools", exact=True).click()
+    page.get_by_role("link", name="More", exact=True).click()
+    page.get_by_role("link", name="Tools").click()
     page.get_by_role("button", name="Mark as owned").click()
     expect(page.get_by_role("button", name="Mark as missing")).to_be_visible()
 
     # Nothing forces sideways scrolling on the smallest phones.
     page.set_viewport_size({"width": 320, "height": 640})
-    for label in ("Tools", "Stock"):
-        page.get_by_role("link", name=label, exact=True).click()
+    for label in ("More", "Stock"):
+        page.locator("nav.tabs").get_by_role("link", name=label, exact=True).click()
         assert_no_sideways_scroll(page, label)
     page.get_by_role("link", name="Add to stock").click()
     assert_no_sideways_scroll(page, "Add to stock")

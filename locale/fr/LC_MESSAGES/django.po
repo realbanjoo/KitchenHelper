@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:52+0000\n"
+"POT-Creation-Date: 2026-12-01 16:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -458,6 +458,130 @@ msgstr "Copié"
 msgid "Inventory, recipes, meal plans and grocery lists for your household."
 msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
 
+msgid "Where"
+msgstr "Où"
+
+msgid "Expires"
+msgstr "Périme le"
+
+msgid "Bought"
+msgstr "Acheté"
+
+msgid "Amount"
+msgstr "Quantité"
+
+msgid "Portions"
+msgstr "Portions"
+
+msgid "I own it now"
+msgstr "Je l'ai maintenant"
+
+msgid "Give an amount."
+msgstr "Indiquez une quantité."
+
+msgid "Give the portions."
+msgstr "Indiquez les portions."
+
+msgid "Tick what you bought."
+msgstr "Cochez ce que vous avez acheté."
+
+msgid "Something measured by level has no amount."
+msgstr "Un article mesuré par niveau n'a pas de quantité."
+
+msgid "That meal is no longer on your list."
+msgstr "Ce plat n'est plus sur votre liste."
+
+#, python-format
+msgid "That is too many lines at once (the limit is %(max)d)."
+msgstr "Cela fait trop de lignes d'un coup (la limite est de %(max)d)."
+
+msgid "Your list changed. Check it again."
+msgstr "Votre liste a changé. Vérifiez-la de nouveau."
+
+msgid "owned"
+msgstr "possédé"
+
+msgid "out"
+msgstr "épuisé"
+
+msgid "Groceries"
+msgstr "Courses"
+
+msgid "Nothing to buy"
+msgstr "Rien à acheter"
+
+msgid "Your stock covers your plan."
+msgstr "Votre stock couvre votre planning."
+
+msgid "Go to the plan"
+msgstr "Aller au planning"
+
+msgid "I went shopping"
+msgstr "J'ai fait les courses"
+
+msgid "Worked out from your plan and your stock, so it is always up to date."
+msgstr ""
+"Calculée à partir de votre planning et de votre stock, elle est donc "
+"toujours à jour."
+
+msgid "To buy"
+msgstr "À acheter"
+
+#, python-format
+msgid "for %(names)s"
+msgstr "pour %(names)s"
+
+msgid "Running out"
+msgstr "Bientôt épuisé"
+
+msgid "Ready meals"
+msgstr "Plats tout prêts"
+
+#, python-format
+msgid "%(n)s portion"
+msgid_plural "%(n)s portions"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
+msgid "Tools"
+msgstr "Outils"
+
+msgid "Record shopping"
+msgstr "Enregistrer les courses"
+
+msgid "Check what you bought. Nothing changes in your stock until you save."
+msgstr ""
+"Vérifiez ce que vous avez acheté. Rien ne change dans votre stock avant "
+"l'enregistrement."
+
+#| msgid "Please fix the highlighted fields."
+msgid "Please fix the errors below."
+msgstr "Corrigez les erreurs ci-dessous."
+
+msgid "Save shopping"
+msgstr "Enregistrer les courses"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "There is nothing to record: your list is empty."
+msgstr "Il n'y a rien à enregistrer : votre liste est vide."
+
+msgid "Your list changed while you were shopping. Check it again."
+msgstr "Votre liste a changé pendant vos courses. Vérifiez-la de nouveau."
+
+#, python-format
+msgid "Added to your stock: %(items)s."
+msgstr "Ajouté à votre stock : %(items)s."
+
+#, python-format
+msgid "Ready meals in your stock: %(items)s."
+msgstr "Plats prêts dans votre stock : %(items)s."
+
+#, python-format
+msgid "Tools you own now: %(items)s."
+msgstr "Ustensiles que vous possédez maintenant : %(items)s."
+
 msgid "A household needs at least one moderator."
 msgstr "Un foyer doit avoir au moins un modérateur."
 
@@ -550,14 +674,11 @@ msgstr "Recettes"
 msgid "Plan"
 msgstr "Planning"
 
-msgid "Tools"
-msgstr "Outils"
+msgid "More"
+msgstr "Plus"
 
 msgid "Back"
 msgstr "Retour"
-
-msgid "Cancel"
-msgstr "Annuler"
 
 msgid "New household"
 msgstr "Nouveau foyer"
@@ -674,6 +795,12 @@ msgstr "Tous les foyers (administration)"
 msgid "Name"
 msgstr "Nom"
 
+msgid "Mark what you have in your kitchen."
+msgstr "Indiquez ce que vous avez dans votre cuisine."
+
+msgid "Invite people and manage who can do what."
+msgstr "Invitez des personnes et gérez qui peut faire quoi."
+
 msgid "Household created."
 msgstr "Foyer créé."
 
@@ -754,12 +881,6 @@ msgid_plural "%(n)s pieces"
 msgstr[0] "%(n)s pièce"
 msgstr[1] "%(n)s pièces"
 
-#, python-format
-msgid "%(n)s portion"
-msgid_plural "%(n)s portions"
-msgstr[0] "%(n)s portion"
-msgstr[1] "%(n)s portions"
-
 msgid "Something that is not in the list"
 msgstr "Quelque chose qui n'est pas dans la liste"
 
@@ -818,12 +939,6 @@ msgstr "À la pièce"
 msgid "By feel: full, a bit left, out"
 msgstr "À l'œil : plein, il en reste un peu, épuisé"
 
-msgid "Expires"
-msgstr "Périme le"
-
-msgid "Where"
-msgstr "Où"
-
 msgid "How much is left"
 msgstr "Ce qu'il en reste"
 
@@ -852,9 +967,6 @@ msgstr "Pourquoi ?"
 
 msgid "Dish"
 msgstr "Plat"
-
-msgid "Portions"
-msgstr "Portions"
 
 msgid "Measured"
 msgstr "Mesuré"
@@ -1168,10 +1280,6 @@ msgstr "Ligne de stock"
 msgid "Amount used"
 msgstr "Quantité utilisée"
 
-msgid "Give an amount."
-msgstr "Indiquez une quantité."
-
-#| msgid "Stock line"
 msgid "Pick a stock line."
 msgstr "Choisissez une ligne de stock."
 
@@ -1377,7 +1485,6 @@ msgid "For example leftover rice that is not in the recipe."
 msgstr "Par exemple du riz restant qui n'est pas dans la recette."
 
 #, python-format
-#| msgid "Other stock used"
 msgid "Other stock %(n)s"
 msgstr "Autre stock %(n)s"
 
@@ -1395,7 +1502,6 @@ msgid "Split between places"
 msgstr "Répartir entre plusieurs endroits"
 
 #, python-format
-#| msgid "Portions to store"
 msgid "Portions to store, place %(n)s"
 msgstr "Portions à ranger, endroit %(n)s"
 
@@ -1412,12 +1518,12 @@ msgstr "Marquer comme mangé"
 msgid "You have no prepared dishes in your stock yet."
 msgstr "Vous n'avez pas encore de plat préparé dans votre stock."
 
-msgid ""
-"Items take from your stock in the order they were added. What is short will "
-"go on your grocery list (coming soon)."
+msgid "Items take from your stock in the order they were added."
 msgstr ""
-"Les éléments se servent dans votre stock dans l'ordre où ils ont été "
-"ajoutés. Ce qui manque ira sur votre liste de courses (bientôt)."
+"Les éléments puisent dans votre stock dans l'ordre où ils ont été ajoutés."
+
+msgid "See what to buy"
+msgstr "Voir quoi acheter"
 
 msgid "Nothing planned yet"
 msgstr "Rien de prévu pour l'instant"
@@ -1540,9 +1646,6 @@ msgstr "Cuisson (minutes)"
 
 msgid "Keeps (days)"
 msgstr "Se conserve (jours)"
-
-msgid "Amount"
-msgstr "Quantité"
 
 msgid "Shown as"
 msgstr "Affiché comme"
@@ -1770,9 +1873,6 @@ msgstr ""
 #, python-format
 msgid "Ingredient %(n)s"
 msgstr "Ingrédient %(n)s"
-
-msgid "More"
-msgstr "Plus"
 
 #, python-format
 msgid "Step %(n)s"

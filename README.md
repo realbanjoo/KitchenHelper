@@ -4,14 +4,14 @@ A kitchen helper for friends who each run a household: keep an inventory with ex
 recipes and meal plans, and build grocery lists that stay linked to what you have and what you plan
 to cook. The interface is available in French and English.
 
-**Status:** Phase 1 (foundation and deployment), Phase 2 (inventory), Phase 3 (recipes) and Phase 4 (meal plan) are built. Households keep
+**Status:** Phase 1 (foundation and deployment), Phase 2 (inventory), Phase 3 (recipes), Phase 4 (meal plan) and Phase 5 (grocery list) are built. Households keep
 their stock with expiry dates (weight, volume, whole items or "a bit left"), add things in a tap
 from catalog defaults, record what was used, moved or thrown away, track bought and cooked dishes,
 and keep a tool list. They browse the catalog recipes, scale them to the number of servings, see
 which required tools they lack, copy a recipe to make it their own, and write their own recipes.
 They keep one running plan of what they intend to cook and for how many portions, see what
 their stock does not cover, and confirm a cooked meal with the amounts already filled in; prepared
-portions go to the fridge. Grocery lists come in the next phase (see the PRD).
+portions go to the fridge. The grocery list is worked out from the plan and the stock; after shopping, one review page adds everything bought to the stock.
 
 ## Preview on demand
 

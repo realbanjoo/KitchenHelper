@@ -63,7 +63,7 @@ env = [
 ]
 
 [tool.coverage.run]
-source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups", "previewctl", "inventory", "recipes", "plans"]
+source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups", "previewctl", "inventory", "recipes", "plans", "groceries"]
 omit = ["*/migrations/*", "*/management/__init__.py", "kitchenhelper/wsgi.py", "previewctl/__main__.py"]
 
 [tool.coverage.report]
@@ -94,6 +94,7 @@ module = [
     "inventory.*",
     "recipes.*",
     "plans.*",
+    "groceries.*",
     "previewctl.*",
     "accounts.services",
     "households.services",

@@ -1,0 +1,68 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Record shopping" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  {% include "core/_crumb.html" with href=back_url label=back_label %}
+  <h1>{% trans "Record shopping" %}</h1>
+  <p class="muted">{% trans "Check what you bought. Nothing changes in your stock until you save." %}</p>
+
+  <form method="post" class="stack shop-form">
+    {% csrf_token %}
+    {{ form.lines }}
+    {% if form.errors %}
+      <div class="form-error" role="alert" tabindex="-1" autofocus id="shop-errors">
+        {% trans "Please fix the errors below." %}
+        <ul>
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          {% for id, owner, message in form.error_links %}<li><a href="#{{ id }}">{{ owner }}: {{ message }}</a></li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    {% if form.to_buy_rows %}
+      <section class="section">
+        <h2>{% trans "To buy" %}</h2>
+        {% for row in form.to_buy_rows %}{% include "groceries/_shop_row.html" %}{% endfor %}
+      </section>
+    {% endif %}
+
+    {% if form.running_out_rows %}
+      <section class="section">
+        <h2>{% trans "Running out" %}</h2>
+        {% for row in form.running_out_rows %}{% include "groceries/_shop_row.html" %}{% endfor %}
+      </section>
+    {% endif %}
+
+    {% if form.meal_rows %}
+      <section class="section">
+        <h2>{% trans "Ready meals" %}</h2>
+        {% for row in form.meal_rows %}
+          <fieldset class="shop-row">
+            <legend class="visually-hidden">{{ row.meal.title }}</legend>
+            <label class="check">{{ row.buy }} <strong>{{ row.meal.title }}</strong></label>
+            <label>{{ row.portions.label }} {{ row.portions }}</label>{{ row.portions.errors }}
+            <label>{{ row.place.label }} {{ row.place }}</label>
+            <label>{{ row.expiry.label }} {{ row.expiry }}</label>{{ row.expiry.errors }}
+          </fieldset>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {% if form.tool_rows %}
+      <section class="section">
+        <h2>{% trans "Tools" %}</h2>
+        {% for row in form.tool_rows %}
+          <fieldset class="shop-row">
+            <legend class="visually-hidden">{{ row.tool.label }}</legend>
+            <label class="check">{{ row.buy }} <strong>{{ row.tool.label }}</strong> <span class="muted">{{ row.buy.label }}</span></label>
+          </fieldset>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    <div class="actions">
+      <button type="submit">{% trans "Save shopping" %}</button>
+      <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+{% endblock %}
