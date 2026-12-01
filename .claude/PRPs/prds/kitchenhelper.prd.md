@@ -116,7 +116,7 @@ Every catalog ingredient has both a French and an English name, and the app requ
 - **Tools in recipes**: each recipe lists the tools it needs, each marked required or optional. A missing tool only warns and never blocks a recipe. Planning shows which planned recipes need a tool the household doesn't own, and missing tools are suggested in a separate "tools" section of the grocery list.
 - **Meal prep output**: cooking a planned meal prep session produces prepared meals (portions), stored in the fridge by default, with an expiry suggested from the recipe's "keeps" days. Prepared meals are inventory items: they can be planned as meals, eaten, moved to the freezer by hand, and discarded. The number of portions defaults to the recipe's servings and the cook confirms or edits it. Portions can be split between locations, because each stock line has its own location and expiry; the new expiry is entered by hand.
 - **Bought meals**: a meal can be bought instead of cooked (ready meal, deli or takeaway). It needs no ingredients and is entered as free text (name, portions, location, expiry). The household keeps a personal list of dishes it has bought before for quick re-entry; there is no shared catalog of bought dishes. A ready meal bought in a shop goes on the grocery list and joins inventory as a prepared meal once bought; eating out is a planned meal that is not cooked.
-- **Reusing something cooked**: stock is one model of lines (an ingredient, a prepared dish or a bought dish, each with quantity or portions, location and expiry). Unplanned reuse: when confirming what was used, the cook can add any stock line that isn't in the recipe, such as leftover rice. Planned reuse (later): a recipe can have a component line, "uses N portions of recipe X"; planning uses prepared portions from stock when there are enough, otherwise it suggests adding the component to a meal prep session and puts its ingredients on the grocery list. Loops (A uses B uses A) are prevented. Cooked staples such as cooked rice and cooked pasta are also catalog ingredients, for leftovers entered by hand.
+- **Reusing something cooked**: stock is one model of lines (an ingredient, a prepared dish or a bought dish, each with quantity or portions, location and expiry). Unplanned reuse: when confirming what was used, the cook can add any stock line that isn't in the recipe, such as leftover rice. Planned reuse (phases 5 and 6): cooked things are ordinary ingredients (cooked rice, cooked pasta, a sauce), so a recipe uses them exactly like any other ingredient, taken in expiry order with the rest of that ingredient's stock; there is no link between recipes. When the grocery list is consulted, a need is matched against stock and against cooked future stock (what the plan will produce); only what remains is missing. Cooked staples are catalog ingredients, and the cook can also enter leftovers by hand.
 
 ### Manual entry with defaults (decided by the requester)
 
@@ -155,7 +155,7 @@ Priorities below are proposals except where marked as stated by the requester.
 | Should | "Use what expires soon" recipe and plan suggestions | Stated: inventory is used to optimise meal prep |
 | Should | Discard logging | Needed to measure food waste |
 | Should | Display measure on recipe lines (for example 3 yogurt pots next to 225 g) | Requested: where a household measure is the point of the recipe |
-| Should | Component lines: a recipe uses portions of another recipe, taken from prepared stock when available | Planned reuse of something cooked (phase 6) |
+| Should | Cooked things used like any ingredient, in expiry order; the grocery list matches needs against stock and cooked future stock | Reuse of something cooked (phases 5 and 6), simplified by the requester on 2026-12-01: no links between recipes |
 | Could | Barcode scanning for adding items | Reduces entry effort; free lookup exists |
 | Could | Offline use of lists | Useful in stores |
 | Could | Household measures per ingredient (tablespoon, cup, yogurt pot) that convert to the ingredient's unit when typing a custom recipe | Option raised; decide later |
@@ -241,7 +241,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | complete (workbook import/export is a follow-up) | with 2 | 1 | `.claude/PRPs/plans/completed/kitchenhelper-recipes.plan.md`, report `.claude/PRPs/reports/kitchenhelper-recipes-report.md` |
 | 4 | Meal plan | Running plan including meal prep sessions, cooked entry pre-filled from the recipe | in-progress | - | 2, 3 | `.claude/PRPs/plans/kitchenhelper-meal-plan.plan.md` |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
-| 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, component recipes | pending | with 7 | 5 | - |
+| 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, matching needs against cooked future stock | pending | with 7 | 5 | - |
 | 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
 | 8 | Catalog curation | Admins edit custom entries and merge them into the catalog | pending | with 4-7 | 3 | - |
 
@@ -274,7 +274,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 6: Smart suggestions**
 - **Goal**: Inventory drives what to cook.
-- **Scope**: Suggest recipes that use items near expiry; flag plan changes that would avoid waste; component lines let a recipe use portions of another recipe from prepared stock, or add that recipe to a meal prep session.
+- **Scope**: Suggest recipes that use items near expiry; flag plan changes that would avoid waste; match needs against cooked future stock (what the plan will produce) without any link between recipes, so a planned cooked thing is not reported as missing.
 - **Success signal**: Suggestions appear for items expiring soon and are judged useful by the friends.
 
 **Phase 7: Polish and operations**
@@ -322,7 +322,7 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Bought meals | A meal can be bought instead of cooked; bought ready meals join inventory as prepared meals, entered as free text with a personal list of dishes bought before | Cooked meals only; a shared catalog of bought dishes | Stated by the requester; free text agreed |
 | Equivalent tools | Generic tools (a pan, a pot, a blender), no alternative groups, owned or not owned | Alternative groups; tool counts | Stated by the requester |
 | Prepared meal portions | Default is the recipe's servings, edited by the cook; splittable between locations | Fixed portions | Recommendation agreed by the requester |
-| Reusing cooked food | Extra stock lines at cooking time (v1), component lines later (phase 6), cooked staples as catalog ingredients | No reuse tracking | Recommendation agreed by the requester |
+| Reusing cooked food | Cooked things are ordinary ingredients used by expiry order with the rest of the stock; no links between recipes; the grocery list matches stock plus cooked future stock (phases 5 and 6); leftovers can be entered by hand at cooking time | Component lines pointing to other recipes | Requester decision 2026-12-01, simplifying the earlier recommendation |
 | Technology stack | Python 3.13, Django 5.2 LTS, SQLite (WAL) with a database URL setting for Postgres later, server-rendered pages, Docker Compose | Node/Next.js, FastAPI, Postgres from the start | Proposed in the Phase 1 plan; Django covers sign-in, password reset, translations and the admin site; SQLite keeps deployment and backup simple; confirmed by the requester after comparing Rails, Laravel, TypeScript, FastAPI and PocketBase |
 | Code quality safeguards | Type checking (mypy with Django stubs), CI on every push, written conventions before the first feature, code and security review before each commit | Tests and linting only | Requested for the best results from coding agents |
 | Stock model | Stock is a set of lines (lots), each with its own location and expiry; using stock takes from the earliest-expiring line; amount lines at zero are removed, level lines stay at "out" | One total per ingredient | Proposed in the Phase 2 plan; keeps expiry accurate and lets Phase 5 treat "out" as "needs buying" |

@@ -19,7 +19,7 @@ Recipes exist (Phase 3) and stock exists (Phase 2) but nothing connects them: pl
 
 ## Decisions (D1 to D14)
 
-These resolve the PRD's open question "Which meal types does a plan slot have?" and the gaps the code exploration found. Decisions D2, D3, D8 and D13 were set by the requester on 2026-12-01: plan what to cook and for how many portions, with no days, times, slots, weeks or recurrence; cooking never blocks; the tab bar is restructured later.
+These resolve the PRD's open question "Which meal types does a plan slot have?" and the gaps the code exploration found. Decisions D2, D3, D8, D13 and D15 were set by the requester on 2026-12-01: plan what to cook and for how many portions, with no days, times, slots, weeks or recurrence; cooking never blocks; the tab bar is restructured later.
 
 | # | Decision | Alternatives rejected | Why |
 |---|---|---|---|
@@ -37,6 +37,7 @@ These resolve the PRD's open question "Which meal types does a plan slot have?" 
 | D12 | Marking a `bought` item done changes no stock in this phase (the PRD puts a bought ready meal on the grocery list and into stock when bought: Phase 5). `stock` items subtract the planned portions from the chosen dish line when eaten | Adding a dish on "done" for bought meals | Avoids duplicating Phase 5; an eaten dish already in stock is a normal `use_stock` |
 | D13 | Navigation gets a fifth tab, **Plan** (Stock, Recipes, Plan, Tools, Members). Tab text must fit at 320 px in English and French (the existing browser test enforces it). **Restructuring the bar is deferred to Phase 5 (Groceries), as the requester decided** | Introduce a "More" tab now | YAGNI: build the answer when the sixth tab exists |
 | D14 | Limits: 60 planned items per household, 10 kept in "Recently done", portions 1 to 100, free text 120 characters, note 200 | None | Same style as recipes and stock caps; bounded pages and cheap queries |
+| D15 | **Cooked things are ordinary ingredients.** A recipe may use "cooked rice" or "cooked pasta" (already catalog ingredients) or a household's own custom ingredient for a sauce; `consume_ingredient` takes them in expiry order like any other, and the shortfall check treats them like any other. No link between recipes, no new line type. Matching a need against **cooked future stock** (what the plan will produce) is left to the grocery list (Phase 5) and Phase 6; until then a missing cooked thing is simply a shortfall that the grocery list will carry. Leftovers are entered by hand (stock add, or the "prepared portions" rows for dishes) | Component lines pointing to other recipes | Requester decision (2026-12-01): simpler, and uses the quantity and expiry model that already exists |
 
 ## UX Design
 
@@ -213,7 +214,8 @@ Shared fixtures (`ana`, `marc`, `household`, `other_household`, `flour`, `milk`,
 
 ## NOT Building
 - Grocery list, shopping list of missing items, adding a bought meal to stock when bought (Phase 5).
-- Suggestions from expiring stock, component recipes (Phase 6).
+- Suggestions from expiring stock (Phase 6).
+- Links between recipes ("uses a portion of recipe B"). Decided against by the requester on 2026-12-01: cooked things are ordinary ingredients.
 - Undoing a cooked entry (stock is corrected by hand, like any other mistake).
 - Weeks, days, times or meal slots; recurring items, "copy last week", templates, reordering the list, drag and drop, calendar export, reminders, per-member assignment. Eating out as a planned item.
 - Nutrition, cost.
@@ -496,3 +498,4 @@ EXPECT: all journeys pass, including the layout test with the new page in Englis
 - Flow agreed by the requester: the user plans; what is missing goes to the grocery list, updated live (Phase 5 reads the plan and `coverage`); once bought the user validates or edits the entries (Phase 5); once cooked the user validates or edits the cook form (this phase).
 - Phase 5 will read `PlanEntry` (planned, cook and prep) and the same `coverage` rules to build the grocery list, so `coverage.py` returns structured shortages, not text.
 - Phase 6 will use `StockItem.source_recipe` to find prepared portions of a recipe.
+- Open for Phases 5 and 6 (not decided here): how a planned recipe declares what cooked ingredient it will produce so it can count as future stock. Likely a recipe field "makes N g of <ingredient>" (a link from recipe to ingredient, not between recipes). Phase 4 does not need it.
