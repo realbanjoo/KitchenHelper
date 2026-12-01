@@ -132,7 +132,7 @@ def _locked(household: Household, entry: PlanEntry) -> PlanEntry:
         raise EntryNotFoundError(_("That item is no longer in your plan.")) from None
 
 
-def _planned_entry(household: Household, entry: PlanEntry) -> PlanEntry:
+def planned_entry(household: Household, entry: PlanEntry) -> PlanEntry:
     current = _locked(household, entry)
     if current.status == Status.DONE:
         raise AlreadyDoneError(_("This item is already done."))
@@ -165,7 +165,7 @@ def update_entry(
     *, actor: User, household: Household, entry: PlanEntry, data: EntryInput
 ) -> PlanEntry:
     check_access(actor=actor, household=household)
-    current = _planned_entry(household, entry)
+    current = planned_entry(household, entry)
     fields = _validated(household, data)
     current.kind, current.recipe, current.stock_item = fields.kind, fields.recipe, fields.stock_item
     current.title, current.servings, current.note = fields.title, fields.servings, fields.note
@@ -193,7 +193,7 @@ def finish(household: Household, entry: PlanEntry) -> PlanEntry:
 def mark_done(*, actor: User, household: Household, entry: PlanEntry) -> PlanEntry:
     """Finish a bought meal. It changes no stock: that happens when it is bought (grocery list)."""
     check_access(actor=actor, household=household)
-    current = _planned_entry(household, entry)
+    current = planned_entry(household, entry)
     if current.kind != Kind.BOUGHT:
         raise InvalidEntryError(_("Cook it, or eat it from stock, to finish this item."))
     return finish(household, current)
@@ -205,7 +205,7 @@ def eat_from_stock(
 ) -> Eaten:
     """Eat portions of the planned dish: they leave stock, and the item is done. Never blocks."""
     check_access(actor=actor, household=household)
-    current = _planned_entry(household, entry)
+    current = planned_entry(household, entry)
     if current.kind != Kind.STOCK:
         raise InvalidEntryError(_("Only a dish from stock can be eaten this way."))
     if current.stock_item is None:

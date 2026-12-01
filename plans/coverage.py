@@ -93,18 +93,18 @@ def _shortage(need: Need, missing: Decimal | None, text: str) -> Shortage:
     return Shortage(need.label, missing, text, need.ingredient, need.custom_ingredient)
 
 
-def _key(ingredient_id: int | None, custom_id: int | None) -> str:
+def stock_key(ingredient_id: int | None, custom_id: int | None) -> str:
     return f"i:{ingredient_id}" if ingredient_id is not None else f"c:{custom_id}"
 
 
-def _stock_of(household: Household) -> Stock:
+def stock_of(household: Household) -> Stock:
     amounts: dict[str, Decimal] = {}
     levels: set[str] = set()
     lines = StockItem.objects.filter(household=household, kind=StockKind.INGREDIENT)
     for ingredient_id, custom_id, amount, level in lines.values_list(
         "ingredient_id", "custom_ingredient_id", "amount", "level"
     ):
-        key = _key(ingredient_id, custom_id)
+        key = stock_key(ingredient_id, custom_id)
         if amount is not None:
             amounts[key] = amounts.get(key, ZERO) + amount
         elif level and level != Level.OUT:
@@ -130,7 +130,7 @@ def _needs_of(entry: PlanEntry, lines: Sequence[RecipeIngredient]) -> list[Need]
             amount = scale_amount(line.quantity, recipe.servings, entry.servings)
         needs.append(
             Need(
-                _key(line.ingredient_id, line.custom_ingredient_id),
+                stock_key(line.ingredient_id, line.custom_ingredient_id),
                 label,
                 amount,
                 measure,
@@ -165,7 +165,7 @@ def coverage(household: Household, entries: Sequence[PlanEntry]) -> dict[int, Co
             (entry.pk, _needs_of(entry, lines.get(entry.recipe.pk, []) if entry.recipe else []))
             for entry in ordered
         ],
-        _stock_of(household),
+        stock_of(household),
     )
     result: dict[int, Coverage] = {}
     for entry in ordered:
