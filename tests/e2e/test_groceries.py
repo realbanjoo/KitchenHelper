@@ -1,6 +1,6 @@
 """Browser test of the grocery journey on a phone-sized screen.
 
-Plan a recipe, read the list, record the shopping with Enter, see it in the stock and the list empty.
+Plan a recipe, read the list, record the shopping with Enter, see the stock and an empty list.
 """
 
 from decimal import Decimal
@@ -70,7 +70,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
     page.goto(f"{base}/h/{household.pk}/plan/")
     page.get_by_role("link", name="See what to buy").click()
     expect(page.get_by_role("heading", name="Groceries")).to_be_visible()
-    expect(page.get_by_text("500 ml")).to_be_visible()  # the shortage; the pack is suggested on the next page
+    expect(page.get_by_text("500 ml")).to_be_visible()  # the shortage
 
     page.get_by_role("link", name="I went shopping").click()
     expect(page.get_by_role("heading", name="Record shopping")).to_be_visible()

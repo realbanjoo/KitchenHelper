@@ -174,6 +174,9 @@ def record_shopping(*, actor: User, household: Household, data: ShoppingInput) -
         raise InvalidShoppingError(
             _("That is too many lines at once (the limit is %(max)d).") % {"max": MAX_LINES}
         )
+    # One shopper at a time, before reading the list: a double submit or a cook finishing meanwhile
+    # then sees the new stock and gets a stale list, and stock locks are taken in a single order.
+    Household.objects.select_for_update().get(pk=household.pk)
     current = queries.grocery_list(household)
     by_key = {line.key: line for line in (*current.ingredients, *current.running_out)}
     meal_ids = {meal.entry.pk for meal in current.meals}

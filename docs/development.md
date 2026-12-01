@@ -85,11 +85,19 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 ## Plans (`plans/`)
 
 - **One running plan per household, no dates, weeks or slots.** A `PlanEntry` is one planned item in the order added: cook, meal prep, eat a prepared dish from stock, or a bought meal. It keeps a title snapshot, so deleting its recipe never loses it. Done items move to "Recently done" (the last 10; `pruning.py` removes older ones).
-- **`coverage.py` is the shortfall engine.** A running balance over the plan in the order added: each item takes from stock totals in turn, so two items cannot count the same bag. Nothing is reserved. It returns structured shortages (ingredient, missing amount) because the grocery list (Phase 5) is built from them. Cooked things are ordinary ingredients; there are no links between recipes.
+- **`coverage.py` is the shortfall engine.** A running balance over the plan in the order added: each item takes from stock totals in turn, so two items cannot count the same bag. Nothing is reserved. It returns structured shortages (ingredient, missing amount) because the grocery list is built from them. Cooked things are ordinary ingredients; there are no links between recipes.
 - **`cooking.py` applies what the cook agreed to, in one transaction.** `cook_suggestion` pre-fills the form (recipe scaled to the portions cooked, what stock holds, prepared portions to store); `cook_entry` takes ingredients earliest-expiring first (`inventory.consume`), steps a level ingredient down only if ticked, uses other stock lines, stores prepared portions with their recipe, and finishes the item. **Short stock never blocks**: it takes what exists and reports the rest.
 - **Rules live in `services.py`** (add, change, remove, mark done, eat from stock); views stay thin (`views.py`, `cook_views.py`); forms are in `forms.py` and `cook_forms.py`.
 - **Prepared dishes** are dish lines with a nullable `source_recipe` (kept when a line is split). `inventory` never imports `recipes` at runtime.
 - **Limits:** 60 planned items per household, portions 1 to 100, at most 3 stored rows and 10 extra stock lines per cooking.
+
+## Groceries (`groceries/`)
+
+- **The list is not stored.** `queries.grocery_list` derives it on every request from the plan (`plans.coverage`) and the stock: To buy (shortages merged across items), Running out (level lots at "out"), Ready meals (planned bought items) and Tools (required, missing). There are no manual items. Its `signature` captures what the review page was built from.
+- **`suggestions.py`** proposes what to buy: the smallest pack multiple that covers the shortage, else the shortage rounded up; level items go back to "full".
+- **`services.record_shopping` is the only writer.** One review page ("Record shopping") pre-fills every line, all ticked; saving applies it in one transaction. It recomputes the list and raises `StaleListError` if a line is no longer on it, and the view also rejects a changed signature. A bought ready meal becomes a dish line and its plan item turns into "eat from stock". Form field names come from line identity (`buy_i_<ingredient pk>`, `buy_m_<entry pk>`, `buy_t_<tool>`), never from position, so they do not depend on the language.
+- **Navigation:** the bar is Stock, Recipes, Plan, Groceries, More. "More" holds Tools and Members (`households/more.html`).
+- Matching planned cooked output against needs is Phase 6.
 
 ## Errors and logging
 

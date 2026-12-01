@@ -37,9 +37,9 @@
           <fieldset class="shop-row">
             <legend class="visually-hidden">{{ row.meal.title }}</legend>
             <label class="check">{{ row.buy }} <strong>{{ row.meal.title }}</strong></label>
-            <label>{{ row.portions.label }} {{ row.portions }} {{ row.portions.errors }}</label>
+            <label>{{ row.portions.label }} {{ row.portions }}</label>{{ row.portions.errors }}
             <label>{{ row.place.label }} {{ row.place }}</label>
-            <label>{{ row.expiry.label }} {{ row.expiry }} {{ row.expiry.errors }}</label>
+            <label>{{ row.expiry.label }} {{ row.expiry }}</label>{{ row.expiry.errors }}
           </fieldset>
         {% endfor %}
       </section>
