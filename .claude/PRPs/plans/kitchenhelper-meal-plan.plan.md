@@ -1,13 +1,13 @@
 # Plan: Meal plan (Phase 4)
 
 ## Summary
-A new `plans` app gives each household a weekly list of what it will cook and for how many portions. There are no days, times or meal slots: the household just picks recipes and portions for the week. A planned item is one of four kinds: cook a recipe, a meal prep session, eat a prepared dish from stock, or a bought meal. For every cook or prep item the page shows what inventory does not cover (shortfall, kept as structured data so Phase 5 can put it on the grocery list) and which required tools are missing. Confirming "Cooked" opens a pre-filled form (the recipe's amounts for the portions cooked, extra stock lines used, and prepared portions to store, splittable between places); on confirmation inventory changes and the prepared portions land in the fridge with an expiry from the recipe's "keeps" days. Cooking never blocks when stock is short.
+A new `plans` app gives each household one running plan: a list of what it intends to cook and for how many portions. There are no weeks, days, times, slots or recurrence: the household adds recipes and portions when it decides to, and removes or edits them whenever. A planned item is one of four kinds: cook a recipe, a meal prep session, eat a prepared dish from stock, or a bought meal. For every cook or prep item the page shows what inventory does not cover (shortfall, kept as structured data: Phase 5 builds the grocery list from it, updated live as the plan and the stock change) and which required tools are missing. Confirming "Cooked" opens a pre-filled form (the recipe's amounts for the portions cooked, extra stock lines used, and prepared portions to store, splittable between places); the user validates or edits it, and only then does inventory change and the prepared portions land in the fridge with an expiry from the recipe's "keeps" days. Cooking never blocks when stock is short. Cooked items move to a short "Recently done" list.
 
 ## User Story
-As a member of a household, I want to plan the week's meals and confirm what I cooked with amounts already filled in, so that my inventory stays true and I can see before shopping whether what I have covers the plan.
+As a member of a household, I want to list what I intend to cook and for how many portions, and confirm what I cooked with amounts already filled in, so that my inventory stays true and the app can tell me what I am missing.
 
 ## Problem → Solution
-Recipes exist (Phase 3) and stock exists (Phase 2) but nothing connects them: planning is done on paper and cooking never updates stock → a weekly list of recipes and portions with shortfall and missing-tool warnings, and a one-screen "Cooked" confirmation that applies the agreed amounts to stock and creates prepared meals.
+Recipes exist (Phase 3) and stock exists (Phase 2) but nothing connects them: planning is done on paper and cooking never updates stock → one running list of recipes and portions with shortfall and missing-tool warnings, and a one-screen "Cooked" confirmation that the user validates or edits and that applies the agreed amounts to stock and creates prepared meals.
 
 ## Metadata
 - **Complexity**: Large
@@ -19,16 +19,16 @@ Recipes exist (Phase 3) and stock exists (Phase 2) but nothing connects them: pl
 
 ## Decisions (D1 to D14)
 
-These resolve the PRD's open question "Which meal types does a plan slot have?" and the gaps the code exploration found. Items 2, 3 and 13 were confirmed by the requester on 2026-12-01; D2 and D3 were changed by the requester ("I don't want to plan when to eat, I just want to plan what I'll cook for how many portions").
+These resolve the PRD's open question "Which meal types does a plan slot have?" and the gaps the code exploration found. Decisions D2, D3, D8 and D13 were set by the requester on 2026-12-01: plan what to cook and for how many portions, with no days, times, slots, weeks or recurrence; cooking never blocks; the tab bar is restructured later.
 
 | # | Decision | Alternatives rejected | Why |
 |---|---|---|---|
-| D1 | A new app `plans` with one model `PlanEntry` (household, week, kind, recipe or free text, portions, status) | Several tables per kind; storing the plan inside `recipes` | One row is one planned item; kind decides which fields apply. Keeps recipes and inventory unaware of planning |
-| D2 | **No days, no times, no slots.** A plan is a list per week, in the order items were added. The PRD's "weekly calendar" becomes a weekly list. Cost: nothing needs to know "when" | Day and meal slots (breakfast, lunch, dinner); free-form times | Requester decision: plan what to cook and for how many portions, not when to eat |
+| D1 | A new app `plans` with one model `PlanEntry` (household, kind, recipe or free text, portions, status) | Several tables per kind; storing the plan inside `recipes` | One row is one planned item; kind decides which fields apply. Keeps recipes and inventory unaware of planning |
+| D2 | **No weeks, days, times, slots or recurrence.** The plan is one running list per household, in the order items were added. The PRD's "weekly calendar" becomes a running list. Cost: nothing needs to know "when" | Day and meal slots; a week per page; recurring meals | Requester decisions (2026-12-01): plan what to cook and for how many portions, not when to eat; planning is not weekly and not recurrent |
 | D3 | Kinds: `cook` (recipe and portions), `prep` (a meal prep session: recipe whose portions are all stored for later), `stock` (eat a prepared dish line), `bought` (free text and portions). **Eating out is dropped**: without a day it plans nothing and affects nothing; it is easy to add later | Merging cook and prep; keeping eating out | The PRD distinguishes cook and prep: prep defaults to storing all portions, cook to storing none |
-| D4 | The plan page shows one week at a time. Weeks start on Monday (also the French convention), `?week=YYYY-MM-DD` (any date inside it); previous, next and "This week" links. An item can be moved to another week by editing it | Locale-dependent first day; a single endless list | A week is the unit the PRD and the grocery list (Phase 5) use |
+| D4 | One plan page. Planned items come first, in the order added. Items that have been cooked, eaten or marked done move to a "Recently done" list (the last 10, collapsed); older ones are pruned automatically when a new one is added, so the table stays small | Weeks or dates; keeping every done item forever | Simple and bounded; the stock history already records what happened to the stock |
 | D5 | Entries keep a **title snapshot** and the recipe link is `SET_NULL`. Deleting a recipe keeps its planned meals visible, marked "recipe removed", and not cookable | Block recipe deletion while planned; cascade delete | Never lose a plan silently; no change needed in `recipes` rules |
-| D6 | **Shortfall is a running balance** over the week's list: items take from stock totals one after the other **in the order they were added**, so two items needing the same flour cannot both count the same bag. Done items and items of other kinds are ignored. Always-available ingredients (water) are never short. A level ingredient counts as short only when its level is "out" or it has no stock line. The result is structured (ingredient, missing amount), so Phase 5 can turn it into grocery lines | Independent per-item check; reserving stock | "See whether inventory covers it" must not double count. No reservation: stock is untouched until cooking |
+| D6 | **Shortfall is a running balance** over the plan: items take from stock totals one after the other **in the order they were added**, so two items needing the same flour cannot both count the same bag. Done items and items of other kinds are ignored. Always-available ingredients (water) are never short. A level ingredient counts as short only when its level is "out" or it has no stock line. The result is structured (ingredient, missing amount), so Phase 5 can turn it into grocery lines | Independent per-item check; reserving stock | "See whether inventory covers it" must not double count. No reservation: stock is untouched until cooking |
 | D7 | Cooking takes ingredients **first-in expiry order** across lines (earliest expiry first, undated last), per the Phase 2 stock-model decision. New `inventory/consume.py` does it for one ingredient and an amount | Pick one line by hand per ingredient | Phase 2 promised this rule but only per-line "use" exists |
 | D8 | If stock holds less than the agreed amount, cooking **takes what exists and never blocks**; the result message lists what was not in stock, and the shortfall already shows on the plan so Phase 5 can add it to the grocery list. The form shows "in stock: X" beside each amount. **Confirmed by the requester** | Refuse to cook | Inventory drifts from reality; the cook must never be stuck |
 | D9 | Level ingredients have no amount in recipes, so the cook form offers an unchecked "one level lower" box per level ingredient (the PRD's manual-choice assumption) | Auto step down | PRD open question: manual choice |
@@ -36,7 +36,7 @@ These resolve the PRD's open question "Which meal types does a plan slot have?" 
 | D11 | A prepared meal is a `StockItem` of kind dish with a new nullable `source_recipe` FK (`SET_NULL`, string reference `recipes.Recipe`). `move_stock` copies it when splitting. A new event kind `prepared` ("Prepared") logs it | Separate link table (loses the link when a line is split); no link (the PRD wants the source recorded, and Phase 6 needs it) | One FK is the simplest thing that survives splitting. The inventory migration depends on `recipes.0001`, which already depends on `inventory.0002`: no cycle |
 | D12 | Marking a `bought` item done changes no stock in this phase (the PRD puts a bought ready meal on the grocery list and into stock when bought: Phase 5). `stock` items subtract the planned portions from the chosen dish line when eaten | Adding a dish on "done" for bought meals | Avoids duplicating Phase 5; an eaten dish already in stock is a normal `use_stock` |
 | D13 | Navigation gets a fifth tab, **Plan** (Stock, Recipes, Plan, Tools, Members). Tab text must fit at 320 px in English and French (the existing browser test enforces it). **Restructuring the bar is deferred to Phase 5 (Groceries), as the requester decided** | Introduce a "More" tab now | YAGNI: build the answer when the sixth tab exists |
-| D14 | Limits: 500 items per household, 30 per week, weeks from 4 weeks back to 52 weeks ahead, portions 1 to 100, free text 120 characters, note 200 | None | Same style as recipes and stock caps; bounded pages and cheap queries |
+| D14 | Limits: 60 planned items per household, 10 kept in "Recently done", portions 1 to 100, free text 120 characters, note 200 | None | Same style as recipes and stock caps; bounded pages and cheap queries |
 
 ## UX Design
 
@@ -56,24 +56,24 @@ These resolve the PRD's open question "Which meal types does a plan slot have?" 
 Phone (390 px)                         Cook screen (one page, one filled button)
 ┌──────────────────────────┐          ‹ Plan
 │ Plan                     │          Cooked: Pancakes
-│ ‹  Week of 1 Dec  ›      │          Portions cooked [ 4 ]
-│ [ Add to the plan ]      │          Ingredients used (in stock)
-│                          │            Wheat flour [ 250 ] g   (800 g)
-│ ┌ Pancakes ─────────────┐│            Milk        [ 500 ] ml  (1 L)
-│ │ 4 portions · Cook     ││            Salt        [ ] a level lower
-│ │ ⚠ Short: flour 150 g  ││          Other stock used  [ pick a line ▾ ][ amount ]
-│ │ ⚠ Missing tool: pan   ││          Prepared portions to store
-│ │ [Cooked] Edit         ││            [ 0 ] in [ Fridge ▾ ] until [ date ]
-│ └───────────────────────┘│          [ Save: cooked ]  Cancel
-│ ┌ Lentil stew ──────────┐│
-│ │ 8 portions · Meal prep││          Desktop (1280 px): the same list as a card grid
-│ │ Covered by your stock ││          beside the side menu (Stock, Recipes, Plan, Tools, Members)
-│ └───────────────────────┘│
-│ (nothing planned? an empty │
-│  state with "Add to the plan")│
+│ [ Add to the plan ]      │          Portions cooked [ 4 ]
+│                          │          Ingredients used (in stock)
+│ ┌ Pancakes ─────────────┐│            Wheat flour [ 250 ] g   (800 g)
+│ │ 4 portions · Cook     ││            Milk        [ 500 ] ml  (1 L)
+│ │ ⚠ Short: flour 150 g  ││            Salt        [ ] a level lower
+│ │ ⚠ Missing tool: pan   ││          Other stock used  [ pick a line ▾ ][ amount ]
+│ │ [Cooked] Edit         ││          Prepared portions to store
+│ └───────────────────────┘│            [ 0 ] in [ Fridge ▾ ] until [ date ]
+│ ┌ Lentil stew ──────────┐│          [ Save: cooked ]  Cancel
+│ │ 8 portions · Meal prep││
+│ │ Covered by your stock ││          Desktop (1280 px): the same list as a card grid
+│ └───────────────────────┘│          beside the side menu (Stock, Recipes, Plan, Tools, Members)
+│ Recently done ▸          │
+│ (nothing planned? an     │          The shortfall shown here is what Phase 5 turns
+│  empty state with        │          into the grocery list, live.
+│  "Add to the plan")      │
 └──────────────────────────┘
 ```
-
 
 ### Interaction Changes
 | Touchpoint | Before | After | Notes |
@@ -105,7 +105,7 @@ Phone (390 px)                         Cook screen (one page, one filled button)
 | P2 | `docs/design-direction.md` | all | Page shape rules for the new pages (back link, one filled button, cards) |
 
 ## External Documentation
-No external research needed: the feature uses established internal patterns (Django models, services, formsets) and the standard library `datetime`. The one date rule is fixed by D4 (weeks start on Monday; the Monday of a date comes from `date.weekday()`).
+No external research needed: the feature uses established internal patterns (Django models, services, formsets) and the standard library. There is no date logic: the plan has no dates.
 
 ---
 
@@ -189,15 +189,15 @@ Shared fixtures (`ana`, `marc`, `household`, `other_household`, `flour`, `milk`,
 | `plans/models.py` | CREATE | `PlanEntry`, `Kind`, `Status` with DB constraints |
 | `plans/migrations/0001_initial.py` | CREATE | Table, indexes, constraints |
 | `plans/errors.py` | CREATE | Domain errors |
-| `plans/weeks.py` | CREATE | Pure date helpers: Monday of a date, previous and next week, parse `?week=`, window check |
+| `plans/pruning.py` | CREATE | Keeps "Recently done" to the last 10 items when a new one is added |
 | `plans/services.py` | CREATE | Add, update, delete entries; mark done (bought, out); eat from stock; limits |
 | `plans/coverage.py` | CREATE | Running-balance shortfall and missing tools for a list of entries |
 | `plans/cooking.py` | CREATE | `cook_entry`: consume ingredients, extra lines, create prepared dishes, mark cooked |
-| `plans/queries.py` | CREATE | Week read model (items in added order, badges) in a fixed number of queries |
+| `plans/queries.py` | CREATE | Plan read model (planned items in added order, recently done, badges) in a fixed number of queries |
 | `plans/forms.py` | CREATE | Entry forms per kind; cook form and its formsets |
-| `plans/views.py`, `plans/cook_views.py` | CREATE | Week page, add, edit, delete, mark done; cook and eat pages |
+| `plans/views.py`, `plans/cook_views.py` | CREATE | Plan page, add, edit, delete, mark done; cook and eat pages |
 | `plans/urls.py`, `plans/admin.py` | CREATE | URLs under `h/<uuid>/plan/`; read-only admin list |
-| `plans/templates/plans/*.html` | CREATE | `week.html`, `add_kind.html`, `entry_form.html`, `cook.html`, `_entry_card.html` |
+| `plans/templates/plans/*.html` | CREATE | `plan.html`, `add_kind.html`, `entry_form.html`, `cook.html`, `_entry_card.html` |
 | `inventory/consume.py` | CREATE | `consume_ingredient` (first-in expiry order, clamps) and `add_prepared` |
 | `inventory/models.py` | UPDATE | `StockItem.source_recipe`, `EventKind.PREPARED` |
 | `inventory/migrations/0003_*.py` | CREATE | The FK and the choices change |
@@ -205,7 +205,7 @@ Shared fixtures (`ana`, `marc`, `household`, `other_household`, `flour`, `milk`,
 | `inventory/queries.py`, `inventory/templates/inventory/stock.html` | UPDATE | Show "from <recipe>" under prepared dishes (select_related, still one query) |
 | `recipes/queries.py` | UPDATE | Extract `tool_status(household, recipes)` (bulk, used by the recipe page and the plan) |
 | `recipes/templates/recipes/detail.html` | UPDATE | "Plan this" outline button |
-| `households/templates/households/_tabs.html`, `core/static/core/app.css` | UPDATE | Fifth tab; five columns on all widths; week page styles |
+| `households/templates/households/_tabs.html`, `core/static/core/app.css` | UPDATE | Fifth tab; five columns on all widths; plan page styles |
 | `kitchenhelper/settings.py`, `kitchenhelper/urls.py`, `pyproject.toml`, `tests/test_runtime_imports.py` | UPDATE | Register the app, strict typing list, coverage source, image packages |
 | `tests/plans/*`, `tests/inventory/test_consume.py` | CREATE | Tests first for every task |
 | `tests/inventory/test_tabs.py`, `tests/core/test_page_shape.py`, `tests/e2e/test_layout.py`, `tests/e2e/test_plan.py` | UPDATE / CREATE | Fifth tab, back link on plan sub pages, plan journey |
@@ -215,7 +215,7 @@ Shared fixtures (`ana`, `marc`, `household`, `other_household`, `flour`, `milk`,
 - Grocery list, shopping list of missing items, adding a bought meal to stock when bought (Phase 5).
 - Suggestions from expiring stock, component recipes (Phase 6).
 - Undoing a cooked entry (stock is corrected by hand, like any other mistake).
-- Days, times or meal slots; recurring items, "copy last week", templates, reordering the list, drag and drop, calendar export, reminders, per-member assignment. Eating out as a planned item.
+- Weeks, days, times or meal slots; recurring items, "copy last week", templates, reordering the list, drag and drop, calendar export, reminders, per-member assignment. Eating out as a planned item.
 - Nutrition, cost.
 - Workbook import/export (still the Phase 3 follow-up).
 - Reserving stock for planned meals (the shortfall is a projection only).
@@ -268,15 +268,15 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 
 **Task 6: `PlanEntry` model**
 - **ACTION**: Model, constraints, migration.
-- **IMPLEMENT**: fields `household`, `week_start` (a Monday), `kind`, `recipe` (FK `SET_NULL`), `stock_item` (FK `SET_NULL`, for `stock` kind), `title` (snapshot, 120), `servings` (portions, small int, 1 to 100), `note` (200), `status` (`planned`, `done`), `done_at`, `created_by`, timestamps. Constraints: `cook` and `prep` and `bought` need a non-empty `title`; the Monday rule is enforced in the service (see the gotcha); `servings` range; index `(household, week_start)`. Meta ordering by `id` (the order items were added, which D6 uses).
+- **IMPLEMENT**: fields `household`, `kind`, `recipe` (FK `SET_NULL`), `stock_item` (FK `SET_NULL`, for `stock` kind), `title` (snapshot, 120), `servings` (portions, small int, 1 to 100), `note` (200), `status` (`planned`, `done`), `done_at`, `created_by`, timestamps. Constraints: every kind needs a non-empty `title`; `servings` range; `done_at` is set exactly when `status` is `done`; index `(household, status, id)`. Meta ordering by `id` (the order items were added, which D6 uses).
 - **MIRROR**: `recipes/models.py` constraints; `inventory/models.py` dish constraint.
-- **GOTCHA**: a Monday cannot be a database check across SQLite and PostgreSQL without a function, so the service validates it and a model `clean` method repeats it for the admin.
+- **GOTCHA**: do not add date fields: the plan is deliberately timeless (D2). `done_at` exists only to order and prune the "Recently done" list.
 - **VALIDATE**: constraint tests insert bad shapes and expect `IntegrityError`.
 
-**Task 7: `plans/weeks.py` (pure)**
-- **ACTION**: Week arithmetic.
-- **IMPLEMENT**: `monday_of(day)`, `shift_week(monday, weeks)`, `parse_week(raw, *, today) -> date` (bad input falls back to this week, ascii digits only), `within_window(monday, today)` (4 weeks back, 52 ahead), `week_label(monday)` data for the page title.
-- **VALIDATE**: unit tests: a Sunday belongs to the week that started six days earlier; year boundaries; garbage input; `?week=` of a Wednesday gives that week's Monday; the window edges.
+**Task 7: `plans/pruning.py` (keep "Recently done" short)**
+- **ACTION**: Bound the table (D4, D14).
+- **IMPLEMENT**: `prune_done(household, keep=10)` deletes `done` items beyond the most recent `keep` (by `done_at`, then id); called inside the same transaction whenever an item is marked done. Never touches `planned` items.
+- **VALIDATE**: unit and integration tests: the 11th done item removes the oldest; planned items survive; another household's items are never touched; pruning inside the cook transaction rolls back with it.
 
 **Task 8: `recipes.queries.tool_status` extraction**
 - **ACTION**: Move the owned-tool logic out of `recipe_detail`.
@@ -296,7 +296,7 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 
 **Task 10: Entry services**
 - **ACTION**: `create_entry`, `update_entry`, `delete_entry` in `plans/services.py`.
-- **IMPLEMENT**: input dataclass `EntryInput(kind, week_start, recipe_name, servings, free_text, note, stock_item_id)`; the recipe is resolved by name with the Phase 3 resolver (either language, no accents) and must be visible to the household; the title snapshot is the recipe's display name or the free text; checks: week window (D14), `week_start` is a Monday, servings, caps (500 per household, 30 per week), a `stock` entry must point to a dish line of this household. A `done` entry cannot be edited (so history is not rewritten): updating one raises `AlreadyDoneError`; it can still be deleted.
+- **IMPLEMENT**: input dataclass `EntryInput(kind, recipe_name, servings, free_text, note, stock_item_id)`; the recipe is resolved by name with the Phase 3 resolver (either language, no accents) and must be visible to the household; the title snapshot is the recipe's display name or the free text; checks: portions, cap of 60 planned items per household, a `stock` entry must point to a dish line of this household. A `done` entry cannot be edited (so history is not rewritten): updating one raises `AlreadyDoneError`; it can still be deleted.
 - **MIRROR**: `recipes/services.py` (`_validated_*`, limit errors, `IntegrityError` handling).
 - **VALIDATE**: tests for every refusal, language-insensitive recipe lookup, isolation between households, permissions (`PermissionDeniedError` for outsiders).
 
@@ -318,7 +318,7 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 
 **Checkpoint D commit.**
 
-### Checkpoint E: the week page and adding meals
+### Checkpoint E: the plan page and adding items
 
 **Task 13: Fifth tab**
 - **ACTION**: Add Plan to the tab bar.
@@ -326,22 +326,22 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 - **GOTCHA**: five labels at 320 px in French ("Recettes", "Planning", "Outils", "Membres"): reduce padding and font on narrow screens as already done for four; the existing browser test asserts no clipped tab text.
 - **VALIDATE**: update `tests/inventory/test_tabs.py` and `tests/e2e/test_layout.py` (add the plan page); run in French and English at 320.
 
-**Task 14: Week read model**
+**Task 14: Plan read model**
 - **ACTION**: `plans/queries.py`.
-- **IMPLEMENT**: `week_view(household, monday, today) -> WeekView(items: tuple[ItemView, ...], previous, next, label, is_this_week)`; each `ItemView` has title, kind label, portions text, badges from `coverage` (short amounts, missing tools), `can_cook`, `can_eat`, `done`. Items are in the order added. Constant number of queries regardless of the number of items.
+- **IMPLEMENT**: `plan_view(household) -> PlanView(planned: tuple[ItemView, ...], recently_done: tuple[ItemView, ...])`; each `ItemView` has title, kind label, portions text, badges from `coverage` (short amounts, missing tools), `can_cook`, `can_eat`, `done`. Planned items are in the order added. Constant number of queries regardless of the number of items.
 - **VALIDATE**: `django_assert_max_num_queries` with 0, 5 and 30 entries gives the same count.
 
-**Task 15: Week view and template**
-- **ACTION**: `PlanWeekView` at `h/<uuid>/plan/`.
-- **IMPLEMENT**: week navigation (previous, next, "This week"), one card per planned item with its badges, an empty state with "Add to the plan" when nothing is planned. Phone: stacked cards; tablet and desktop: the `card-grid`. One filled button: "Add to the plan".
+**Task 15: Plan view and template**
+- **ACTION**: `PlanView` at `h/<uuid>/plan/`.
+- **IMPLEMENT**: one card per planned item with its badges (short amounts and missing tools, with a line saying what is short will be on the grocery list in the next phase), a collapsed "Recently done" section, an empty state with "Add to the plan" when nothing is planned. Phone: stacked cards; tablet and desktop: the `card-grid`. One filled button: "Add to the plan".
 - **MIRROR**: `recipes/templates/recipes/list.html` and the page shape rules in `docs/design-direction.md` (no back link: it is a tab root).
-- **VALIDATE**: view tests (members only, other household 404, bad `?week=`), page-shape test (no back link on the week page).
+- **VALIDATE**: view tests (members only, other household 404), page-shape test (no back link on the plan page, it is a tab root).
 
 **Task 16: Add and edit entries**
 - **ACTION**: `plans:add` (kind chooser, then the form for that kind), `plans:edit`, `plans:delete`.
-- **IMPLEMENT**: forms per kind (recipe typed with `datalist`, portions default from the recipe, dish select for `stock`, free text for `bought`); a week selector (this week, next week, or the week being viewed) instead of any day; errors keep the input; delete uses the shared confirm page; recipe page gets "Plan this" (links with the recipe name in the query).
+- **IMPLEMENT**: forms per kind (recipe typed with `datalist`, portions default from the recipe, dish select for `stock`, free text for `bought`); errors keep the input; delete uses the shared confirm page; recipe page gets "Plan this" (links with the recipe name in the query).
 - **MIRROR**: `recipes/forms.py`, `recipes/views.py` (`RecipeFormView`), `households/confirm.html`.
-- **GOTCHA**: back link goes to the week the entry belongs to (`?week=`), labelled "Plan".
+- **GOTCHA**: back link goes to the plan, labelled "Plan".
 - **VALIDATE**: view and form tests; page-shape test extended for the new sub pages.
 
 **Checkpoint E commit.**
@@ -350,7 +350,7 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 
 **Task 17: Cook form and page**
 - **ACTION**: `plans:cook` for `cook` and `prep` entries.
-- **IMPLEMENT**: pre-filled form from `cook_suggestion` (scaled lines with the amount in stock shown, level boxes, an "Other stock used" part, up to 3 "store" rows, default expiry from keeps days); portions cooked changes the suggestion on reload (`?servings=`, a plain GET like the recipe page, no script); one filled button "Save: cooked"; the success message lists what was taken, what was not in stock and what was stored; redirect to the week.
+- **IMPLEMENT**: pre-filled form from `cook_suggestion` (scaled lines with the amount in stock shown, level boxes, an "Other stock used" part, up to 3 "store" rows, default expiry from keeps days); portions cooked changes the suggestion on reload (`?servings=`, a plain GET like the recipe page, no script); one filled button "Save: cooked"; the success message lists what was taken, what was not in stock and what was stored; redirect to the plan.
 - **GOTCHA**: on a phone the form is long: put "Other stock used" in a collapsed `details`; keep Enter submitting the main action (first submit button).
 - **VALIDATE**: view tests (suggestions match the recipe, a short stock shows the note, errors keep input, double submit message), query-count ceiling on GET.
 
@@ -377,7 +377,7 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 
 **Task 22: Browser journey**
 - **ACTION**: `tests/e2e/test_plan.py` at phone size.
-- **IMPLEMENT**: plan a recipe for this week, see the shortfall and missing tool, add stock, mark it cooked, confirm, check stock lines and the prepared dish in the fridge; Enter saves; no sideways scroll at 320 px.
+- **IMPLEMENT**: add a recipe to the plan, see the shortfall and missing tool, add stock, mark it cooked, validate the pre-filled form, check stock lines and the prepared dish in the fridge; Enter saves; no sideways scroll at 320 px.
 - **VALIDATE**: `uv run pytest -m e2e`.
 
 **Task 23: Reviews and report (project rules)**
@@ -394,26 +394,27 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 
 | Test | Input | Expected Output | Edge Case? |
 |---|---|---|---|
-| `monday_of` | a Sunday | the Monday six days earlier | yes |
+| `prune_done` | 11 done items | the oldest is removed, planned items stay | yes |
 | `balance` order | item A added before item B, both need the same flour, stock covers one | A covered, B short | yes |
-| `parse_week` | `"x"`, `"٣"`, `""`, a Wednesday | this week, this week, this week, that week's Monday | yes |
+| `balance` order | item A added before item B, both need the same flour, stock covers one | A covered, B short | yes |
+| `plan` cap | the 61st planned item | `LimitReachedError` | yes |
 | `balance` | two meals needing 300 g flour each, 400 g in stock | first covered, second short 200 g | yes |
 | `balance` | water | never short | yes |
 | `consume_ingredient` | lines expiring day 2, day 5, undated; amount spans two lines | earliest first, undated last | yes |
 | `consume_ingredient` | more than exists | takes all, reports missing | yes |
 | `cook_suggestion` | recipe for 4, cooked for 2 | amounts halved with 3-place rounding | yes |
-| entry limits | 41st entry in a week | `LimitReachedError` | yes |
+| `cook_entry` | stock lower than the agreed amount | takes what exists, reports what was missing, never raises | yes |
 
 ### Integration and view tests
 - Services: every refusal, permissions, isolation between households, double submit (cook, eat, done), rollback when a stored row is invalid, recipe deleted after planning (title kept, cook refused).
-- Pages: members only (outsider 404), week navigation, kept input on errors, French decimal comma in amounts, back links, one filled button per page, constant query counts on the week and cook pages.
+- Pages: members only (outsider 404), kept input on errors, French decimal comma in amounts, back links, one filled button per page, constant query counts on the plan and cook pages.
 - Migrations: `makemigrations --check`; applying `inventory/0003` on existing data.
 
 ### Edge Cases Checklist
 - [ ] Empty plan (empty state with a next action)
-- [ ] 40 entries in a week, 500 in a household
+- [ ] 60 planned items, then one more
 - [ ] Servings 0, 101, text
-- [ ] Weeks outside the window, week and year boundaries (no times of day anywhere)
+- [ ] 10 and 11 done items (pruning); an empty plan
 - [ ] Two members cooking the same entry at once
 - [ ] Recipe deleted or edited after planning (the plan uses the current recipe lines; the title stays)
 - [ ] Stock line deleted between opening the cook form and saving
@@ -466,7 +467,7 @@ EXPECT: all journeys pass, including the layout test with the new page in Englis
 - [ ] All validation commands pass
 - [ ] Tests written first and passing
 - [ ] No type or lint errors
-- [ ] A household can plan a week and see per meal whether inventory covers it and which tools are missing
+- [ ] A household can list what it intends to cook and see per item whether inventory covers it and which tools are missing
 - [ ] Confirming a cooked meal updates inventory with exactly the amounts the cook agreed to, and prepared portions appear in the fridge with the suggested expiry
 - [ ] Pages follow `docs/design-direction.md`; accessibility and click-path audits run
 
@@ -488,9 +489,10 @@ EXPECT: all journeys pass, including the layout test with the new page in Englis
 | Cook form is long on a phone | H | M | Defaults accepted with one tap, "Other stock used" collapsed, one filled button, tested at 320 px |
 | Clamping (D8) hides a stock error | M | L | The success message lists what was not in stock; history keeps every event |
 | Concurrent cooking by two members | L | H | Entry row locked; second request gets `AlreadyDoneError`; ingredient lines locked in a stable order |
-| Week page grows slow with many entries | L | M | Constant query count enforced by tests; caps of 40 per week |
+| Plan page grows slow with many items | L | M | Constant query count enforced by tests; cap of 60 planned items; done items pruned |
 
 ## Notes
-- The PRD's open question on meal types is answered by D2 and D3 (no slots; eating out dropped); "a ready meal bought in a shop goes on the grocery list" is honoured by D3 and D12. The PRD wording "weekly calendar" now reads "weekly list".
+- The PRD's open question on meal types is answered by D2 and D3 (no slots, no weeks; eating out dropped); "a ready meal bought in a shop goes on the grocery list" is honoured by D3 and D12. The PRD wording "weekly calendar" now reads "running plan".
+- Flow agreed by the requester: the user plans; what is missing goes to the grocery list, updated live (Phase 5 reads the plan and `coverage`); once bought the user validates or edits the entries (Phase 5); once cooked the user validates or edits the cook form (this phase).
 - Phase 5 will read `PlanEntry` (planned, cook and prep) and the same `coverage` rules to build the grocery list, so `coverage.py` returns structured shortages, not text.
 - Phase 6 will use `StockItem.source_recipe` to find prepared portions of a recipe.
