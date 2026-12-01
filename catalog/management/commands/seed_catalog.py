@@ -56,7 +56,7 @@ class Command(BaseCommand):
             self._problem(report.failure, strict=strict)
 
     def _problem(self, message: str, *, strict: bool) -> None:
-        logger.warning("catalog seeding failed")
+        logger.warning("catalog seeding failed: %s", message)
         if strict:
             raise CommandError(f"Catalog seeding failed: {message}")
         self.stderr.write(f"Catalog seeding failed: {message}")

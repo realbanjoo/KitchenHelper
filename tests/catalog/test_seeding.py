@@ -192,3 +192,24 @@ def test_the_command_names_the_github_repository_but_never_the_token(settings: A
 def test_the_seed_command_prints_the_recipes_line(settings: Any) -> None:
     settings.CATALOG_DIR = str(STARTER)
     assert "recipes: 12 added, 0 already there, 0 invalid rows" in run_command()
+
+
+def test_a_failed_seed_says_why_in_the_log_not_only_that_it_failed(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    shutil.copy(STARTER / "ingredients.csv", tmp_path / "ingredients.csv")
+    with caplog.at_level(logging.WARNING):
+        report = seed_catalog(DirectorySource(tmp_path))
+    assert report.failure is not None
+    stopped = [r.getMessage() for r in caplog.records if "stopped" in r.getMessage()]
+    assert stopped and "tools.csv" in stopped[0] and "tools.csv" in report.failure
+
+
+def test_the_command_logs_the_reason_when_seeding_fails(
+    settings: Any, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings.CATALOG_DIR = str(tmp_path)
+    with caplog.at_level(logging.WARNING):
+        call_command("seed_catalog", stdout=StringIO(), stderr=StringIO())
+    failed = [r.getMessage() for r in caplog.records if "seeding failed" in r.getMessage()]
+    assert failed and "ingredients.csv" in failed[0]

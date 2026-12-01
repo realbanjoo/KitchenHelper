@@ -192,6 +192,10 @@ class StockEvent(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        # The history page reads one household's events newest first.
+        indexes = [
+            models.Index(fields=["household", "-created_at", "-id"], name="stockevent_history_idx")
+        ]
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.item_name}"

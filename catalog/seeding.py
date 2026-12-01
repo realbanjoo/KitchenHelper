@@ -90,7 +90,7 @@ def seed_catalog(source: CatalogSource) -> SeedReport:
         try:
             report = dataset.load(source.fetch(dataset.filename))
         except (CatalogFetchError, CatalogFileError) as error:
-            logger.warning("catalog seeding stopped", extra={"file": dataset.filename})
+            logger.warning("catalog seeding stopped at %s: %s", dataset.filename, error)
             return SeedReport(tuple(reports), f"{dataset.filename}: {error}")
         reports.append(report)
         logger.info(
@@ -104,6 +104,6 @@ def seed_catalog(source: CatalogSource) -> SeedReport:
     try:
         reports.append(seed_recipes(source))
     except (CatalogFetchError, CatalogFileError) as error:
-        logger.warning("catalog seeding stopped", extra={"file": "recipes"})
+        logger.warning("catalog seeding stopped at recipes: %s", error)
         return SeedReport(tuple(reports), str(error))
     return SeedReport(tuple(reports), None)

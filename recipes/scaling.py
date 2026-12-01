@@ -8,6 +8,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from catalog.measures import MeasureType
 
 MAX_SERVINGS = 100
+# The largest amount stock and the cook form accept (10 digits, 3 decimals). A recipe near the
+# limit scaled to many portions is capped here, so its suggestion can still be saved.
+MAX_SCALED_AMOUNT = Decimal("9999999.999")
 STORED_PLACES = Decimal("0.001")
 QUARTER = Decimal("0.25")
 WHOLE_NUMBER_FROM = Decimal(20)  # weights and volumes from here up are shown as whole numbers
@@ -16,10 +19,11 @@ ONE = Decimal(1)
 
 
 def scale_amount(amount: Decimal, base_servings: int, wanted_servings: int) -> Decimal:
-    """The amount for ``wanted_servings``, as an exact decimal with three places."""
+    """The amount for ``wanted_servings``, as an exact decimal with three places (capped)."""
     if base_servings < 1:
         raise ValueError("A recipe needs at least one serving to be scaled")
-    return (amount * wanted_servings / base_servings).quantize(STORED_PLACES, ROUND_HALF_UP)
+    scaled = (amount * wanted_servings / base_servings).quantize(STORED_PLACES, ROUND_HALF_UP)
+    return min(scaled, MAX_SCALED_AMOUNT)
 
 
 def tidy_amount(measure_type: MeasureType, amount: Decimal) -> Decimal:

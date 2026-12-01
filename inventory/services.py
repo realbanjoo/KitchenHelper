@@ -203,10 +203,12 @@ def add_dish(
         location=valid_location(location),
         expiry_date=expiry_date,
     )
-    known = KnownDish.objects.filter(household=household, name__iexact=cleaned).first()
-    if known is None:
-        KnownDish.objects.create(household=household, name=cleaned)
-    else:
+    # get_or_create: two requests adding the same new dish both succeed instead of one failing on
+    # the unique name.
+    known, created = KnownDish.objects.get_or_create(
+        household=household, name__iexact=cleaned, defaults={"name": cleaned}
+    )
+    if not created:
         known.last_used = timezone.now()
         known.save(update_fields=["last_used"])
     log_event(
