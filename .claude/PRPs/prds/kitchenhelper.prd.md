@@ -240,7 +240,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | complete | with 3 | 1 | `.claude/PRPs/reports/kitchenhelper-inventory-report.md` |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | complete (workbook import/export is a follow-up) | with 2 | 1 | `.claude/PRPs/plans/completed/kitchenhelper-recipes.plan.md`, report `.claude/PRPs/reports/kitchenhelper-recipes-report.md` |
 | 4 | Meal plan | Running plan including meal prep sessions, cooked entry pre-filled from the recipe | complete | - | 2, 3 | `.claude/PRPs/plans/completed/kitchenhelper-meal-plan.plan.md`, report `.claude/PRPs/reports/kitchenhelper-meal-plan-report.md` |
-| 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
+| 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | in-progress | - | 4 | `.claude/PRPs/plans/kitchenhelper-grocery-list.plan.md` |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, matching needs against cooked future stock | pending | with 7 | 5 | - |
 | 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
 | 8 | Catalog curation | Admins edit custom entries and merge them into the catalog | pending | with 4-7 | 3 | - |
@@ -329,6 +329,8 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Custom item units | A custom item has one name and one of the four measure types; the unit follows from the type; the admin fixes names and conversions at merge | Free-form units | Phase 2 plan, taking the PRD's own proposal |
 | Expiring soon | Within 3 days (a constant) | Per-ingredient thresholds | Phase 2 plan; easy to change |
 | Household navigation | A section tab bar (Stock, Tools, Members; Recipes, Plan and Groceries to come), at the bottom on phones; the household card opens Stock | Single page per household | Phase 2 plan, from the UX review |
+| Grocery list | Not stored: derived from the plan and the stock on every request (live by construction); sections To buy, Running out, Ready meals, Tools; after shopping one review page pre-filled with pack-size quantities, place and expiry, validated or edited by the user, applied in one transaction; a bought ready meal becomes a dish in stock and its plan item an eat-from-stock item; matching planned cooked output against needs stays in Phase 6 | A stored list synced by signals; one confirmation per item | Proposed in the Phase 5 plan from the requester's flow: the missing go on the list live, the user validates what was bought |
+| Navigation (Phase 5) | Stock, Recipes, Plan, Groceries, More; Tools and Members become sub pages of More | Merging Tools into Stock; a drawer | Requester decision 2026-12-01 (option A): six tabs do not fit on a phone |
 | Default acceptance metric | Each shopped entry records whether the default was accepted unchanged | Not measured | Needed for the PRD success metric |
 | Recipe model | One recipe model: catalog recipes (key, both names) and household custom recipes (one name, single language); catalog recipes load whole from four CSV files and only if every line is valid; users copy a catalog recipe to change it | Separate models; partial recipes at seeding | Proposed in the Phase 3 plan |
 | Recipe lines | The ingredient is typed and resolved by name (either language, accents ignored); the amount is always in the ingredient's own unit; level ingredients have no amount; scaling by servings is display only | Pick lists only; stored scaled amounts | Proposed in the Phase 3 plan, from the PRD quantity model |
@@ -394,4 +396,6 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-12-01 (Phase 4 meal plan plan written; one running plan without weeks, days or slots; cooking never blocks)*
 
 *Updated: 2026-12-01 (Phase 4 meal plan built)*
+
+*Updated: 2026-12-01 (Phase 5 grocery list plan written; navigation with a More tab)*
 *Status: DRAFT - needs validation*
