@@ -1,5 +1,6 @@
 {% load i18n %}
 <nav class="tabs" aria-label="{% trans 'This household' %}">
+  <p class="tabs-title">{{ household.name }}</p>
   <div class="tabs-inner">
     <a class="tab" href="{% url 'inventory:stock' household_id=household.pk %}"{% if active_tab == 'stock' %} aria-current="page"{% endif %}>{% trans "Stock" %}</a>
     <a class="tab" href="{% url 'recipes:list' household_id=household.pk %}"{% if active_tab == 'recipes' %} aria-current="page"{% endif %}>{% trans "Recipes" %}</a>

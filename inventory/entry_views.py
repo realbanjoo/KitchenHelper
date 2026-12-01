@@ -24,14 +24,17 @@ class CustomIngredientCreateView(StockPageView):
     """Create an "other / not in the list" ingredient, then go straight to adding it."""
 
     def _page(self, request: HttpRequest, form: CustomIngredientForm) -> HttpResponse:
+        from_recipe = self._safe_next(request)  # opened from a recipe form: go back there
         return self.page(
             request,
             "inventory/form_page.html",
             heading=_("Something that is not in the list"),
             intro=_("Only your household sees it. An admin can add it to the shared list later."),
             form=form,
-            submit_label=_("Create and add to stock"),
-            back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+            submit_label=_("Create ingredient") if from_recipe else _("Create and add to stock"),
+            back_url=from_recipe
+            or reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+            back_label=_("Your recipe") if from_recipe else _("Add to stock"),
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
@@ -87,6 +90,7 @@ class DishAddView(StockPageView):
             submit_label=_("Add to stock"),
             known_dishes=self._known(),
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
+            back_label=_("Add to stock"),
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:

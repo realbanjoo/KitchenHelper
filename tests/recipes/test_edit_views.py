@@ -245,3 +245,15 @@ def test_the_more_rows_link_adds_spare_rows(client: Client, ana: Any, household:
     few = client.get(base).content.decode().count('class="recipe-row"')
     more = client.get(base + "?more=1").content.decode().count('class="recipe-row"')
     assert more > few
+
+
+def test_creating_an_ingredient_from_a_recipe_says_so_and_goes_back_to_the_recipe(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    target = url("create", household)
+    page = client.get(custom_url(household, target)).content.decode()
+    assert "Create ingredient" in page and "Create and add to stock" not in page
+    assert f'<a href="{target}"><span aria-hidden="true">‹</span> Your recipe</a>' in page
+    plain = client.get(custom_url(household)).content.decode()
+    assert "Create and add to stock" in plain and "</span> Add to stock</a>" in plain

@@ -3,19 +3,22 @@
 {% block title %}{% trans "Recipes" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{% trans "Recipes" %}</h1>
-  <p><a class="button" href="{% url 'recipes:create' household_id=household.pk %}">{% trans "New recipe" %}</a></p>
-  <form method="get" class="stack" role="search">
+  <div class="actions">
+    <a class="button" href="{% url 'recipes:create' household_id=household.pk %}">{% trans "New recipe" %}</a>
+  </div>
+  <form method="get" class="stack search-form" role="search">
     <input type="hidden" name="scope" value="{{ scope }}">
     <label class="visually-hidden" for="recipe-search">{% trans "Search recipes" %}</label>
     <input id="recipe-search" type="search" name="q" value="{{ q }}" autocomplete="off" enterkeyhint="search" placeholder="{% trans 'Search recipes' %}">
-    <button type="submit">{% trans "Search" %}</button>
+    <button type="submit" class="secondary">{% trans "Search" %}</button>
   </form>
-  <nav class="chips" aria-label="{% trans 'Show' %}">
+  <nav class="chips" aria-label="{% trans 'Filter recipes' %}">
     {% for value, label in scopes %}
       <a class="chip" href="?scope={{ value }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if scope == value %} aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
 
+  {% if rows %}<div class="card-grid">{% endif %}
   {% for row in rows %}
     <a class="card card-link" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}">
       <span><span class="card-title">{{ row.label }}</span> <span class="badge">{% if row.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span></span>
@@ -30,4 +33,5 @@
       </div>
     {% endif %}
   {% endfor %}
+  {% if rows %}</div>{% endif %}
 {% endblock %}

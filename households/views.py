@@ -137,6 +137,7 @@ class MemberActionView(HouseholdMemberRequiredMixin, View):
                 "back_url": reverse(
                     "households:detail", kwargs={"household_id": self.household.pk}
                 ),
+                "back_label": self.household.name,
             },
         )
 
@@ -176,6 +177,7 @@ class LeaveView(HouseholdMemberRequiredMixin, View):
                 "back_url": reverse(
                     "households:detail", kwargs={"household_id": self.household.pk}
                 ),
+                "back_label": self.household.name,
             },
         )
 

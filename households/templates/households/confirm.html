@@ -2,6 +2,8 @@
 {% load i18n %}
 {% block title %}{{ heading }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% trans "Back" as back_default %}
+  {% include "core/_crumb.html" with href=back_url label=back_label|default:back_default %}
   <h1>{{ heading }}</h1>
   <p class="lead">{{ message }}</p>
   <form method="post" action="{{ action_url }}" class="actions">

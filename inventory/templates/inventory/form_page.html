@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block title %}{{ heading }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% include "core/_crumb.html" with href=back_url label=back_label %}
   <h1>{{ heading }}</h1>
   {% if intro %}<p class="lead">{{ intro }}</p>{% endif %}
   {% block before_form %}{% endblock %}

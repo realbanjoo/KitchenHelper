@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:45+0000\n"
+"POT-Creation-Date: 2026-12-01 08:36+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -550,6 +550,9 @@ msgstr "Recettes"
 msgid "Tools"
 msgstr "Outils"
 
+msgid "Back"
+msgstr "Retour"
+
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -753,8 +756,19 @@ msgstr ""
 "Seul votre foyer le voit. Un administrateur pourra l'ajouter à la liste "
 "commune plus tard."
 
+#| msgid "Name an ingredient."
+msgid "Create ingredient"
+msgstr "Créer l'ingrédient"
+
 msgid "Create and add to stock"
 msgstr "Créer et ajouter au stock"
+
+#| msgid "New recipe"
+msgid "Your recipe"
+msgstr "Votre recette"
+
+msgid "Add to stock"
+msgstr "Ajouter au stock"
 
 msgid "Add a dish"
 msgstr "Ajouter un plat"
@@ -764,9 +778,6 @@ msgid ""
 msgstr ""
 "Un plat préparé acheté, ou quelque chose que vous avez cuisiné et que vous "
 "voulez suivre."
-
-msgid "Add to stock"
-msgstr "Ajouter au stock"
 
 #, python-format
 msgid "Added %(what)s."
@@ -977,8 +988,8 @@ msgstr ""
 "Les ajouts, utilisations, déplacements et mises à la poubelle apparaîtront "
 "ici."
 
-msgid "Back to stock"
-msgstr "Retour au stock"
+msgid "Filter by place"
+msgstr "Filtrer par lieu"
 
 msgid "All"
 msgstr "Tout"
@@ -1133,6 +1144,21 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 msgid "Thrown away."
 msgstr "Jeté."
 
+msgid "This ingredient is measured by feel: no amount."
+msgstr "Cet ingrédient se dose à l'œil : pas de quantité."
+
+msgid "Give an amount greater than zero."
+msgstr "Indiquez une quantité supérieure à zéro."
+
+msgid "The measure amount must be greater than zero."
+msgstr "La quantité de la mesure doit être supérieure à zéro."
+
+msgid ""
+"A display measure needs both an amount and a name (for example 3 pots)."
+msgstr ""
+"Une mesure affichée a besoin d'une quantité et d'un nom (par exemple 3 "
+"pots)."
+
 msgid "Use lowercase letters, digits and underscores."
 msgstr "Utilisez des minuscules, des chiffres et des tirets bas."
 
@@ -1187,38 +1213,30 @@ msgstr "Écrivez true ou false."
 msgid "Servings"
 msgstr "Portions"
 
-#| msgid "preparation (minutes)"
 msgid "Preparation (minutes)"
 msgstr "Préparation (minutes)"
 
-#| msgid "cooking (minutes)"
 msgid "Cooking (minutes)"
 msgstr "Cuisson (minutes)"
 
-#| msgid "keeps (days)"
 msgid "Keeps (days)"
 msgstr "Se conserve (jours)"
 
-#| msgid "amount"
 msgid "Amount"
 msgstr "Quantité"
 
-#| msgid "Show"
 msgid "Shown as"
 msgstr "Affiché comme"
 
-#| msgid "Measured"
 msgid "Measure"
 msgstr "Mesure"
 
 msgid "Name an ingredient."
 msgstr "Indiquez un ingrédient."
 
-#| msgid "Steps"
 msgid "Step"
 msgstr "Étape"
 
-#| msgid "Tools"
 msgid "Tool"
 msgstr "Ustensile"
 
@@ -1294,15 +1312,6 @@ msgstr "Une recette peut avoir jusqu'à %(max)d lignes d'ingrédients."
 msgid "Ingredient %(n)d: "
 msgstr "Ingrédient %(n)d : "
 
-msgid ""
-"A display measure needs both an amount and a name (for example 3 pots)."
-msgstr ""
-"Une mesure affichée a besoin d'une quantité et d'un nom (par exemple 3 "
-"pots)."
-
-msgid "The measure amount must be greater than zero."
-msgstr "La quantité de la mesure doit être supérieure à zéro."
-
 #, python-format
 msgid "A recipe can have up to %(max)d steps."
 msgstr "Une recette peut avoir jusqu'à %(max)d étapes."
@@ -1348,6 +1357,9 @@ msgstr "Cette recette n'existe pas (ou plus)."
 msgid "copy"
 msgstr "copie"
 
+msgid "Could not copy the recipe. Please try again."
+msgstr "Impossible de copier la recette. Réessayez."
+
 msgid "Mine"
 msgstr "Les miennes"
 
@@ -1368,6 +1380,22 @@ msgid_plural "Keeps %(n)s days in the fridge"
 msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
 msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
 
+msgid "Edit recipe"
+msgstr "Modifier la recette"
+
+msgid "Copy to my recipes"
+msgstr "Copier dans mes recettes"
+
+#, python-format
+msgid ""
+"The recipe is copied as written, for %(n)s servings, not the amounts shown."
+msgstr ""
+"La recette est copiée telle qu'écrite, pour %(n)s portions, pas avec les "
+"quantités affichées."
+
+msgid "Ingredients"
+msgstr "Ingrédients"
+
 msgid "Fewer servings"
 msgstr "Moins de portions"
 
@@ -1383,9 +1411,6 @@ msgstr "Plus de portions"
 #, python-format
 msgid "Back to %(n)s"
 msgstr "Revenir à %(n)s"
-
-msgid "Ingredients"
-msgstr "Ingrédients"
 
 msgid "No ingredients yet."
 msgstr "Pas encore d'ingrédients."
@@ -1406,20 +1431,9 @@ msgstr "Étapes"
 msgid "No steps yet."
 msgstr "Pas encore d'étapes."
 
-#| msgid "Delete recipe"
-msgid "Edit recipe"
-msgstr "Modifier la recette"
-
 msgid "Delete recipe"
 msgstr "Supprimer la recette"
 
-msgid "Copy to my recipes"
-msgstr "Copier dans mes recettes"
-
-msgid "All recipes"
-msgstr "Toutes les recettes"
-
-#| msgid "Name an ingredient."
 msgid "Add a custom ingredient"
 msgstr "Ajouter un ingrédient perso"
 
@@ -1432,7 +1446,6 @@ msgstr ""
 "dose à l'œil."
 
 #, python-format
-#| msgid "Ingredient %(n)d: "
 msgid "Ingredient %(n)s"
 msgstr "Ingrédient %(n)s"
 
@@ -1440,29 +1453,28 @@ msgid "More"
 msgstr "Plus"
 
 #, python-format
-#| msgid "Step %(n)d: "
 msgid "Step %(n)s"
 msgstr "Étape %(n)s"
 
 #, python-format
-#| msgid "Tool %(n)d: "
 msgid "Tool %(n)s"
 msgstr "Ustensile %(n)s"
 
-#| msgid "Search recipes"
 msgid "Save recipe"
 msgstr "Enregistrer la recette"
 
-#| msgid "Create and add to stock"
 msgid "Save and add more rows"
 msgstr "Enregistrer et ajouter des lignes"
 
-#| msgid "Delete recipe"
 msgid "New recipe"
 msgstr "Nouvelle recette"
 
 msgid "Search recipes"
 msgstr "Rechercher une recette"
+
+#| msgid "Delete recipe"
+msgid "Filter recipes"
+msgstr "Filtrer les recettes"
 
 #, python-format
 msgid "No recipe matches “%(q)s”."
@@ -1491,6 +1503,5 @@ msgstr "Oui, supprimer"
 msgid "Recipe deleted."
 msgstr "Recette supprimée."
 
-#| msgid "Recipe deleted."
 msgid "Recipe saved."
 msgstr "Recette enregistrée."

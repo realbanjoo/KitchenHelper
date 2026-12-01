@@ -74,6 +74,8 @@ class RecipeDetailView(RecipePageView):
             detail=detail,
             fewer=max(1, detail.servings - 1),
             more=min(MAX_SERVINGS, detail.servings + 1),
+            at_min=detail.servings <= 1,
+            at_max=detail.servings >= MAX_SERVINGS,
         )
 
 
@@ -107,6 +109,7 @@ class RecipeDeleteView(RecipePageView):
                 "confirm_label": _("Yes, delete"),
                 "action_url": request.path,
                 "back_url": self.url("detail", recipe_id=recipe.pk),
+                "back_label": recipe.display_name,
             },
         )
 
@@ -132,6 +135,12 @@ class RecipeFormView(RecipePageView):
     def recipe(self) -> Recipe | None:
         return None
 
+    def back_url(self) -> str:
+        return self.url("list")
+
+    def back_label(self) -> str:
+        return str(_("Recipes"))
+
     def save(self, data: Any) -> Recipe:
         raise NotImplementedError
 
@@ -156,7 +165,8 @@ class RecipeFormView(RecipePageView):
             suggestions=suggestions,
             error=error,
             custom_url=f"{custom}?next={quote(request.path)}" if unknown else "",
-            back_url=self.url("list"),
+            back_url=self.back_url(),
+            back_label=self.back_label(),
         )
 
     def post(self, request: HttpRequest, household_id: Any, **kwargs: Any) -> HttpResponse:
@@ -204,6 +214,12 @@ class RecipeEditView(RecipeFormView):
 
     def recipe(self) -> Recipe:
         return self.own_recipe(self.kwargs["recipe_id"])
+
+    def back_url(self) -> str:
+        return self.url("detail", recipe_id=self.recipe().pk)
+
+    def back_label(self) -> str:
+        return self.recipe().display_name
 
     def get(self, request: HttpRequest, household_id: Any, recipe_id: int) -> HttpResponse:
         recipe = self.recipe()
