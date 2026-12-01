@@ -9,7 +9,7 @@ The `taste` skill is about music videos and was not used beyond its rule: decide
 - **Audience:** friends on a phone, in a kitchen, often with messy hands. Scanning beats reading.
 - **Tone:** a warm kitchen notebook. Calm, paper-like, readable. Utilitarian, not a marketing site.
 - **One memorable detail:** the serif headings on warm paper (already there) plus one steady page shape.
-- **Constraints:** no framework, no external fonts, 320 px wide, EN/FR, light and dark, 44 px touch targets.
+- **Constraints:** no framework, no external fonts, 320 px up to a wide desktop, EN/FR, light and dark, 44 px touch targets.
 
 ## 2. What is inconsistent today (found in the code)
 
@@ -78,6 +78,25 @@ Add to `:root`: a spacing scale (`--space-1: 4px`, `2: 8px`, `3: 12px`, `4: 16px
 | Recipe form | Five fields per ingredient on one tall row | Ingredient and amount side by side on one line; "More" stays collapsed |
 | Servings control | Two buttons and a text, wraps on 320 px | One pill: `− 4 servings +`, one tap target each |
 
+### 3.5 Desktop and tablet (today: a phone column in the middle of the screen)
+
+Cause: `.container` and `.wrap` stop at `40rem` on every screen, and the section tabs are fixed to the bottom edge. Phones stay exactly as they are; the layout only grows at two breakpoints.
+
+| Screen | Layout |
+|---|---|
+| Phone, under 48 rem | Unchanged: one column, tabs at the bottom |
+| Tablet, 48 rem and up | Content width 56 rem. Section tabs move from the bottom bar to a row under the header (same four tabs, same order). Lists become two columns of cards |
+| Desktop, 64 rem and up | Content width 72 rem. A left side menu (household name, Stock, Recipes, Tools, Members) replaces the tabs, 14 rem wide, sticky. Content area up to 56 rem beside it |
+
+Per page on desktop:
+- **Recipe list and stock:** cards in a 2 to 3 column grid, search and chips in one row.
+- **Recipe page:** two columns. Left: ingredients and tools, sticky while you scroll, with the servings pill on top. Right: steps. Steps stay at most 65 characters wide so they are readable.
+- **Recipe form:** the header fields (name, servings, times) in one row. Each ingredient is one line (ingredient, amount, "More"). Forms never stretch past 40 rem; inputs on a 1,200 px wide line are hard to use.
+- **Header:** brand left, language and account right, nothing hidden in the menu any more (the "Households" link comes back out of the menu).
+- **Pointer devices:** visible hover states, and keyboard focus rings stay as they are.
+
+Implementation: three `@media (min-width: …)` blocks at the end of `app.css`, a `--content-width` token per breakpoint, and the `_tabs.html` markup unchanged (CSS moves it). No new JavaScript.
+
 ## 4. Suggested order
 
 1. Tokens and the `.recipe-row` fix (small, safe, no visible change except the grey edges).
@@ -85,5 +104,6 @@ Add to `:root`: a spacing scale (`--space-1: 4px`, `2: 8px`, `3: 12px`, `4: 16px
 3. Section cards on the recipe page.
 4. Header and tab colours.
 5. Press feedback, wrapping, numbers.
+6. Tablet and desktop layout (3.5). It comes after the page shape, because the two-column recipe page builds on the section cards.
 
-Each step keeps `./scripts/checks.sh` green and gets a screenshot pass at 390 px and 320 px, light and dark.
+Each step keeps `./scripts/checks.sh` green and gets a screenshot pass at 390 px, 320 px, 768 px and 1280 px, light and dark.

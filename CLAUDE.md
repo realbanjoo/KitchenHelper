@@ -17,6 +17,6 @@ For any change to templates or `core/static/core/app.css`, and for any request a
 
 - Read `docs/design-direction.md` first and follow it (one page shape, back link top left, one filled button per page, tokens instead of raw numbers).
 - Use the ECC skills `frontend-design-direction`, `design-system` and `make-interfaces-feel-better` when designing or reviewing UI.
-- Before finishing UI work, run `accessibility` (or the `a11y-architect` agent) and `click-path-audit`, and check the pages in the browser at 390 px and 320 px, in light and dark.
+- Before finishing UI work, run `accessibility` (or the `a11y-architect` agent) and `click-path-audit`, and check the pages in the browser at 390 px, 320 px, 768 px and 1280 px, in light and dark.
 - The `taste` skill is for video, not for this app.
 
