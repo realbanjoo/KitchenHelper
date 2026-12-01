@@ -35,6 +35,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
         default_location="fridge",
         default_shelf_life_days=7,
         default_pack_size=Decimal("1000"),
+        aisle="dairy_eggs",
     )
     recipe = recipe_services.create_recipe(
         actor=cook,
@@ -70,16 +71,33 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
     page.goto(f"{base}/h/{household.pk}/plan/")
     page.get_by_role("link", name="See what to buy").click()
     expect(page.get_by_role("heading", name="Groceries")).to_be_visible()
-    expect(page.get_by_text("500 ml")).to_be_visible()  # the shortage
-
-    page.get_by_role("link", name="I went shopping").click()
-    expect(page.get_by_role("heading", name="Record shopping")).to_be_visible()
+    expect(page.get_by_text("500 ml needed")).to_be_visible()  # the shortage, on the row itself
     amount = page.locator('input[name^="amount_"]').first
-    assert amount.input_value() == "1000"
-    amount.press("Enter")  # the suggestion is right: Enter saves it
+    assert amount.input_value() == "1000"  # the suggested pack, editable on the spot
+    expect(page.get_by_role("button", name="Add ticked items to stock")).to_be_visible()
+
+    # Group by recipe and back; both fit at 320 px.
+    page.get_by_role("link", name="Recipe", exact=True).click()
+    expect(page.get_by_role("heading", name="Crepes", level=3)).to_be_visible()
+    page.set_viewport_size({"width": 320, "height": 640})
+    widths = page.evaluate(
+        "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+    )
+    assert widths[0] <= widths[1]
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.get_by_role("link", name="Aisle", exact=True).click()
+    expect(page.get_by_role("heading", name="Dairy and eggs", level=3)).to_be_visible()
+
+    # Nothing is ticked yet: "Tick all" ticks the row, the details change where it goes.
+    page.get_by_role("button", name="Tick all").click()
+    assert page.locator('input[name^="buy_"]').first.is_checked()
+    page.get_by_text("Fridge · expires").click()  # open the details
+    page.locator('select[name^="place_"]').select_option("pantry")
+    amount.press("Enter")  # Enter saves the form
     expect(page.get_by_text("Added to your stock: Milk 1 l.")).to_be_visible()
     expect(page.get_by_text("Nothing to buy")).to_be_visible()
-    assert StockItem.objects.get(household=household, ingredient=milk).amount == Decimal(1000)
+    lot = StockItem.objects.get(household=household, ingredient=milk)
+    assert (lot.amount, lot.location) == (Decimal(1000), "pantry")
 
     page.locator("nav.tabs").get_by_role("link", name="Plan", exact=True).click()
     expect(page.get_by_text("Covered by your stock")).to_be_visible()

@@ -31,33 +31,35 @@ class GroceryPageView(HouseholdMemberRequiredMixin, View):
         return reverse(f"groceries:{name}", kwargs={"household_id": self.household.pk, **kwargs})
 
 
+SESSION_GROUP = "grocery_group"
+
+
 class GroceriesView(GroceryPageView):
-    """The grocery list: a tab root."""
+    """The grocery checklist: tick what was bought, edit it on the spot, save once."""
 
-    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        return self.page(
-            request, "groceries/list.html", grocery=queries.grocery_list(self.household)
-        )
+    def group(self, request: HttpRequest) -> str:
+        """The chosen grouping: from the link, else the last one used, else by aisle."""
+        asked = request.GET.get("group", "")
+        if asked in forms.GROUPS:
+            request.session[SESSION_GROUP] = asked
+            return asked
+        saved = request.session.get(SESSION_GROUP, "")
+        return str(saved) if saved in forms.GROUPS else forms.DEFAULT_GROUP
 
-
-class ShopView(GroceryPageView):
-    """Record shopping: the list pre-filled for the user to validate or edit."""
-
-    def show(self, request: HttpRequest, form: forms.ShoppingForm) -> HttpResponse:
+    def show(
+        self, request: HttpRequest, grocery: queries.GroceryList, form: forms.ShoppingForm | None
+    ) -> HttpResponse:
+        group = self.group(request)
         return self.page(
             request,
-            "groceries/shop.html",
-            form=form,
-            back_url=self.url("list"),
-            back_label=_("Groceries"),
+            "groceries/list.html",
+            grocery=grocery,
+            form=form or forms.ShoppingForm(grocery=grocery, group=group),
+            group=group,
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        grocery = queries.grocery_list(self.household)
-        if grocery.is_empty:
-            messages.info(request, _("There is nothing to record: your list is empty."))
-            return redirect(self.url("list"))
-        return self.show(request, forms.ShoppingForm(grocery=grocery))
+        return self.show(request, queries.grocery_list(self.household), None)
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         grocery = queries.grocery_list(self.household)
@@ -65,36 +67,47 @@ class ShopView(GroceryPageView):
             messages.warning(
                 request, _("Your list changed while you were shopping. Check it again.")
             )
-            return redirect(self.url("shop"))
-        form = forms.ShoppingForm(request.POST, grocery=grocery)
+            return redirect(request.get_full_path())
+        form = forms.ShoppingForm(request.POST, grocery=grocery, group=self.group(request))
         if not form.is_valid():
-            return self.show(request, form)
+            return self.show(request, grocery, form)
         try:
             result = services.record_shopping(
                 actor=self.user, household=self.household, data=form.to_input()
             )
         except StaleListError as error:
             messages.warning(request, str(error))
-            return redirect(self.url("shop"))
+            return redirect(request.get_full_path())
         except PermissionDeniedError as error:
             raise Http404 from error
         except DomainError as error:
             form.add_error(None, str(error))  # shown once, inside the form
-            return self.show(request, form)
-        self.report(request, result)
-        return redirect(self.url("list"))
+            return self.show(request, grocery, form)
+        _report(request, result)
+        return redirect(request.get_full_path())
 
-    @staticmethod
-    def report(request: HttpRequest, result: services.ShoppingResult) -> None:
-        def join(lines: tuple[services.BoughtLine, ...]) -> str:
-            return ", ".join(f"{line.label} {line.text}" for line in lines)
 
-        parts = []
-        if result.ingredients:
-            parts.append(_("Added to your stock: %(items)s.") % {"items": join(result.ingredients)})
-        if result.meals:
-            parts.append(_("Ready meals in your stock: %(items)s.") % {"items": join(result.meals)})
-        if result.tools:
-            names = ", ".join(line.label for line in result.tools)
-            parts.append(_("Tools you own now: %(items)s.") % {"items": names})
-        messages.success(request, " ".join(parts))
+class ShopView(GroceryPageView):
+    """The old "record shopping" page: the list is the form now."""
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        target = self.url("list")
+        group = request.GET.get("group", "")
+        if group in forms.GROUPS:
+            target = f"{target}?group={group}"
+        return redirect(target, permanent=True)
+
+
+def _report(request: HttpRequest, result: services.ShoppingResult) -> None:
+    def join(lines: tuple[services.BoughtLine, ...]) -> str:
+        return ", ".join(f"{line.label} {line.text}" for line in lines)
+
+    parts = []
+    if result.ingredients:
+        parts.append(_("Added to your stock: %(items)s.") % {"items": join(result.ingredients)})
+    if result.meals:
+        parts.append(_("Ready meals in your stock: %(items)s.") % {"items": join(result.meals)})
+    if result.tools:
+        names = ", ".join(line.label for line in result.tools)
+        parts.append(_("Tools you own now: %(items)s.") % {"items": names})
+    messages.success(request, " ".join(parts))

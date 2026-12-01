@@ -26,7 +26,7 @@ class Aisle(models.TextChoices):
     BAKERY = "bakery", _("Bakery")
     MEAT_FISH = "meat_fish", _("Meat and fish")
     DAIRY_EGGS = "dairy_eggs", _("Dairy and eggs")
-    PANTRY = "pantry", _("Pantry")
+    PANTRY = "pantry", _("Dry goods")
     DRINKS = "drinks", _("Drinks")
     FROZEN = "frozen", _("Frozen")
     OTHER = "other", _("Other")

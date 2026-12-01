@@ -1,0 +1,20 @@
+{% load i18n %}
+<fieldset class="shop-row">
+  <legend class="visually-hidden">{{ row.label }}</legend>
+  <div class="shop-line">
+    <label class="check">{{ row.buy }} <span><strong>{{ row.label }}</strong>{% if row.hint %} <span class="muted">{{ row.hint }}</span>{% endif %}</span></label>
+    {% if row.amount %}
+      <label class="shop-amount"><span class="visually-hidden">{{ row.amount.label }}</span>{{ row.amount }} <span class="muted">{{ row.unit }}</span></label>
+    {% else %}
+      <span class="badge">{% trans "out" %}</span>
+    {% endif %}
+  </div>
+  {% if row.amount %}{{ row.amount.errors }}{% endif %}
+  <details class="shop-more"{% if row.open %} open{% endif %}>
+    <summary>{{ row.summary }}</summary>
+    <div class="shop-more-fields">
+      <label>{{ row.place.label }} {{ row.place }}</label>{{ row.place.errors }}
+      <label>{{ row.expiry.label }} {{ row.expiry }}</label>{{ row.expiry.errors }}
+    </div>
+  </details>
+</fieldset>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 16:24+0000\n"
+"POT-Creation-Date: 2026-12-01 18:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -249,6 +249,10 @@ msgstr "Utilisez un nombre d’au moins 0 avec au plus 3 décimales."
 msgid "Use true or false."
 msgstr "Utilisez true ou false."
 
+#, python-format
+msgid "Unknown aisle. Use one of: %(aisles)s."
+msgstr "Rayon inconnu. Utilisez l'un de : %(aisles)s."
+
 msgid "Unknown measure type."
 msgstr "Type de mesure inconnu."
 
@@ -304,6 +308,30 @@ msgstr "GitHub a répondu avec le statut %(status)d."
 msgid "KH_CATALOG_GITHUB_REPO must look like owner/name."
 msgstr "KH_CATALOG_GITHUB_REPO doit avoir la forme propriétaire/nom."
 
+msgid "Produce"
+msgstr "Fruits et légumes"
+
+msgid "Bakery"
+msgstr "Boulangerie"
+
+msgid "Meat and fish"
+msgstr "Viandes et poissons"
+
+msgid "Dairy and eggs"
+msgstr "Produits laitiers et œufs"
+
+msgid "Dry goods"
+msgstr "Épicerie"
+
+msgid "Drinks"
+msgstr "Boissons"
+
+msgid "Frozen"
+msgstr "Surgelés"
+
+msgid "Other"
+msgstr "Autre"
+
 msgid "key"
 msgstr "clé"
 
@@ -340,6 +368,9 @@ msgid "Always at hand (like water): never on a grocery list or in stock."
 msgstr ""
 "Toujours sous la main (comme l’eau) : jamais sur une liste de courses ni en "
 "stock."
+
+msgid "aisle"
+msgstr "rayon"
 
 #, python-format
 msgid ""
@@ -476,6 +507,27 @@ msgstr "Portions"
 msgid "I own it now"
 msgstr "Je l'ai maintenant"
 
+#, python-format
+#| msgid "expires in %(n)s days"
+msgid "expires %(date)s"
+msgstr "expire le %(date)s"
+
+#, python-format
+#| msgid "for %(names)s"
+msgid "also for %(names)s"
+msgstr "aussi pour %(names)s"
+
+#, python-format
+msgid "for %(names)s"
+msgstr "pour %(names)s"
+
+#, python-format
+msgid "%(amount)s needed"
+msgstr "%(amount)s nécessaires"
+
+msgid "portions"
+msgstr "portions"
+
 msgid "Give an amount."
 msgstr "Indiquez une quantité."
 
@@ -516,20 +568,33 @@ msgstr "Votre stock couvre votre planning."
 msgid "Go to the plan"
 msgstr "Aller au planning"
 
-msgid "I went shopping"
-msgstr "J'ai fait les courses"
-
-msgid "Worked out from your plan and your stock, so it is always up to date."
+#| msgid ""
+#| "Worked out from your plan and your stock, so it is always up to date."
+msgid ""
+"Worked out from your plan and your stock, so it is always up to date. Tick "
+"what you bought, change it if needed, then save."
 msgstr ""
 "Calculée à partir de votre planning et de votre stock, elle est donc "
-"toujours à jour."
+"toujours à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
+"enregistrez."
+
+msgid "Please fix the errors below."
+msgstr "Corrigez les erreurs ci-dessous."
+
+msgid "Group by"
+msgstr "Grouper par"
+
+msgid "Aisle"
+msgstr "Rayon"
+
+msgid "Recipe"
+msgstr "Recette"
+
+msgid "Tick all"
+msgstr "Tout cocher"
 
 msgid "To buy"
 msgstr "À acheter"
-
-#, python-format
-msgid "for %(names)s"
-msgstr "pour %(names)s"
 
 msgid "Running out"
 msgstr "Bientôt épuisé"
@@ -537,35 +602,12 @@ msgstr "Bientôt épuisé"
 msgid "Ready meals"
 msgstr "Plats tout prêts"
 
-#, python-format
-msgid "%(n)s portion"
-msgid_plural "%(n)s portions"
-msgstr[0] "%(n)s portion"
-msgstr[1] "%(n)s portions"
-
 msgid "Tools"
 msgstr "Outils"
 
-msgid "Record shopping"
-msgstr "Enregistrer les courses"
-
-msgid "Check what you bought. Nothing changes in your stock until you save."
-msgstr ""
-"Vérifiez ce que vous avez acheté. Rien ne change dans votre stock avant "
-"l'enregistrement."
-
-#| msgid "Please fix the highlighted fields."
-msgid "Please fix the errors below."
-msgstr "Corrigez les erreurs ci-dessous."
-
-msgid "Save shopping"
-msgstr "Enregistrer les courses"
-
-msgid "Cancel"
-msgstr "Annuler"
-
-msgid "There is nothing to record: your list is empty."
-msgstr "Il n'y a rien à enregistrer : votre liste est vide."
+#| msgid "Add to stock"
+msgid "Add ticked items to stock"
+msgstr "Ajouter les articles cochés au stock"
 
 msgid "Your list changed while you were shopping. Check it again."
 msgstr "Votre liste a changé pendant vos courses. Vérifiez-la de nouveau."
@@ -679,6 +721,9 @@ msgstr "Plus"
 
 msgid "Back"
 msgstr "Retour"
+
+msgid "Cancel"
+msgstr "Annuler"
 
 msgid "New household"
 msgstr "Nouveau foyer"
@@ -881,6 +926,12 @@ msgid_plural "%(n)s pieces"
 msgstr[0] "%(n)s pièce"
 msgstr[1] "%(n)s pièces"
 
+#, python-format
+msgid "%(n)s portion"
+msgid_plural "%(n)s portions"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
 msgid "Something that is not in the list"
 msgstr "Quelque chose qui n'est pas dans la liste"
 
@@ -962,8 +1013,11 @@ msgstr "Nouvelle date de péremption"
 msgid "How much to move (empty = all)"
 msgstr "Quantité à déplacer (vide = tout)"
 
-msgid "Why?"
-msgstr "Pourquoi ?"
+msgid "Why? (optional)"
+msgstr "Pourquoi ? (facultatif)"
+
+msgid "No reason"
+msgstr "Sans raison"
 
 msgid "Dish"
 msgstr "Plat"
@@ -1006,9 +1060,6 @@ msgstr "Abîmé"
 
 msgid "Not wanted"
 msgstr "Plus envie"
-
-msgid "Other"
-msgstr "Autre"
 
 msgid "dish name"
 msgstr "nom du plat"
@@ -1060,6 +1111,9 @@ msgstr "Votre stock est plein : retirez des articles avant d'en ajouter."
 
 msgid "Choose where it is kept."
 msgstr "Indiquez où c'est rangé."
+
+msgid "Choose an aisle from the list."
+msgstr "Choisissez un rayon dans la liste."
 
 #, python-format
 msgid "%(name)s is always at hand, so it is not kept in stock."
@@ -1213,9 +1267,6 @@ msgstr ""
 "Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez"
 " simplement Ajouter."
 
-msgid "portions"
-msgstr "portions"
-
 #, python-format
 msgid "Edit %(name)s"
 msgstr "Modifier %(name)s"
@@ -1363,9 +1414,6 @@ msgstr "plus rien"
 
 msgid "one level lower"
 msgstr "un niveau en dessous"
-
-msgid "Recipe"
-msgstr "Recette"
 
 msgid "Cook"
 msgstr "Cuisiner"

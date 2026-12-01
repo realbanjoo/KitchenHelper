@@ -21,6 +21,17 @@
     wrapper.appendChild(toggle);
   });
 
+  // "Tick all" on the grocery checklist (the button is hidden until this runs).
+  document.querySelectorAll('[data-tick-all]').forEach(function (button) {
+    button.hidden = false;
+    button.addEventListener('click', function () {
+      var form = button.closest('form');
+      form.querySelectorAll('input[type="checkbox"][name^="buy_"]').forEach(function (box) {
+        box.checked = true;
+      });
+    });
+  });
+
   // Copy button for the invite link.
   document.querySelectorAll('[data-copy-target]').forEach(function (button) {
     var field = document.getElementById(button.dataset.copyTarget);
