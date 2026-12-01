@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 18:31+0000\n"
+"POT-Creation-Date: 2026-12-01 18:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -508,12 +508,10 @@ msgid "I own it now"
 msgstr "Je l'ai maintenant"
 
 #, python-format
-#| msgid "expires in %(n)s days"
 msgid "expires %(date)s"
 msgstr "expire le %(date)s"
 
 #, python-format
-#| msgid "for %(names)s"
 msgid "also for %(names)s"
 msgstr "aussi pour %(names)s"
 
@@ -556,6 +554,10 @@ msgstr "possédé"
 msgid "out"
 msgstr "épuisé"
 
+#, python-format
+msgid "Storage and expiry for %(name)s:"
+msgstr "Rangement et péremption pour %(name)s :"
+
 msgid "Groceries"
 msgstr "Courses"
 
@@ -568,8 +570,6 @@ msgstr "Votre stock couvre votre planning."
 msgid "Go to the plan"
 msgstr "Aller au planning"
 
-#| msgid ""
-#| "Worked out from your plan and your stock, so it is always up to date."
 msgid ""
 "Worked out from your plan and your stock, so it is always up to date. Tick "
 "what you bought, change it if needed, then save."
@@ -605,7 +605,6 @@ msgstr "Plats tout prêts"
 msgid "Tools"
 msgstr "Outils"
 
-#| msgid "Add to stock"
 msgid "Add ticked items to stock"
 msgstr "Ajouter les articles cochés au stock"
 

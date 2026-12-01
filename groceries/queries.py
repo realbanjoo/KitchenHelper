@@ -230,7 +230,12 @@ def by_aisle(grocery: GroceryList) -> tuple[AisleGroup, ...]:
     """The "to buy" lines grouped by aisle in shopping order, sorted by name inside each."""
     groups = []
     for aisle in AISLE_ORDER:
-        lines = tuple(line for line in grocery.ingredients if line.aisle == aisle)
+        # A value outside the list (never expected) is shown with "other" rather than dropped.
+        lines = tuple(
+            line
+            for line in grocery.ingredients
+            if line.aisle == aisle or (aisle == Aisle.OTHER and line.aisle not in AISLE_ORDER)
+        )
         if lines:
             groups.append(AisleGroup(aisle, str(Aisle(aisle).label), lines))
     return tuple(groups)

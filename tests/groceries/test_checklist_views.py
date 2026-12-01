@@ -88,7 +88,7 @@ def test_the_list_is_the_form_with_every_row_unticked_and_the_defaults_in_words(
     assert "checked" not in page.split("<form", 1)[1]  # nothing is ticked yet
     assert f'name="lines" value="{queries.grocery_list(household).signature}"' in page
     assert page.count('class="button"') == 0 and "Add ticked items to stock" in page
-    assert "<summary>Pantry · expires" in page and "300 g needed · for Bread" in page
+    assert "Pantry · expires" in page and "300 g needed · for Bread" in page
     assert "I went shopping" not in page and "Tick all" in page
 
 
@@ -321,3 +321,13 @@ def test_the_list_page_uses_a_fixed_number_of_queries(
     client.get(url("list", household))
     with django_assert_max_num_queries(25):
         client.get(url("list", household) + "?group=recipe")
+
+
+def test_a_typo_in_a_row_that_is_not_ticked_does_not_block_the_save(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], salt: Any
+) -> None:
+    client.force_login(ana)
+    data = posted(household, trip, **{f"amount_{trip['flour']}": "abc"})
+    del data[f"buy_{trip['flour']}"]  # the flour row is not ticked: its typo is ignored
+    client.post(url("list", household), data)
+    assert StockItem.objects.filter(household=household, ingredient=salt).count() == 1

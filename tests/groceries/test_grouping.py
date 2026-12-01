@@ -129,3 +129,12 @@ def test_grouping_never_changes_the_signature(
     queries.by_aisle(grocery)
     queries.by_recipe(grocery)
     assert grocery.signature == before
+
+
+def test_an_unexpected_aisle_value_is_shown_with_other_not_dropped(
+    ana: Any, household: Any, shop: dict[str, Any]
+) -> None:
+    Ingredient.objects.filter(pk=shop["flour"].pk).update(aisle="attic")
+    plan(household, recipe(ana, household, "Bread", (IngredientInput("Wheat flour", D(300)),)))
+    (group,) = queries.by_aisle(queries.grocery_list(household))
+    assert group.aisle == "other" and [line.label for line in group.lines] == ["Wheat flour"]

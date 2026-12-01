@@ -181,9 +181,9 @@ def test_a_cell_larger_than_the_csv_module_allows_is_a_file_error_not_a_crash() 
 # --- The optional aisle column ---
 
 
-def test_a_file_without_the_aisle_column_gives_the_other_aisle() -> None:
+def test_a_file_without_the_aisle_column_leaves_aisles_alone() -> None:
     (row,) = parse_ingredients(ingredients(GOOD)).rows
-    assert row.aisle == "other"
+    assert row.aisle is None
 
 
 def test_an_aisle_is_read_and_exported_again() -> None:

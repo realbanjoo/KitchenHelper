@@ -19,7 +19,7 @@ class ApplyResult:
 
 
 def _ingredient_fields(row: IngredientRow) -> dict[str, object]:
-    return {
+    fields: dict[str, object] = {
         "name_en": row.name_en,
         "name_fr": row.name_fr,
         "measure_type": row.measure_type,
@@ -28,8 +28,10 @@ def _ingredient_fields(row: IngredientRow) -> dict[str, object]:
         "default_shelf_life_days": row.default_shelf_life_days,
         "default_pack_size": row.default_pack_size,
         "always_available": row.always_available,
-        "aisle": row.aisle,
     }
+    if row.aisle is not None:  # a file without the aisle column leaves aisles alone
+        fields["aisle"] = row.aisle
+    return fields
 
 
 def ingredient_to_row(ingredient: Ingredient) -> IngredientRow:
@@ -54,8 +56,8 @@ def apply_ingredients(
     """Add new ingredients; change existing ones only when ``update_existing`` is true.
 
     ``fill_blank_aisle`` (used by seeding) also gives an existing ingredient the file's aisle when
-    it still has none ("other"), so catalogs seeded before aisles existed get them, while a
-    choice made later is never overwritten.
+    it is still "other", so catalogs seeded before aisles existed get them. A deliberate choice
+    of another aisle is never overwritten; setting "other" on purpose is not told apart from unset.
     """
     existing = {
         ingredient.key: ingredient
@@ -74,7 +76,11 @@ def apply_ingredients(
             updated += 1
         else:
             skipped += 1
-            if fill_blank_aisle and current.aisle == Aisle.OTHER and row.aisle != Aisle.OTHER:
+            if (
+                fill_blank_aisle
+                and current.aisle == Aisle.OTHER
+                and row.aisle not in (None, Aisle.OTHER)
+            ):
                 current.aisle = row.aisle
                 current.save(update_fields=["aisle", "updated_at"])
     Ingredient.objects.bulk_create(to_create)

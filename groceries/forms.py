@@ -227,12 +227,23 @@ class ShoppingForm(forms.Form):
         for name, errors in self.errors.items():
             if name not in self.fields:
                 continue
-            owner = labels.get(name.split("_", 1)[1], "")
+            owner = labels.get(name.split("_", 1)[1], "") or str(self[name].label)
             links.extend((self[name].auto_id, owner, str(message)) for message in errors)
         return links
 
+    def _forget_unticked_rows(self, cleaned: dict[str, Any]) -> None:
+        """A row that is not ticked is not applied, so a typo in it must not block the save."""
+        rows = [field_key(line.key) for line in self.ingredient_lines]
+        rows += [self.meal_key(meal) for meal in self.grocery.meals]
+        for key in rows:
+            if cleaned.get(f"buy_{key}"):
+                continue
+            for prefix in ("amount", "portions", "place", "expiry"):
+                self.errors.pop(f"{prefix}_{key}", None)
+
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
+        self._forget_unticked_rows(cleaned)
         ticked = False
         for line in self.ingredient_lines:
             k = field_key(line.key)

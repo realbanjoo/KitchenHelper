@@ -11,7 +11,7 @@
   </div>
   {% if row.amount %}{{ row.amount.errors }}{% endif %}
   <details class="shop-more"{% if row.open %} open{% endif %}>
-    <summary>{{ row.summary }}</summary>
+    <summary><span class="visually-hidden">{% blocktrans with name=row.label %}Storage and expiry for {{ name }}:{% endblocktrans %}</span> {{ row.summary }}</summary>
     <div class="shop-more-fields">
       <label>{{ row.place.label }} {{ row.place }}</label>{{ row.place.errors }}
       <label>{{ row.expiry.label }} {{ row.expiry }}</label>{{ row.expiry.errors }}
