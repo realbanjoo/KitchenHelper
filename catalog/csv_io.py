@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from django.utils.translation import gettext as _
 
 from catalog.measures import UNIT_FOR, MeasureType, StorageLocation
+from catalog.models import Aisle
 from core.errors import DomainError
 
 MAX_CSV_BYTES = 2 * 1024 * 1024
@@ -32,10 +33,11 @@ INGREDIENT_COLUMNS = (
     "default_shelf_life_days",
     "default_pack_size",
     "always_available",
+    "aisle",
 )
 TOOL_COLUMNS = ("key", "name_en", "name_fr")
-# "always_available" may be left out of a file; every other ingredient column is required.
-_REQUIRED_INGREDIENT_COLUMNS = INGREDIENT_COLUMNS[:-1]
+# "always_available" and "aisle" may be left out of a file; every other column is required.
+_REQUIRED_INGREDIENT_COLUMNS = INGREDIENT_COLUMNS[:-2]
 
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -64,6 +66,7 @@ class IngredientRow:
     default_shelf_life_days: int | None
     default_pack_size: Decimal | None
     always_available: bool
+    aisle: str | None = None  # None: the file has no aisle column, so an update keeps the aisle
 
 
 @dataclass(frozen=True)
@@ -192,6 +195,17 @@ def _flag(value: str, line: int, errors: list[RowError]) -> bool:
     return False
 
 
+def _aisle(value: str | None, line: int, errors: list[RowError]) -> str | None:
+    if value is None:
+        return None  # no column in the file
+    if not value:
+        return Aisle.OTHER.value
+    if value not in Aisle.values:
+        message = _("Unknown aisle. Use one of: %(aisles)s.") % {"aisles": ", ".join(Aisle.values)}
+        errors.append(RowError(line, "aisle", message))
+    return value
+
+
 def _ingredient(
     line: int, row: dict[str, str], seen: set[str]
 ) -> tuple[IngredientRow | None, list[RowError]]:
@@ -212,6 +226,7 @@ def _ingredient(
     shelf_life = _whole_number(row["default_shelf_life_days"], line, errors)
     pack_size = _pack_size(row["default_pack_size"], line, errors)
     always_available = _flag(row.get("always_available", ""), line, errors)
+    aisle = _aisle(row.get("aisle"), line, errors)
     if pack_size is not None and (measure_type == MeasureType.LEVEL or always_available):
         message = _("Level and always-available ingredients have no pack size.")
         errors.append(RowError(line, "default_pack_size", message))
@@ -228,6 +243,7 @@ def _ingredient(
             default_shelf_life_days=shelf_life,
             default_pack_size=pack_size,
             always_available=always_available,
+            aisle=aisle,
         ),
         [],
     )
@@ -296,6 +312,7 @@ def export_ingredients(rows: Iterable[IngredientRow]) -> str:
                 if row.default_pack_size is None
                 else format(row.default_pack_size.normalize(), "f"),
                 "true" if row.always_available else "false",
+                row.aisle or Aisle.OTHER.value,
             )
             for row in rows
         ),

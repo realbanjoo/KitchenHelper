@@ -4,42 +4,53 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from django import forms
+from django.utils.formats import date_format
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import MeasureType
-from groceries.queries import GroceryLine, GroceryList, MealLine, ToolLine
+from groceries.queries import GroceryLine, GroceryList, MealLine, ToolLine, by_aisle, by_recipe
 from groceries.services import BoughtIngredient, BoughtMeal, ShoppingInput
 from inventory.defaults import Suggestion, plain_decimal
 from inventory.forms import LOCATION_CHOICES, amount_field
 
-
-@dataclass(frozen=True)
-class IngredientRow:
-    line: GroceryLine
-    is_level: bool
-    buy: Any
-    amount: Any
-    place: Any
-    expiry: Any
+GROUPS = ("aisle", "recipe")
+DEFAULT_GROUP = "aisle"
 
 
 @dataclass(frozen=True)
-class MealRow:
-    meal: MealLine
+class Row:
+    """One line of the checklist: what it is, its bound fields, and the defaults shown in words."""
+
+    label: str
+    hint: str
     buy: Any
-    portions: Any
+    amount: Any  # the amount or portions field; None for a level item
+    unit: str
     place: Any
     expiry: Any
+    summary: str
+    open: bool  # the "where and when" details have an error: show them
 
 
 @dataclass(frozen=True)
 class ToolRow:
     tool: ToolLine
     buy: Any
+
+
+@dataclass(frozen=True)
+class Section:
+    """A titled run of rows (an aisle, or a planned recipe with its tools)."""
+
+    title: str
+    rows: list[Row]
+    tools: list[ToolRow]
 
 
 def field_key(token: str) -> str:
@@ -66,17 +77,24 @@ def _expiry(suggestion: Suggestion) -> forms.DateField:
 
 
 def _ticked(label: Any) -> forms.BooleanField:
-    return forms.BooleanField(label=label, required=False, initial=True)
+    """Rows start unticked: the user ticks what is in the basket."""
+    return forms.BooleanField(label=label, required=False, initial=False)
 
 
 class ShoppingForm(forms.Form):
-    """What the user confirms after shopping. Field names follow the position on the list."""
+    """The grocery checklist: tick what was bought, edit it on the spot, save once.
+
+    Field names come from each line's identity, never from its position or language.
+    """
 
     lines = forms.CharField(required=False, widget=forms.HiddenInput())
 
-    def __init__(self, *args: Any, grocery: GroceryList, **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, grocery: GroceryList, group: str = DEFAULT_GROUP, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         self.grocery = grocery
+        self.group = group if group in GROUPS else DEFAULT_GROUP
         self.initial.setdefault("lines", grocery.signature)
         for line in self.ingredient_lines:
             k = field_key(line.key)
@@ -111,41 +129,88 @@ class ShoppingForm(forms.Form):
     def ingredient_lines(self) -> tuple[GroceryLine, ...]:
         return (*self.grocery.ingredients, *self.grocery.running_out)
 
-    def _ingredient_row(self, line: GroceryLine) -> IngredientRow:
-        k = field_key(line.key)
-        is_level = MeasureType(line.item.measure_type) is MeasureType.LEVEL
-        amount = None if is_level else self[f"amount_{k}"]
-        return IngredientRow(
-            line, is_level, self[f"buy_{k}"], amount, self[f"place_{k}"], self[f"expiry_{k}"]
+    def _summary(self, key: str, suggestion: Suggestion) -> str:
+        """The place and expiry that will be used, in words ("Pantry · expires 1 Dec 2027")."""
+        place = str(self[f"place_{key}"].value() or suggestion.location.value)
+        label = str(dict(LOCATION_CHOICES).get(place, place))
+        value = self[f"expiry_{key}"].value()
+        try:
+            expiry = value if isinstance(value, date) else date.fromisoformat(str(value))
+        except ValueError:
+            return label
+        text = gettext("expires %(date)s") % {"date": date_format(expiry, "SHORT_DATE_FORMAT")}
+        return f"{label} · {text}"
+
+    def _row(
+        self, label: str, hint: str, key: str, amount_name: str, unit: str, suggestion: Suggestion
+    ) -> Row:
+        return Row(
+            label=label,
+            hint=hint,
+            buy=self[f"buy_{key}"],
+            amount=self[amount_name] if amount_name in self.fields else None,
+            unit=unit,
+            place=self[f"place_{key}"],
+            expiry=self[f"expiry_{key}"],
+            summary=self._summary(key, suggestion),
+            open=bool(self[f"place_{key}"].errors or self[f"expiry_{key}"].errors),
+        )
+
+    @staticmethod
+    def _hint(names: tuple[str, ...], *, also: bool = False) -> str:
+        if not names:
+            return ""
+        joined = ", ".join(names)
+        return (
+            gettext("also for %(names)s") % {"names": joined}
+            if also
+            else (gettext("for %(names)s") % {"names": joined})
+        )
+
+    def _ingredient_row(self, line: GroceryLine, under: str | None = None) -> Row:
+        key = field_key(line.key)
+        others = tuple(name for name in line.needed_for if name != under)
+        hint = self._hint(others, also=under is not None)
+        if line.text:
+            needed = gettext("%(amount)s needed") % {"amount": line.text}
+            hint = f"{needed} · {hint}" if hint else needed
+        unit = str(line.item.unit)
+        return self._row(line.label, hint, key, f"amount_{key}", unit, line.suggestion)
+
+    def _meal_row(self, meal: MealLine) -> Row:
+        key = self.meal_key(meal)
+        return self._row(
+            meal.title, "", key, f"portions_{key}", gettext("portions"), meal.suggestion
         )
 
     @property
-    def to_buy_rows(self) -> list[IngredientRow]:
-        return [self._ingredient_row(line) for line in self.grocery.ingredients]
-
-    @property
-    def running_out_rows(self) -> list[IngredientRow]:
+    def running_out_rows(self) -> list[Row]:
         return [self._ingredient_row(line) for line in self.grocery.running_out]
 
     @property
-    def meal_rows(self) -> list[MealRow]:
-        rows = []
-        for meal in self.grocery.meals:
-            k = self.meal_key(meal)
-            rows.append(
-                MealRow(
-                    meal,
-                    self[f"buy_{k}"],
-                    self[f"portions_{k}"],
-                    self[f"place_{k}"],
-                    self[f"expiry_{k}"],
-                )
-            )
-        return rows
+    def meal_rows(self) -> list[Row]:
+        return [self._meal_row(meal) for meal in self.grocery.meals]
 
     @property
     def tool_rows(self) -> list[ToolRow]:
         return [ToolRow(tool, self[f"buy_{self.tool_key(tool)}"]) for tool in self.grocery.tools]
+
+    @property
+    def sections(self) -> list[Section]:
+        """The "to buy" rows (and, by recipe, the tools) laid out for the chosen grouping."""
+        if self.group == "recipe":
+            return [
+                Section(
+                    group.title,
+                    [self._ingredient_row(line, under=group.title) for line in group.lines],
+                    [ToolRow(t, self[f"buy_{self.tool_key(t)}"]) for t in group.tools],
+                )
+                for group in by_recipe(self.grocery)
+            ]
+        return [
+            Section(group.label, [self._ingredient_row(line) for line in group.lines], [])
+            for group in by_aisle(self.grocery)
+        ]
 
     def full_clean(self) -> None:
         super().full_clean()
@@ -162,12 +227,23 @@ class ShoppingForm(forms.Form):
         for name, errors in self.errors.items():
             if name not in self.fields:
                 continue
-            owner = labels.get(name.split("_", 1)[1], "")
+            owner = labels.get(name.split("_", 1)[1], "") or str(self[name].label)
             links.extend((self[name].auto_id, owner, str(message)) for message in errors)
         return links
 
+    def _forget_unticked_rows(self, cleaned: dict[str, Any]) -> None:
+        """A row that is not ticked is not applied, so a typo in it must not block the save."""
+        rows = [field_key(line.key) for line in self.ingredient_lines]
+        rows += [self.meal_key(meal) for meal in self.grocery.meals]
+        for key in rows:
+            if cleaned.get(f"buy_{key}"):
+                continue
+            for prefix in ("amount", "portions", "place", "expiry"):
+                self.errors.pop(f"{prefix}_{key}", None)
+
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
+        self._forget_unticked_rows(cleaned)
         ticked = False
         for line in self.ingredient_lines:
             k = field_key(line.key)

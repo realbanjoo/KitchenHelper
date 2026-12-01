@@ -14,6 +14,7 @@ A first ingredient and recipe catalog for trying out KitchenHelper. It is meant 
 | `default_shelf_life_days` | Days from purchase, as a starting suggestion. Empty means no expiry is suggested. |
 | `default_pack_size` | Typical purchase quantity in the ingredient's unit, as a suggestion. Empty for `level` ingredients (a new purchase counts as full) and for always-available ingredients. |
 | `always_available` | `true` for things always at hand, such as water: they appear in recipes but never go on grocery lists, never count as missing and are never subtracted from stock. `false` otherwise. |
+| `aisle` | Optional. Where to find it in a shop, used to group the grocery list: `produce`, `bakery`, `meat_fish`, `dairy_eggs`, `pantry`, `drinks`, `frozen` or `other` (the default). Seeding fills it for an existing ingredient only while that ingredient is still `other`; it never overwrites a choice. |
 
 ## Recipe files
 

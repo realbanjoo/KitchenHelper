@@ -77,32 +77,69 @@ def posted(household: Any, trip: dict[str, Any], **overrides: str) -> dict[str, 
     return data
 
 
-def test_the_page_is_pre_filled_from_the_list(
+def test_the_list_is_the_form_with_every_row_unticked_and_the_defaults_in_words(
     client: Client, ana: Any, household: Any, trip: dict[str, Any]
 ) -> None:
     client.force_login(ana)
-    page = client.get(url("shop", household)).content.decode()
-    assert re.search(r'<p class="crumb"><a href="[^"]*/groceries/">', page)
+    page = client.get(url("list", household)).content.decode()
     assert f'name="amount_{trip["flour"]}" value="1000"' in page and 'value="2027-12-01"' in page
     assert f'name="amount_{trip["salt"]}"' not in page  # salt is by level: no amount
     assert f'name="portions_{trip["meal"]}"' in page and f'name="buy_{trip["tool"]}"' in page
-    assert page.count("checked") >= 4
+    assert "checked" not in page.split("<form", 1)[1]  # nothing is ticked yet
     assert f'name="lines" value="{queries.grocery_list(household).signature}"' in page
-    assert page.count('class="button"') == 0 and "Save shopping" in page
+    assert page.count('class="button"') == 0 and "Add ticked items to stock" in page
+    assert "Pantry · expires" in page and "300 g needed · for Bread" in page
+    assert "I went shopping" not in page and "Tick all" in page
+
+
+def test_there_is_no_separate_review_page_any_more(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    response = client.get(url("shop", household) + "?group=recipe")
+    assert response.status_code == 301
+    assert response["Location"] == url("list", household) + "?group=recipe"
 
 
 def test_an_empty_list_has_nothing_to_record(client: Client, ana: Any, household: Any) -> None:
     client.force_login(ana)
-    response = client.get(url("shop", household), follow=True)
-    assert response.redirect_chain[-1][0] == url("list", household)
-    assert "Nothing to buy" in response.content.decode()
+    page = client.get(url("list", household)).content.decode()
+    assert "Nothing to buy" in page and "Add ticked items to stock" not in page
+
+
+def test_only_ticked_rows_are_recorded_even_when_others_were_edited(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any, salt: Any
+) -> None:
+    client.force_login(ana)
+    data = posted(household, trip)
+    for name in ("flour", "meal", "tool"):
+        del data[f"buy_{trip[name]}"]
+    data[f"amount_{trip['flour']}"] = "250"  # edited but not ticked
+    client.post(url("list", household), data)
+    assert StockItem.objects.filter(household=household, ingredient=flour).count() == 0
+    assert StockItem.objects.filter(household=household, ingredient=salt).count() == 1
+    assert not OwnedTool.objects.exists()
+
+
+def test_the_grouping_is_remembered_and_both_groupings_are_one_form(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    aisle = client.get(url("list", household)).content.decode()
+    assert '<a class="chip" href="?group=aisle" aria-current="true">' in aisle
+    recipe_view = client.get(url("list", household) + "?group=recipe").content.decode()
+    assert "<h3>Bread</h3>" in recipe_view and 'aria-current="true">Recipe' in recipe_view
+    again = client.get(url("list", household)).content.decode()
+    assert "<h3>Bread</h3>" in again  # remembered in the session
+    fields = re.findall(r'name="((?:buy|amount|place|expiry|portions)_[a-z0-9_]+)"', recipe_view)
+    assert len(fields) == len(set(fields))  # no field twice, whatever the grouping
 
 
 def test_saving_the_suggestion_adds_everything_and_clears_the_list(
     client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any, pan: Any
 ) -> None:
     client.force_login(ana)
-    response = client.post(url("shop", household), posted(household, trip), follow=True)
+    response = client.post(url("list", household), posted(household, trip), follow=True)
     assert response.redirect_chain[-1][0] == url("list", household)
     page = response.content.decode()
     assert "Wheat flour 1 kg" in page and "Pizza" in page
@@ -129,7 +166,7 @@ def test_the_user_can_edit_a_line_and_skip_others(
         },
     )
     del data[f"buy_{trip['tool']}"], data[f"buy_{trip['meal']}"]
-    client.post(url("shop", household), data)
+    client.post(url("list", household), data)
     (lot,) = StockItem.objects.filter(household=household, ingredient=flour)
     assert (lot.amount, lot.location, lot.expiry_date) == (D(250), "fridge", date(2027, 1, 5))
     assert StockEvent.objects.get(kind=EventKind.SHOPPED, item=lot).accepted_default is False
@@ -143,7 +180,7 @@ def test_ticking_nothing_is_an_error_and_changes_nothing(
 ) -> None:
     client.force_login(ana)
     data = {"lines": queries.grocery_list(household).signature}
-    response = client.post(url("shop", household), data)
+    response = client.post(url("list", household), data)
     assert response.status_code == 200 and "Tick what you bought" in response.content.decode()
     assert not StockItem.objects.exists()
 
@@ -153,7 +190,7 @@ def test_a_ticked_line_without_an_amount_keeps_the_input_and_says_what_to_fix(
 ) -> None:
     client.force_login(ana)
     data = posted(household, trip, **{f"amount_{trip['flour']}": ""})
-    response = client.post(url("shop", household), data)
+    response = client.post(url("list", household), data)
     page = response.content.decode()
     assert response.status_code == 200 and "Please fix the errors below" in page
     assert "Give an amount" in page and 'value="2027-12-01"' in page
@@ -168,8 +205,8 @@ def test_a_list_that_changed_meanwhile_reopens_fresh_and_applies_nothing(
     client.force_login(ana)
     stale = posted(household, trip)
     plan(household, recipe(ana, household, "Pie", (IngredientInput("Wheat flour", D(100)),)))
-    response = client.post(url("shop", household), stale, follow=True)
-    assert response.redirect_chain[-1][0] == url("shop", household)
+    response = client.post(url("list", household), stale, follow=True)
+    assert response.redirect_chain[-1][0] == url("list", household)
     assert "list changed" in response.content.decode()
     assert not StockItem.objects.exists()
 
@@ -179,8 +216,8 @@ def test_saving_twice_applies_it_once(
 ) -> None:
     client.force_login(ana)
     data = posted(household, trip)
-    client.post(url("shop", household), data)
-    client.post(url("shop", household), data)
+    client.post(url("list", household), data)
+    client.post(url("list", household), data)
     assert StockItem.objects.filter(household=household, ingredient=flour).count() == 1
 
 
@@ -190,7 +227,7 @@ def test_a_decimal_comma_is_accepted_in_french_and_names_do_not_depend_on_the_la
     client.force_login(ana)
     client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fr"
     data = posted(household, trip, **{f"amount_{trip['flour']}": "1,5"})
-    client.post(url("shop", household), data)
+    client.post(url("list", household), data)
     assert StockItem.objects.get(household=household, ingredient=flour).amount == D("1.5")
 
 
@@ -212,7 +249,7 @@ def test_a_level_ingredient_that_was_out_is_renewed_from_the_page(
         f"buy_i_{salt.pk}": "on",
         f"place_i_{salt.pk}": "cellar",
     }
-    client.post(url("shop", household), data)
+    client.post(url("list", household), data)
     (lot,) = StockItem.objects.filter(household=household, ingredient=salt)
     assert (lot.level, lot.location) == (Level.FULL, "cellar")
 
@@ -221,8 +258,8 @@ def test_only_members_can_open_or_save(
     client: Client, ana: Any, marc: Any, household: Any, trip: dict[str, Any]
 ) -> None:
     client.force_login(marc)
-    assert client.get(url("shop", household)).status_code == 404
-    assert client.post(url("shop", household), posted(household, trip)).status_code == 404
+    assert client.get(url("list", household)).status_code == 404
+    assert client.post(url("list", household), posted(household, trip)).status_code == 404
     assert not StockItem.objects.exists()
 
 
@@ -233,7 +270,7 @@ def test_forged_fields_for_lines_that_are_not_on_the_list_are_ignored(
     data = posted(
         household, trip, buy_i_9999="on", amount_i_9999="5", buy_m_9999="on", buy_t_nope="on"
     )
-    client.post(url("shop", household), data)
+    client.post(url("list", household), data)
     assert StockItem.objects.filter(household=household).count() == 3  # flour, salt, dish
 
 
@@ -245,15 +282,52 @@ def test_the_page_uses_a_fixed_number_of_queries(
     django_assert_max_num_queries: Any,
 ) -> None:
     client.force_login(ana)
-    client.get(url("shop", household))
+    client.get(url("list", household))
     with django_assert_max_num_queries(25):
-        client.get(url("shop", household))
+        client.get(url("list", household))
 
 
 def test_the_plan_item_for_a_bought_meal_becomes_an_eat_from_stock_item(
     client: Client, ana: Any, household: Any, trip: dict[str, Any]
 ) -> None:
     client.force_login(ana)
-    client.post(url("shop", household), posted(household, trip))
+    client.post(url("list", household), posted(household, trip))
     pizza = PlanEntry.objects.get(pk=trip["pizza"].pk)
     assert pizza.kind == Kind.STOCK and pizza.stock_item is not None
+
+
+def test_an_error_keeps_the_ticks_and_edits_and_opens_the_failing_details(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    flour = trip["flour"]
+    data = posted(household, trip, **{f"expiry_{flour}": "not a date"})
+    del data[f"buy_{trip['meal']}"]
+    page = client.post(url("list", household), data).content.decode()
+    assert "Please fix the errors below" in page and '<details class="shop-more" open>' in page
+    assert page.count(" checked") >= 3  # flour, salt and the tool stay ticked
+    assert f'href="#id_expiry_{flour}"' in page and 'aria-invalid="true"' in page
+    assert not StockItem.objects.exists()
+
+
+def test_the_list_page_uses_a_fixed_number_of_queries(
+    client: Client,
+    ana: Any,
+    household: Any,
+    trip: dict[str, Any],
+    django_assert_max_num_queries: Any,
+) -> None:
+    client.force_login(ana)
+    client.get(url("list", household))
+    with django_assert_max_num_queries(25):
+        client.get(url("list", household) + "?group=recipe")
+
+
+def test_a_typo_in_a_row_that_is_not_ticked_does_not_block_the_save(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], salt: Any
+) -> None:
+    client.force_login(ana)
+    data = posted(household, trip, **{f"amount_{trip['flour']}": "abc"})
+    del data[f"buy_{trip['flour']}"]  # the flour row is not ticked: its typo is ignored
+    client.post(url("list", household), data)
+    assert StockItem.objects.filter(household=household, ingredient=salt).count() == 1

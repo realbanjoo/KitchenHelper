@@ -92,3 +92,10 @@ def test_tools_need_both_names_and_a_unique_key() -> None:
     with pytest.raises(IntegrityError), transaction.atomic():
         Tool.objects.create(key="pot", name_en="Pot", name_fr="")
     assert Tool(key="pan", name_en="Pan", name_fr="Poêle").name_for("fr") == "Poêle"
+
+
+def test_aisles_are_declared_in_shopping_walk_order() -> None:
+    from catalog.models import AISLE_ORDER, Aisle
+
+    assert AISLE_ORDER[0] == "produce" and AISLE_ORDER[-1] == "other"
+    assert len(set(AISLE_ORDER)) == len(Aisle.values) == 8

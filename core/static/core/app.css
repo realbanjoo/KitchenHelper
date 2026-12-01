@@ -419,11 +419,21 @@ details[open] > summary::after { transform: rotate(180deg); }
 fieldset.cook-line { border: 0; margin: 0; min-width: 0; }
 .hint { margin: 0; }
 
-/* ---- Groceries ---- */
-.grocery-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
-.grocery-name { font-weight: 600; }
-.grocery-list .amount { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+/* ---- Groceries: one compact checklist ---- */
 .shop-form { max-width: 48rem; }
-fieldset.shop-row { border: 0; border-bottom: 1px solid var(--line); margin: 0; min-width: 0; padding: var(--space-3) 0; display: grid; gap: var(--space-2); }
+.grocery-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.grocery-bar .chips { margin: 0; }
+.shop-form h3 { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-s); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+fieldset.shop-row { border: 0; border-bottom: 1px solid var(--line); margin: 0; min-width: 0; padding: var(--space-1) 0; display: grid; gap: 0; }
 fieldset.shop-row:last-child { border-bottom: 0; }
-.shop-row label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.shop-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.shop-row label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; flex: 1 1 auto; min-width: 0; }
+.shop-row label.check input { flex: none; width: 24px; height: 24px; }
+.shop-amount { display: flex; align-items: center; gap: var(--space-1); flex: none; }
+.shop-amount input { width: 6rem; text-align: right; font-variant-numeric: tabular-nums; }
+.shop-more { margin: 0 0 var(--space-1) calc(24px + var(--space-2)); }
+.shop-more summary { min-height: 32px; display: flex; align-items: center; color: var(--muted); font-size: var(--text-s); cursor: pointer; }
+.shop-more-fields { display: grid; gap: var(--space-2); padding: var(--space-2) 0; }
+@media (min-width: 30rem) { .shop-more-fields { grid-template-columns: 1fr 1fr; } }

@@ -307,7 +307,9 @@ def test_discarding_asks_why_and_records_it(
     client: Client, ana: Any, household: Any, line: StockItem
 ) -> None:
     client.force_login(ana)
-    assert "Why?" in client.get(url("discard", household, item_id=line.pk)).content.decode()
+    assert (
+        "Why? (optional)" in client.get(url("discard", household, item_id=line.pk)).content.decode()
+    )
     client.post(url("discard", household, item_id=line.pk), {"reason": "spoiled"})
     assert not StockItem.objects.exists()
     assert StockEvent.objects.get(kind=EventKind.DISCARDED).reason == "spoiled"
@@ -359,3 +361,31 @@ def test_search_and_amount_fields_ask_the_phone_keyboard_for_the_right_enter_key
     assert 'type="search"' in search and 'enterkeyhint="search"' in search
     add = client.get(url("add_catalog", household, key="flour")).content.decode()
     assert 'enterkeyhint="done"' in add
+
+
+def test_the_reason_for_throwing_away_is_optional(
+    client: Client, ana: Any, household: Any, line: StockItem
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("discard", household, item_id=line.pk)).content.decode()
+    assert "No reason" in page
+    client.post(url("discard", household, item_id=line.pk), {"reason": ""})
+    assert not StockItem.objects.exists()
+    assert StockEvent.objects.get(kind=EventKind.DISCARDED).reason == ""
+
+
+def test_a_forged_reason_is_still_refused(
+    client: Client, ana: Any, household: Any, line: StockItem
+) -> None:
+    client.force_login(ana)
+    response = client.post(url("discard", household, item_id=line.pk), {"reason": "because"})
+    assert response.status_code == 200 and StockItem.objects.exists()
+
+
+def test_history_shows_no_reason_when_none_was_given(
+    client: Client, ana: Any, household: Any, line: StockItem
+) -> None:
+    client.force_login(ana)
+    client.post(url("discard", household, item_id=line.pk), {"reason": ""})
+    page = client.get(url("history", household)).content.decode()
+    assert "Discarded" in page and "Spoiled" not in page and "Expired" not in page

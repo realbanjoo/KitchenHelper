@@ -66,7 +66,7 @@ class Dataset:
 
 def _load_ingredients(text: str) -> DatasetReport:
     parsed = parse_ingredients(text)
-    result = apply_ingredients(parsed.rows, update_existing=False)
+    result = apply_ingredients(parsed.rows, update_existing=False, fill_blank_aisle=True)
     return DatasetReport("ingredients", result.created, result.skipped, parsed.errors)
 
 

@@ -11,60 +11,64 @@
       <p><a class="button secondary" href="{% url 'plans:plan' household_id=household.pk %}">{% trans "Go to the plan" %}</a></p>
     </div>
   {% else %}
-    <div class="actions">
-      <a class="button" href="{% url 'groceries:shop' household_id=household.pk %}">{% trans "I went shopping" %}</a>
-    </div>
-    <p class="muted">{% trans "Worked out from your plan and your stock, so it is always up to date." %}</p>
+    <p class="muted">{% trans "Worked out from your plan and your stock, so it is always up to date. Tick what you bought, change it if needed, then save." %}</p>
 
-    {% if grocery.ingredients %}
-      <section class="section">
-        <h2>{% trans "To buy" %}</h2>
-        <ul class="plain-list grocery-list">
-          {% for line in grocery.ingredients %}
-            <li>
-              <span class="grocery-name">{{ line.label }}</span>
-              {% if line.text %}<strong class="amount">{{ line.text }}</strong>{% else %}<span class="badge">{% trans "out" %}</span>{% endif %}
-              <span class="muted">{% blocktrans with names=line.needed_for|join:", " %}for {{ names }}{% endblocktrans %}</span>
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
+    <form method="post" class="stack shop-form">
+      {% csrf_token %}
+      {{ form.lines }}
+      {% if form.errors %}
+        <div class="form-error" role="alert" tabindex="-1" autofocus id="shop-errors">
+          {% trans "Please fix the errors below." %}
+          <ul>
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            {% for id, owner, message in form.error_links %}<li><a href="#{{ id }}">{{ owner }}: {{ message }}</a></li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
 
-    {% if grocery.running_out %}
-      <section class="section">
-        <h2>{% trans "Running out" %}</h2>
-        <ul class="plain-list grocery-list">
-          {% for line in grocery.running_out %}
-            <li><span class="grocery-name">{{ line.label }}</span> <span class="badge">{% trans "out" %}</span></li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
+      <div class="grocery-bar">
+        <nav class="chips" aria-label="{% trans 'Group by' %}">
+          <a class="chip" href="?group=aisle"{% if group == "aisle" %} aria-current="true"{% endif %}>{% trans "Aisle" %}</a>
+          <a class="chip" href="?group=recipe"{% if group == "recipe" %} aria-current="true"{% endif %}>{% trans "Recipe" %}</a>
+        </nav>
+        <button type="button" class="quiet" data-tick-all hidden>{% trans "Tick all" %}</button>
+      </div>
 
-    {% if grocery.meals %}
-      <section class="section">
-        <h2>{% trans "Ready meals" %}</h2>
-        <ul class="plain-list grocery-list">
-          {% for meal in grocery.meals %}
-            <li><span class="grocery-name">{{ meal.title }}</span> <span class="muted">· {% blocktrans count n=meal.portions %}{{ n }} portion{% plural %}{{ n }} portions{% endblocktrans %}</span></li>
+      {% if form.sections %}
+        <section class="section">
+          <h2>{% trans "To buy" %}</h2>
+          {% for section in form.sections %}
+            <h3>{{ section.title }}</h3>
+            {% for row in section.rows %}{% include "groceries/_row.html" %}{% endfor %}
+            {% for row in section.tools %}{% include "groceries/_tool_row.html" %}{% endfor %}
           {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
+        </section>
+      {% endif %}
 
-    {% if grocery.tools %}
-      <section class="section">
-        <h2>{% trans "Tools" %}</h2>
-        <ul class="plain-list grocery-list">
-          {% for tool in grocery.tools %}
-            <li>
-              <span class="grocery-name">{{ tool.label }}</span>
-              <span class="muted">{% blocktrans with names=tool.needed_for|join:", " %}for {{ names }}{% endblocktrans %}</span>
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
+      {% if form.running_out_rows %}
+        <section class="section">
+          <h2>{% trans "Running out" %}</h2>
+          {% for row in form.running_out_rows %}{% include "groceries/_row.html" %}{% endfor %}
+        </section>
+      {% endif %}
+
+      {% if form.meal_rows %}
+        <section class="section">
+          <h2>{% trans "Ready meals" %}</h2>
+          {% for row in form.meal_rows %}{% include "groceries/_row.html" %}{% endfor %}
+        </section>
+      {% endif %}
+
+      {% if group != "recipe" and form.tool_rows %}
+        <section class="section">
+          <h2>{% trans "Tools" %}</h2>
+          {% for row in form.tool_rows %}{% include "groceries/_tool_row.html" with show_hint=True %}{% endfor %}
+        </section>
+      {% endif %}
+
+      <div class="actions">
+        <button type="submit">{% trans "Add ticked items to stock" %}</button>
+      </div>
+    </form>
   {% endif %}
 {% endblock %}

@@ -19,6 +19,22 @@ MEASURE_TYPE_CHOICES = [(member.value, member.value.capitalize()) for member in 
 LOCATION_CHOICES = [(member.value, member.value.capitalize()) for member in StorageLocation]
 
 
+class Aisle(models.TextChoices):
+    """Where to find an ingredient in a shop. Declared in the order a shopper walks."""
+
+    PRODUCE = "produce", _("Produce")
+    BAKERY = "bakery", _("Bakery")
+    MEAT_FISH = "meat_fish", _("Meat and fish")
+    DAIRY_EGGS = "dairy_eggs", _("Dairy and eggs")
+    PANTRY = "pantry", _("Dry goods")
+    DRINKS = "drinks", _("Drinks")
+    FROZEN = "frozen", _("Frozen")
+    OTHER = "other", _("Other")
+
+
+AISLE_ORDER = tuple(member.value for member in Aisle)
+
+
 class Ingredient(models.Model):
     """Something to cook with or eat. Its unit is the same everywhere it is used."""
 
@@ -47,6 +63,7 @@ class Ingredient(models.Model):
         default=False,
         help_text=_("Always at hand (like water): never on a grocery list or in stock."),
     )
+    aisle = models.CharField(_("aisle"), max_length=12, choices=Aisle.choices, default=Aisle.OTHER)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -84,7 +84,7 @@ def test_a_new_row_in_the_source_is_added_on_the_next_run(tmp_path: Path) -> Non
 
 
 def test_invalid_rows_are_reported_and_valid_rows_are_still_added(tmp_path: Path) -> None:
-    header = ",".join(INGREDIENT_COLUMNS)
+    header = ",".join(INGREDIENT_COLUMNS[:-1])
     (tmp_path / "ingredients.csv").write_text(
         f"{header}\nflour,Flour,Farine,weight,g,pantry,365,1000,false\nbad,Bad,Mauvais,weight,g,attic,1,1,false\n",
         encoding="utf-8",
@@ -213,3 +213,12 @@ def test_the_command_logs_the_reason_when_seeding_fails(
         call_command("seed_catalog", stdout=StringIO(), stderr=StringIO())
     failed = [r.getMessage() for r in caplog.records if "seeding failed" in r.getMessage()]
     assert failed and "ingredients.csv" in failed[0]
+
+
+def test_seeding_fills_a_missing_aisle_but_never_overwrites_a_chosen_one() -> None:
+    seed_catalog(DirectorySource(STARTER))
+    Ingredient.objects.filter(key="milk").update(aisle="other")  # seeded before aisles existed
+    Ingredient.objects.filter(key="flour").update(aisle="drinks")  # chosen by an admin
+    seed_catalog(DirectorySource(STARTER))
+    assert Ingredient.objects.get(key="milk").aisle == "dairy_eggs"
+    assert Ingredient.objects.get(key="flour").aisle == "drinks"

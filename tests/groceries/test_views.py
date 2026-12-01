@@ -55,9 +55,9 @@ def test_the_list_shows_each_section_with_amounts_and_who_needs_what(
     page = client.get(url("list", household)).content.decode()
     for heading in ("To buy", "Running out", "Ready meals", "Tools"):
         assert f"<h2>{heading}</h2>" in page
-    assert "Wheat flour" in page and "300 g" in page and "for Bread" in page
-    assert "Salt" in page and "Pizza" in page and "2 portions" in page and "Pan" in page
-    assert page.count('class="button"') == 1 and url("shop", household) in page
+    assert "Wheat flour" in page and "300 g needed" in page and "for Bread" in page
+    assert "Salt" in page and "Pizza" in page and "portions" in page and "Pan" in page
+    assert page.count("<button") >= 1 and "Add ticked items to stock" in page
 
 
 def test_a_covered_plan_leaves_nothing_to_buy(

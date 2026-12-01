@@ -14,7 +14,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from catalog.measures import Level, MeasureType
-from catalog.models import Ingredient
+from catalog.models import AISLE_ORDER, Aisle, Ingredient
 from core.i18n import normalize
 from groceries.suggestions import suggest_purchase
 from households.models import Household
@@ -36,6 +36,10 @@ class GroceryLine:
     text: str
     needed_for: tuple[str, ...]
     suggestion: Suggestion
+
+    @property
+    def aisle(self) -> str:
+        return self.item.aisle
 
 
 @dataclass(frozen=True)
@@ -67,6 +71,7 @@ class GroceryList:
     running_out: tuple[GroceryLine, ...]
     meals: tuple[MealLine, ...]
     tools: tuple[ToolLine, ...]
+    plan_order: tuple[str, ...] = ()  # titles of the planned items, in the order they were added
 
     @property
     def is_empty(self) -> bool:
@@ -196,8 +201,64 @@ def grocery_list(household: Household, *, today: date | None = None) -> GroceryL
         if entry.kind == Kind.BOUGHT
     ]
     return GroceryList(
-        ingredients=tuple(sorted(to_buy, key=lambda line: line.label.casefold())),
-        running_out=tuple(sorted(running, key=lambda line: line.label.casefold())),
+        ingredients=tuple(sorted(to_buy, key=lambda line: normalize(line.label))),
+        running_out=tuple(sorted(running, key=lambda line: normalize(line.label))),
         meals=tuple(meals),
-        tools=tuple(sorted(_tools(entries, covered), key=lambda tool: tool.label.casefold())),
+        tools=tuple(sorted(_tools(entries, covered), key=lambda tool: normalize(tool.label))),
+        plan_order=tuple(dict.fromkeys(entry.title for entry in entries)),
+    )
+
+
+# --- Grouping: how the list is laid out. It never changes what is on it. ---------------------
+
+
+@dataclass(frozen=True)
+class AisleGroup:
+    aisle: str
+    label: str
+    lines: tuple[GroceryLine, ...]
+
+
+@dataclass(frozen=True)
+class RecipeGroup:
+    title: str
+    lines: tuple[GroceryLine, ...]
+    tools: tuple[ToolLine, ...]
+
+
+def by_aisle(grocery: GroceryList) -> tuple[AisleGroup, ...]:
+    """The "to buy" lines grouped by aisle in shopping order, sorted by name inside each."""
+    groups = []
+    for aisle in AISLE_ORDER:
+        # A value outside the list (never expected) is shown with "other" rather than dropped.
+        lines = tuple(
+            line
+            for line in grocery.ingredients
+            if line.aisle == aisle or (aisle == Aisle.OTHER and line.aisle not in AISLE_ORDER)
+        )
+        if lines:
+            groups.append(AisleGroup(aisle, str(Aisle(aisle).label), lines))
+    return tuple(groups)
+
+
+def _first_title(needed_for: tuple[str, ...], order: tuple[str, ...]) -> str:
+    return min(needed_for, key=lambda title: order.index(title) if title in order else len(order))
+
+
+def by_recipe(grocery: GroceryList) -> tuple[RecipeGroup, ...]:
+    """One group per planned item that has something to buy, in plan order.
+
+    An ingredient or tool needed by several items appears once, under the first of them.
+    """
+    order = grocery.plan_order
+    lines: dict[str, list[GroceryLine]] = {}
+    tools: dict[str, list[ToolLine]] = {}
+    for line in grocery.ingredients:
+        lines.setdefault(_first_title(line.needed_for, order), []).append(line)
+    for tool in grocery.tools:
+        tools.setdefault(_first_title(tool.needed_for, order), []).append(tool)
+    titles = [title for title in order if title in lines or title in tools]
+    return tuple(
+        RecipeGroup(title, tuple(lines.get(title, ())), tuple(tools.get(title, ())))
+        for title in titles
     )

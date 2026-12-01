@@ -24,7 +24,7 @@ from catalog.csv_io import (
 pytestmark = pytest.mark.unit
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(INGREDIENT_COLUMNS)
+HEADER = ",".join(INGREDIENT_COLUMNS[:-1])  # files without the optional aisle column
 GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false"
 
 
@@ -62,7 +62,7 @@ def test_a_good_row_becomes_a_typed_row() -> None:
 
 
 def test_empty_optional_cells_become_none_and_always_available_defaults_to_false() -> None:
-    text = f"{','.join(INGREDIENT_COLUMNS[:-1])}\nsalt,Salt,Sel,level,level,pantry,,\n"
+    text = f"{','.join(INGREDIENT_COLUMNS[:-2])}\nsalt,Salt,Sel,level,level,pantry,,\n"
     row = parse_ingredients(text).rows[0]
     assert (row.default_shelf_life_days, row.default_pack_size, row.always_available) == (
         None,
@@ -176,3 +176,34 @@ def test_a_cell_larger_than_the_csv_module_allows_is_a_file_error_not_a_crash() 
     huge = "x" * 200_000
     with pytest.raises(CatalogFileError, match="not valid CSV"):
         parse_tools(f"key,name_en,name_fr\npan,{huge},Poele\n")
+
+
+# --- The optional aisle column ---
+
+
+def test_a_file_without_the_aisle_column_leaves_aisles_alone() -> None:
+    (row,) = parse_ingredients(ingredients(GOOD)).rows
+    assert row.aisle is None
+
+
+def test_an_aisle_is_read_and_exported_again() -> None:
+    header = ",".join(INGREDIENT_COLUMNS)
+    text = f"{header}\n{GOOD},pantry\n"
+    (row,) = parse_ingredients(text).rows
+    assert row.aisle == "pantry"
+    exported = export_ingredients([row])
+    assert exported.splitlines()[0] == header and exported.splitlines()[1].endswith(",pantry")
+    assert parse_ingredients(exported).rows == (row,)
+
+
+def test_an_unknown_aisle_is_reported_with_its_line() -> None:
+    header = ",".join(INGREDIENT_COLUMNS)
+    result = parse_ingredients(f"{header}\n{GOOD},aisle3\n")
+    assert result.rows == ()
+    assert [(error.line, error.field) for error in result.errors] == [(2, "aisle")]
+
+
+def test_every_starter_ingredient_has_an_aisle_but_a_few() -> None:
+    result = parse_ingredients((STARTER / "ingredients.csv").read_text(encoding="utf-8"))
+    unplaced = {row.key for row in result.rows if row.aisle == "other"}
+    assert unplaced == {"water", "cooked_rice", "cooked_pasta"}

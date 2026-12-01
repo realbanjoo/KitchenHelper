@@ -109,10 +109,11 @@ def test_the_move_form_takes_a_place_a_date_and_optional_portions() -> None:
     assert "portions" not in MoveForm({}, measure_type=MeasureType.LEVEL).fields
 
 
-def test_the_discard_form_needs_a_known_reason() -> None:
+def test_the_discard_form_takes_an_optional_known_reason() -> None:
     assert DiscardForm({"reason": "spoiled"}).is_valid()
     assert not DiscardForm({"reason": "because"}).is_valid()
-    assert not DiscardForm({}).is_valid()
+    assert DiscardForm({"reason": ""}).is_valid()  # a reason is optional
+    assert DiscardForm({}).is_valid()
 
 
 def test_the_dish_form_needs_a_name_and_portions() -> None:

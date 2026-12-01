@@ -301,3 +301,9 @@ def test_splitting_a_line_also_respects_the_household_limit(
         )
     item.refresh_from_db()
     assert item.amount == Decimal("500")
+
+
+def test_a_line_can_be_discarded_without_a_reason(ana: Any, household: Any, flour: Any) -> None:
+    item = stock(ana, household, flour)
+    removal.discard_stock(actor=ana, household=household, item=item, reason="")
+    assert StockEvent.objects.get(kind=EventKind.DISCARDED).reason == ""

@@ -27,6 +27,7 @@ def row(key: str = "flour", **overrides: object) -> IngredientRow:
         "default_shelf_life_days": 365,
         "default_pack_size": Decimal("1000"),
         "always_available": False,
+        "aisle": "other",
     }
     fields.update(overrides)
     return IngredientRow(**fields)  # type: ignore[arg-type]
@@ -69,3 +70,22 @@ def test_database_rows_can_be_turned_back_into_rows() -> None:
     assert [r.key for r in ingredient_rows_from_db()] == ["a", "b"]
     assert ingredient_rows_from_db()[0] == row("a")
     assert tool_rows_from_db() == [ToolRow("pot", "Pot", "Casserole")]
+
+
+def test_updating_from_a_file_without_an_aisle_column_keeps_the_aisles() -> None:
+    from catalog.csv_io import parse_ingredients
+    from catalog.models import Ingredient
+    from catalog.services import apply_ingredients
+
+    header = (
+        "key,name_en,name_fr,measure_type,unit,default_location,"
+        "default_shelf_life_days,default_pack_size"
+    )
+    Ingredient.objects.create(
+        key="flour", name_en="Flour", name_fr="Farine", measure_type="weight", unit="g",
+        default_location="pantry", aisle="pantry",
+    )  # fmt: skip
+    text = f"{header}\nflour,Plain flour,Farine,weight,g,pantry,365,1000\n"
+    apply_ingredients(parse_ingredients(text).rows, update_existing=True)
+    flour = Ingredient.objects.get(key="flour")
+    assert (flour.name_en, flour.aisle) == ("Plain flour", "pantry")

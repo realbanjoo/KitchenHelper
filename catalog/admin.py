@@ -164,8 +164,9 @@ class IngredientAdmin(CatalogAdmin):
         "default_location",
         "default_shelf_life_days",
         "always_available",
+        "aisle",
     )
-    list_filter = ("measure_type", "default_location", "always_available")
+    list_filter = ("measure_type", "default_location", "always_available", "aisle")
     ordering = ("key",)
 
     @staticmethod

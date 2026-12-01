@@ -113,7 +113,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         "recipe-form": f"/h/{hid}/recipes/{recipe.pk}/edit/",
         "history": f"/h/{hid}/stock/history/",
         "groceries": f"/h/{hid}/groceries/",
-        "shop": f"/h/{hid}/groceries/shop/",
+        "groceries-recipe": f"/h/{hid}/groceries/?group=recipe",
         "more": f"/h/{hid}/more/",
         "tools": f"/h/{hid}/tools/",
         "members": f"/h/{hid}/",
