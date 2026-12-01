@@ -27,6 +27,7 @@ def current_tab(page: str) -> str | None:
         ("inventory:history", "Stock"),
         ("inventory:add_dish", "Stock"),
         ("recipes:list", "Recipes"),
+        ("plans:plan", "Plan"),
         ("inventory:tools", "Tools"),
         ("households:detail", "Members"),
     ],

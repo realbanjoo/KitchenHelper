@@ -303,7 +303,7 @@ button.owned { background: var(--primary); color: var(--on-primary); }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs-title { display: none; }
-.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 var(--space-1); }
+.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 var(--space-1); }
 .tab {
   display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 6px var(--space-1);
   padding: 0 var(--space-2); color: var(--muted); font-weight: 600; text-decoration: none;
@@ -315,8 +315,9 @@ button.owned { background: var(--primary); color: var(--on-primary); }
   text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px;
 }
 body:has(.tabs) .container { padding-bottom: 96px; }
-@media (max-width: 24rem) {
-  .tab { padding: 0 2px; margin: 6px 2px; font-size: 0.85rem; }
+@media (max-width: 30rem) {
+  .tabs-inner { padding: 0; }
+  .tab { padding: 0 1px; margin: 6px 1px; font-size: 0.78rem; letter-spacing: -0.01em; }
 }
 
 /* ---- Recipes ---- */
@@ -366,7 +367,7 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   body:has(.tabs) .container { max-width: none; margin: 0; padding: var(--space-4) 0 var(--space-8); }
   html { scroll-padding-bottom: 0; }
   .tabs { position: static; background: none; border: 0; border-bottom: 1px solid var(--line); padding: var(--space-3) 0 0; }
-  .tabs-inner { max-width: none; grid-template-columns: repeat(4, max-content); gap: var(--space-1); padding: 0 0 var(--space-3); }
+  .tabs-inner { max-width: none; grid-template-columns: repeat(5, max-content); gap: var(--space-1); padding: 0 0 var(--space-3); }
   .tab { margin: 0; padding: 0 var(--space-6); }
   .card-grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
   .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -385,3 +386,12 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   .tab { justify-content: flex-start; padding: 0 var(--space-4); }
   .recipe-aside { position: sticky; top: var(--space-4); }
 }
+
+/* ---- Plan ---- */
+.plan-item { display: grid; align-content: start; gap: var(--space-2); }
+.plan-item .notice { margin: 0; }
+.plan-item .actions { margin: var(--space-1) 0 0; }
+.plain-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.plain-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.plain-list li:last-child { border-bottom: 0; }
+.recently-done summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }

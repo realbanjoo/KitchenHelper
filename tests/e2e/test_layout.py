@@ -16,6 +16,7 @@ from playwright.sync_api import Browser, Page
 from catalog.models import Ingredient, Tool
 from households import services as household_services
 from inventory.models import StockItem, StockKind
+from plans.models import PlanEntry
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 
@@ -89,6 +90,14 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
             (ToolInput("Pan", True), ToolInput("Whisk", False)),
         ),
     )
+    PlanEntry.objects.create(
+        household=household,
+        kind="cook",
+        recipe=recipe,
+        servings=8,
+        title="Sunday pancakes with a rather long name to test wrapping",
+    )
+    PlanEntry.objects.create(household=household, kind="bought", title="Pizza", servings=2)
     base = live_server.url  # type: ignore[attr-defined]
     signed_in = Client()
     signed_in.force_login(cook)  # one session for every size: sign-in attempts are rate limited
@@ -97,6 +106,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
     pages = {
         "stock": f"/h/{hid}/stock/",
         "recipes": f"/h/{hid}/recipes/",
+        "plan": f"/h/{hid}/plan/",
         "recipe": f"/h/{hid}/recipes/{recipe.pk}/",
         "recipe-form": f"/h/{hid}/recipes/{recipe.pk}/edit/",
         "history": f"/h/{hid}/stock/history/",
