@@ -10,6 +10,7 @@ from plans.models import PlanEntry
 class PlanEntryAdmin(admin.ModelAdmin):
     list_display = ("title", "household", "kind", "servings", "status", "created_at")
     list_filter = ("kind", "status")
+    list_select_related = ("household",)
     search_fields = ("title", "household__name")
     readonly_fields = [field.name for field in PlanEntry._meta.fields]
 

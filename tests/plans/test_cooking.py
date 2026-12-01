@@ -392,3 +392,87 @@ def test_another_households_item_is_not_found(
 def test_outsiders_cannot_cook(marc: Any, household: Any, pancakes: Recipe) -> None:
     with pytest.raises(PermissionDeniedError):
         cooked(marc, household, planned(household, pancakes))
+
+
+def test_a_level_step_skips_a_line_that_is_already_out_and_uses_one_with_stock(
+    ana: Any, household: Any, pancakes: Recipe, salt: Any
+) -> None:
+    out = inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=salt,
+        amount=None,
+        level=Level.OUT,
+        location="pantry",
+        expiry_date=date(2026, 12, 5),
+    )
+    plenty = inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=salt,
+        amount=None,
+        level=Level.FULL,
+        location="pantry",
+        expiry_date=date(2027, 6, 1),
+    )
+    result = cooked(
+        ana,
+        household,
+        planned(household, pancakes),
+        level_steps=frozenset({line_ids(pancakes)["Salt"]}),
+    )
+    out.refresh_from_db()
+    plenty.refresh_from_db()
+    assert (out.level, plenty.level) == (Level.OUT, Level.A_LOT)
+    assert [line.label for line in result.taken] == ["Salt"] and result.missing == ()
+
+
+def test_a_level_step_uses_the_earliest_expiring_line_and_undated_lines_last(
+    ana: Any, household: Any, pancakes: Recipe, salt: Any
+) -> None:
+    undated = inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=salt,
+        amount=None,
+        level=Level.FULL,
+        location="pantry",
+        expiry_date=None,
+    )
+    dated = inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=salt,
+        amount=None,
+        level=Level.FULL,
+        location="pantry",
+        expiry_date=date(2027, 1, 1),
+    )
+    cooked(
+        ana,
+        household,
+        planned(household, pancakes),
+        level_steps=frozenset({line_ids(pancakes)["Salt"]}),
+    )
+    undated.refresh_from_db()
+    dated.refresh_from_db()
+    assert (dated.level, undated.level) == (Level.A_LOT, Level.FULL)
+
+
+def test_an_extra_level_line_that_is_already_out_is_reported_not_raised(
+    ana: Any, household: Any, pancakes: Recipe, salt: Any
+) -> None:
+    out = inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=salt,
+        amount=None,
+        level=Level.OUT,
+        location="pantry",
+        expiry_date=None,
+    )
+    entry = planned(household, pancakes)
+    result = cooked(ana, household, entry, extra_lines=(ExtraLine(out.pk, D(1)),))
+    assert [line.label for line in result.missing] == ["Salt"]
+    entry.refresh_from_db()
+    assert entry.status == Status.DONE

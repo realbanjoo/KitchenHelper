@@ -15,6 +15,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import F, Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
@@ -186,7 +187,6 @@ class ResultLine:
 class CookResult:
     """What cooking did: ingredients taken, other lines used, portions stored, what was short."""
 
-    """What cooking did: ingredients taken, other lines used, portions stored, what was short."""
     taken: tuple[ResultLine, ...]
     extras: tuple[ResultLine, ...]
     stored: tuple[ResultLine, ...]
@@ -220,23 +220,25 @@ def _is_level(line: RecipeIngredient) -> bool:
 
 
 def _step_down_one(actor: User, household: Household, item: Ingredient | CustomIngredient) -> bool:
-    """Lower the level of the first stock line of this ingredient. False if there is none."""
+    """Lower the level of the first line of this ingredient that is not already out.
+
+    Lines are tried earliest expiry first (undated last). False if none can be lowered.
+    """
     field = (
         {"custom_ingredient": item} if isinstance(item, CustomIngredient) else {"ingredient": item}
     )
-    line = (
+    lines = (
         StockItem.objects.select_for_update(of=("self",))
         .filter(household=household, **field)
-        .order_by("expiry_date", "id")
-        .first()
+        .order_by(F("expiry_date").asc(nulls_last=True), "id")
     )
-    if line is None:
-        return False
-    try:
-        removal.use_stock(actor=actor, household=household, item=line, amount=None)
-    except AlreadyOutError:
-        return False
-    return True
+    for line in lines:
+        try:
+            removal.use_stock(actor=actor, household=household, item=line, amount=None)
+        except AlreadyOutError:
+            continue
+        return True
+    return False
 
 
 def _use_extra(
@@ -249,7 +251,10 @@ def _use_extra(
         return None, ResultLine(_("An item"), _("is no longer in your stock"))
     name = line.display_name
     if line.amount is None:  # a level: one step down
-        removal.use_stock(actor=actor, household=household, item=line, amount=None)
+        try:
+            removal.use_stock(actor=actor, household=household, item=line, amount=None)
+        except AlreadyOutError:
+            return None, ResultLine(name, _("none left"))
         return ResultLine(name, _("one level lower")), None
     held = line.amount
     used = min(extra.amount, held)
@@ -266,6 +271,22 @@ def _use_extra(
     return ResultLine(name, show(used)), ResultLine(name, show(short)) if short > ZERO else None
 
 
+def _lock_stock(household: Household, lines: dict[int, RecipeIngredient], data: CookInput) -> None:
+    """Lock every stock line this cooking may touch in one fixed order (by id).
+
+    Two members cooking at once then wait for each other instead of deadlocking on PostgreSQL.
+    """
+    wanted = Q(pk__in=[extra.stock_item_id for extra in data.extra_lines])
+    ingredient_ids = [line.ingredient_id for line in lines.values() if line.ingredient_id]
+    custom_ids = [line.custom_ingredient_id for line in lines.values() if line.custom_ingredient_id]
+    wanted |= Q(ingredient_id__in=ingredient_ids) | Q(custom_ingredient_id__in=custom_ids)
+    list(
+        StockItem.objects.select_for_update(of=("self",))
+        .filter(wanted, household=household)
+        .order_by("id")
+    )
+
+
 @transaction.atomic
 def cook_entry(
     *, actor: User, household: Household, entry: PlanEntry, data: CookInput
@@ -276,6 +297,7 @@ def cook_entry(
     recipe = _recipe_of(current)
     lines = {line.pk: line for line in _recipe_lines(recipe)}
     _validate(data, lines)
+    _lock_stock(household, lines, data)
 
     taken: list[ResultLine] = []
     missing: list[ResultLine] = []

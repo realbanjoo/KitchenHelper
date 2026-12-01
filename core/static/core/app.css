@@ -229,7 +229,8 @@ form.stack .actions { margin-bottom: 0; }
   border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .card-grid { display: grid; gap: var(--space-3); }
-.card-grid > .card { margin: 0; }
+.card-grid > .card, .card-grid > li > .card { margin: 0; }
+.plain-grid { list-style: none; margin: 0; padding: 0; }
 .card-link {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   color: var(--ink); text-decoration: none; min-height: 64px;
@@ -318,7 +319,7 @@ button.owned { background: var(--primary); color: var(--on-primary); }
 body:has(.tabs) .container { padding-bottom: 96px; }
 @media (max-width: 30rem) {
   .tabs-inner { padding: 0; }
-  .tab { padding: 0 1px; margin: 6px 1px; font-size: 0.78rem; letter-spacing: -0.01em; }
+  .tab { padding: 0 1px; margin: 6px 1px; font-size: 0.78rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 }
 
 /* ---- Recipes ---- */
@@ -391,6 +392,8 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 /* ---- Plan ---- */
 .plan-item { display: grid; align-content: start; gap: var(--space-2); }
 .plan-item .notice { margin: 0; }
+.item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.item-head .card-title { margin: 0; }
 .plan-item .actions { margin: var(--space-1) 0 0; }
 .plain-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .plain-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
@@ -406,3 +409,11 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 .stored-row label:last-child { grid-column: 1 / -1; }
 .section summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .split-rows summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
+
+/* Disclosure sections show a chevron, since the native marker is hidden by the flex layout */
+.section summary::after, .recently-done summary::after, .split-rows summary::after {
+  content: "▾"; margin-left: auto; padding-left: var(--space-2); color: var(--muted);
+}
+details[open] > summary::after { transform: rotate(180deg); }
+fieldset.cook-line { border: 0; margin: 0; min-width: 0; }
+.hint { margin: 0; }

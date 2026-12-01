@@ -61,6 +61,12 @@ class PlanEntry(models.Model):
                 name="plan_entry_portions_in_range",
             ),
             models.CheckConstraint(
+                condition=models.Q(kind__in=["cook", "prep"], stock_item__isnull=True)
+                | models.Q(kind="stock", recipe__isnull=True)
+                | models.Q(kind="bought", recipe__isnull=True, stock_item__isnull=True),
+                name="plan_entry_kind_references",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(status="planned", done_at__isnull=True)
                 | models.Q(status="done", done_at__isnull=False),
                 name="plan_entry_done_time",

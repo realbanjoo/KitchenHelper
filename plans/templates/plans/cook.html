@@ -6,18 +6,18 @@
   <h1>{% blocktrans with name=suggestion.entry.title %}Cooked: {{ name }}{% endblocktrans %}</h1>
   <p class="muted">{% trans "Check what you used. Nothing changes in your stock until you save." %}</p>
 
-  <form method="get" class="inline-row" action="{{ request.path }}">
-    <label>{% trans "Portions cooked" %}
-      <input type="text" name="servings" value="{{ suggestion.servings }}" inputmode="numeric" autocomplete="off" enterkeyhint="done">
-    </label>
-    <button type="submit" class="secondary">{% trans "Update amounts" %}</button>
-  </form>
-
   <form method="post" class="stack cook-form">
     {% csrf_token %}
-    {{ form.servings_cooked }}
-    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
-    {% if form.non_field_errors %}<div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {{ form.suggested_for }}{{ form.lines }}
+    {% if form.errors %}
+      <div class="form-error" role="alert">
+        {% trans "Please fix the highlighted fields." %}
+        {% for error in form.non_field_errors %}<br>{{ error }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <label>{{ form.servings_cooked.label }} {{ form.servings_cooked }} {{ form.servings_cooked.errors }}</label>
+    <p class="muted hint">{% trans "Changed the portions? Press Enter or Mark as cooked once to recalculate the amounts, then check them." %}</p>
 
     <section class="section">
       <h2>{% trans "Ingredients used" %}</h2>
@@ -35,14 +35,15 @@
       {% endfor %}
     </section>
 
-    <details class="section"{% if form.extra_rows.0.1.errors %} open{% endif %}>
+    <details class="section other-stock"{% if form.extras_open %} open{% endif %}>
       <summary>{% trans "Other stock used" %}</summary>
       <p class="muted">{% trans "For example leftover rice that is not in the recipe." %}</p>
       {% for item, amount in form.extra_rows %}
-        <div class="cook-line">
+        <fieldset class="cook-line">
+          <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Other stock {{ n }}{% endblocktrans %}</legend>
           <label>{{ item.label }} {{ item }} {{ item.errors }}</label>
           <label>{{ amount.label }} {{ amount }} {{ amount.errors }}</label>
-        </div>
+        </fieldset>
       {% endfor %}
     </details>
 
@@ -51,14 +52,15 @@
       <p class="muted">{% trans "Prepared portions go to your stock with an expiry date. Split them between places if you like." %}</p>
       {% for portions, place, expiry in form.stored_rows %}
         {% if forloop.counter == 2 %}
-          <details class="split-rows"{% if portions.value or portions.errors or place.errors or expiry.errors %} open{% endif %}>
+          <details class="split-rows"{% if form.split_open %} open{% endif %}>
             <summary>{% trans "Split between places" %}</summary>
         {% endif %}
-        <div class="cook-line stored-row">
+        <fieldset class="cook-line stored-row">
+          <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Portions to store, place {{ n }}{% endblocktrans %}</legend>
           <label>{{ portions.label }} {{ portions }} {{ portions.errors }}</label>
-          <label>{{ place.label }} {{ place }}</label>
+          <label>{{ place.label }} {{ place }} {{ place.errors }}</label>
           <label>{{ expiry.label }} {{ expiry }} {{ expiry.errors }}</label>
-        </div>
+        </fieldset>
         {% if forloop.last and forloop.counter >= 2 %}</details>{% endif %}
       {% endfor %}
     </section>

@@ -46,6 +46,36 @@ def test_the_database_refuses_impossible_entries(household: Any, bad: dict[str, 
         entry(household, **bad)
 
 
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"kind": "out"},
+        {"kind": Kind.BOUGHT, "recipe": "recipe"},
+        {"kind": Kind.COOK, "stock": True},
+        {"kind": Kind.STOCK, "recipe": "recipe"},
+    ],
+)
+def test_the_database_ties_each_kind_to_the_right_references(
+    household: Any, ana: Any, bad: dict[str, Any]
+) -> None:
+    fields = dict(bad)
+    if fields.pop("recipe", None):
+        fields["recipe"] = Recipe.objects.create(key="r", name_en="R", name_fr="R", servings=1)
+    if fields.pop("stock", None):
+        from inventory import services as inventory_services
+
+        fields["stock_item"] = inventory_services.add_dish(
+            actor=ana,
+            household=household,
+            name="D",
+            portions=Decimal(1),
+            location="fridge",
+            expiry_date=None,
+        )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        entry(household, **fields)
+
+
 def test_deleting_the_recipe_keeps_the_entry_and_its_title(household: Any) -> None:
     recipe = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
     item = entry(household, recipe=recipe)

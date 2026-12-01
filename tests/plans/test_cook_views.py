@@ -86,10 +86,16 @@ def total(household: Any, ingredient: Any) -> Decimal:
     return sum((row.amount or D(0) for row in rows), D(0))
 
 
+def signature(recipe: Recipe) -> str:
+    """What the form sends back to prove it was built from the recipe as it is now."""
+    return ",".join(str(line.pk) for line in recipe.ingredients.order_by("position"))
+
+
 def post_data(recipe: Recipe, **overrides: str) -> dict[str, str]:
     line = ids(recipe)
     data = {
         "servings_cooked": "4",
+        "lines": signature(recipe),
         f"amount_{line['Wheat flour']}": "200",
         f"amount_{line['Milk']}": "500",
     }
@@ -303,7 +309,9 @@ def test_cooking_twice_is_refused_and_takes_nothing_the_second_time(
     entry = planned(household, pancakes)
     client.force_login(ana)
     client.post(url("cook", household, entry), post_data(pancakes))
-    assert client.get(url("cook", household, entry)).status_code == 404
+    again = client.get(url("cook", household, entry), follow=True)
+    assert again.redirect_chain[-1][0] == plan_url(household)
+    assert "already done" in again.content.decode()
     client.post(url("cook", household, entry), post_data(pancakes))
     assert total(household, flour) == D(600)
 
@@ -409,3 +417,236 @@ def test_eating_is_for_stock_items_of_this_household_only(
     assert client.get(url("eat", household, theirs)).status_code == 404
     response = client.get(url("eat", household, cook_entry), follow=True)
     assert response.redirect_chain[-1][0] == plan_url(household)
+
+
+def test_a_recipe_edited_while_the_form_was_open_is_not_cooked_from_stale_fields(
+    client: Client, ana: Any, household: Any, pancakes: Recipe, flour: Any
+) -> None:
+    put(ana, household, flour, "800")
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    stale = post_data(pancakes)
+    data = RecipeInput(
+        "Pancakes",
+        4,
+        None,
+        None,
+        3,
+        (IngredientInput("Wheat flour", D(250)), IngredientInput("Milk", D(500))),
+        (),
+        (),
+    )
+    recipe_services.update_recipe(actor=ana, household=household, recipe=pancakes, data=data)
+    response = client.post(url("cook", household, entry), stale, follow=True)
+    assert response.redirect_chain[-1][0].startswith(url("cook", household, entry))
+    assert "recipe changed" in response.content.decode()
+    entry.refresh_from_db()
+    assert entry.status == Status.PLANNED and total(household, flour) == D(800)
+
+
+def test_a_post_without_the_line_signature_is_treated_as_stale(
+    client: Client, ana: Any, household: Any, pancakes: Recipe, flour: Any
+) -> None:
+    put(ana, household, flour, "800")
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    data = post_data(pancakes)
+    del data["lines"]
+    client.post(url("cook", household, entry), data)
+    entry.refresh_from_db()
+    assert entry.status == Status.PLANNED and total(household, flour) == D(800)
+
+
+def test_the_form_carries_the_line_signature(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("cook", household, planned(household, pancakes))).content.decode()
+    assert f'name="lines" value="{signature(pancakes)}"' in page
+
+
+def test_eating_something_already_done_goes_back_with_a_message(
+    client: Client, ana: Any, household: Any, lasagne: StockItem
+) -> None:
+    entry = stock_entry(household, lasagne)
+    client.force_login(ana)
+    client.post(url("eat", household, entry), {"portions": "1"})
+    again = client.get(url("eat", household, entry), follow=True)
+    assert again.redirect_chain[-1][0] == plan_url(household)
+    assert "already done" in again.content.decode()
+
+
+# --- One form: changing the portions recalculates without losing what was typed ---------------
+
+
+def test_changing_the_portions_and_saving_recalculates_instead_of_cooking(
+    client: Client, ana: Any, household: Any, pancakes: Recipe, flour: Any
+) -> None:
+    put(ana, household, flour, "800")
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    data = post_data(pancakes, servings_cooked="8", suggested_for="4")
+    response = client.post(url("cook", household, entry), data)
+    page = response.content.decode()
+    entry.refresh_from_db()
+    assert response.status_code == 200 and entry.status == Status.PLANNED
+    assert total(household, flour) == D(800)
+    assert 'value="400"' in page and "Amounts updated for 8 portions" in page
+    assert 'name="suggested_for" value="8"' in page
+
+
+def test_the_update_button_recalculates_and_keeps_the_other_edits(
+    client: Client, ana: Any, household: Any, pancakes: Recipe, salt: Any
+) -> None:
+    dish = inventory_services.add_dish(
+        actor=ana,
+        household=household,
+        name="Rice",
+        portions=D(3),
+        location="fridge",
+        expiry_date=None,
+    )
+    entry = planned(household, pancakes, kind=Kind.PREP, servings=4)
+    client.force_login(ana)
+    data = post_data(
+        pancakes,
+        servings_cooked="6",
+        suggested_for="6",
+        update="1",
+        extra_item_0=str(dish.pk),
+        extra_amount_0="2",
+        stored_portions_0="4",
+        **{f"level_{ids(pancakes)['Salt']}": "on"},
+    )
+    page = client.post(url("cook", household, entry), data).content.decode()
+    assert f'<option value="{dish.pk}" selected>' in page
+    assert 'value="2"' in page and "checked" in page
+    entry.refresh_from_db()
+    assert entry.status == Status.PLANNED
+
+
+def test_for_a_meal_prep_the_stored_portions_follow_the_portions_unless_the_cook_changed_them(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    entry = planned(household, pancakes, kind=Kind.PREP, servings=4)
+    client.force_login(ana)
+    follow = post_data(pancakes, servings_cooked="6", suggested_for="4", stored_portions_0="4")
+    page = client.post(url("cook", household, entry), follow).content.decode()
+    assert re.search(r'name="stored_portions_0"[^>]*value="6"', page)
+    edited = post_data(pancakes, servings_cooked="6", suggested_for="4", stored_portions_0="2")
+    page = client.post(url("cook", household, entry), edited).content.decode()
+    assert re.search(r'name="stored_portions_0"[^>]*value="2"', page)
+
+
+def test_errors_open_the_hidden_sections_and_a_summary_says_what_to_do(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    dish = inventory_services.add_dish(
+        actor=ana,
+        household=household,
+        name="Rice",
+        portions=D(3),
+        location="fridge",
+        expiry_date=None,
+    )
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    data = post_data(
+        pancakes, extra_item_2=str(dish.pk), stored_portions_2="5", stored_location_2="attic"
+    )
+    page = client.post(url("cook", household, entry), data).content.decode()
+    assert "Please fix the highlighted fields" in page
+    assert re.search(r'<details class="section other-stock"[^>]* open', page)
+    assert re.search(r'<details class="split-rows"[^>]* open', page)
+
+
+def test_a_stock_line_without_an_amount_and_an_amount_without_a_line_are_both_errors(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    page = client.post(
+        url("cook", household, entry), post_data(pancakes, extra_amount_1="3")
+    ).content.decode()
+    assert "Pick a stock line" in page
+
+
+def test_the_rows_of_the_form_are_told_apart_for_screen_readers(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("cook", household, planned(household, pancakes))).content.decode()
+    assert page.count("<legend") >= 6 and "Other stock 2" in page and "place 3" in page
+
+
+# --- The plan page and the add form ----------------------------------------------------------
+
+
+def test_a_planned_dish_that_left_stock_is_explained_and_cannot_be_edited_blind(
+    client: Client, ana: Any, household: Any, lasagne: StockItem
+) -> None:
+    entry = stock_entry(household, lasagne)
+    lasagne.delete()
+    client.force_login(ana)
+    plan = client.get(plan_url(household)).content.decode()
+    assert "no longer in your stock" in plan
+    edit = client.get(url("edit", household, entry)).content.decode()
+    assert '<option value="" selected>' in edit and "—" in edit
+
+
+def test_plan_this_carries_the_servings_being_viewed(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    client.force_login(ana)
+    detail = reverse(
+        "recipes:detail", kwargs={"household_id": household.pk, "recipe_id": pancakes.pk}
+    )
+    page = client.get(detail + "?servings=8").content.decode()
+    assert f"recipe={pancakes.pk}&amp;servings=8" in page
+    add = client.get(
+        plan_url(household) + f"add/?kind=cook&recipe={pancakes.pk}&servings=8"
+    ).content.decode()
+    assert 'name="servings"' in add and 'value="8"' in add
+
+
+@pytest.mark.parametrize(
+    ("kind", "heading"),
+    [
+        ("cook", "Cook a recipe"),
+        ("prep", "Meal prep session"),
+        ("stock", "Eat a prepared dish from stock"),
+        ("bought", "A bought meal"),
+    ],
+)
+def test_the_add_form_names_the_kind_that_was_chosen(
+    client: Client, ana: Any, household: Any, kind: str, heading: str
+) -> None:
+    client.force_login(ana)
+    page = client.get(plan_url(household) + f"add/?kind={kind}").content.decode()
+    assert f"<h1>{heading}</h1>" in page
+
+
+def test_plan_cards_have_headings_and_buttons_that_name_their_item(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    page = client.get(plan_url(household)).content.decode()
+    assert '<h2 class="card-title">Pancakes</h2>' in page
+    assert 'aria-label="Edit Pancakes"' in page and 'aria-label="Remove Pancakes"' in page
+    assert url("cook", household, entry) in page
+
+
+def test_the_split_rows_and_other_stock_start_closed_and_open_when_used(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    entry = planned(household, pancakes, kind=Kind.PREP)
+    client.force_login(ana)
+    closed = client.get(url("cook", household, entry)).content.decode()
+    assert '<details class="split-rows">' in closed
+    assert '<details class="section other-stock">' in closed
+    data = post_data(pancakes, stored_portions_1="2", stored_location_1="freezer")
+    opened = client.post(
+        url("cook", household, entry), {**data, "stored_expiry_1": "not a date"}
+    ).content.decode()
+    assert re.search(r'<details class="split-rows"[^>]* open', opened)

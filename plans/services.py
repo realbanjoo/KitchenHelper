@@ -79,7 +79,8 @@ def _resolve_recipe(household: Household, text: str) -> Recipe:
     wanted = normalize(text)
     if wanted:
         visible = Recipe.objects.filter(Q(household__isnull=True) | Q(household=household))
-        for recipe in visible.order_by("household_id", "id"):  # the household's own come last
+        # On a name clash the household's own recipe wins over the catalog's, on every database.
+        for recipe in sorted(visible, key=lambda found: (found.household_id is None, found.pk)):
             if wanted in (normalize(recipe.name_en), normalize(recipe.name_fr)):
                 return recipe
     raise InvalidEntryError(
@@ -143,6 +144,7 @@ def planned_entry(household: Household, entry: PlanEntry) -> PlanEntry:
 def create_entry(*, actor: User, household: Household, data: EntryInput) -> PlanEntry:
     check_access(actor=actor, household=household)
     fields = _validated(household, data)
+    Household.objects.select_for_update().get(pk=household.pk)  # so two adds cannot both fit
     planned = PlanEntry.objects.filter(household=household, status=Status.PLANNED).count()
     if planned >= MAX_PLANNED:
         raise LimitReachedError(_("Your plan is full: cook or remove something first."))

@@ -27,7 +27,7 @@
         <p class="muted">{% blocktrans with n=detail.base_servings %}The recipe is copied as written, for {{ n }} servings, not the amounts shown.{% endblocktrans %}</p>
       {% endif %}
     {% endif %}
-    <a class="button secondary" href="{% url 'plans:add' household_id=household.pk %}?kind=cook&amp;recipe={{ detail.recipe.pk }}">{% trans "Plan this" %}</a>
+    <a class="button secondary" href="{% url 'plans:add' household_id=household.pk %}?kind=cook&amp;recipe={{ detail.recipe.pk }}&amp;servings={{ detail.servings }}">{% trans "Plan this" %}</a>
   </div>
 
   <div class="recipe-layout">

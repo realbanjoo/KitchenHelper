@@ -15,9 +15,11 @@ from core.errors import DomainError
 from households.errors import PermissionDeniedError
 from households.mixins import HouseholdMemberRequiredMixin
 from plans import forms, queries, services
+from plans.errors import AlreadyDoneError
 from plans.models import Kind, PlanEntry, Status
 from recipes import queries as recipe_queries
 from recipes.errors import RecipeNotFoundError
+from recipes.scaling import clamp_servings
 
 KIND_CHOICES = (
     (Kind.COOK, _("Cook a recipe")),
@@ -53,6 +55,13 @@ class PlanPageView(HouseholdMemberRequiredMixin, View):
             raise Http404("Already done")
         return found
 
+    def open_entry(self, entry_id: int) -> PlanEntry:
+        """A planned entry; a done one is a friendly message (a double tap), not a 404."""
+        found = self.entry(entry_id)
+        if found.status == Status.DONE:
+            raise AlreadyDoneError(_("This item is already done."))
+        return found
+
 
 class PlanView(PlanPageView):
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
@@ -68,6 +77,11 @@ class EntryFormView(PlanPageView):
     def kind(self) -> str:
         raise NotImplementedError
 
+    def heading_for(self, kind: str) -> str:
+        """The page title: the kind of item being planned, so it is clear what was chosen."""
+        labels = {str(value): str(label) for value, label in KIND_CHOICES}
+        return labels.get(kind, str(self.heading))
+
     def current(self) -> PlanEntry | None:
         return None
 
@@ -81,7 +95,7 @@ class EntryFormView(PlanPageView):
         return self.page(
             request,
             "plans/entry_form.html",
-            heading=self.heading,
+            heading=self.heading_for(form.kind),
             form=form,
             kind=self.kind(),
             error=error,
@@ -135,7 +149,8 @@ class AddView(EntryFormView):
         if kind in forms.RECIPE_KINDS and recipe_id.isascii() and recipe_id.isdigit():
             try:
                 recipe = recipe_queries.visible_recipe(self.household, int(recipe_id))
-                initial = {"recipe_name": recipe.display_name, "servings": recipe.servings}
+                portions = clamp_servings(request.GET.get("servings"), default=recipe.servings)
+                initial = {"recipe_name": recipe.display_name, "servings": portions}
             except RecipeNotFoundError:
                 pass
         return self.render_form(request, self.build(initial=initial))

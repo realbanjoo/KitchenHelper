@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:45+0000\n"
+"POT-Creation-Date: 2026-12-01 12:52+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1156,6 +1156,9 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 msgid "Thrown away."
 msgstr "Jeté."
 
+msgid "Portions cooked"
+msgstr "Portions cuisinées"
+
 msgid "One level lower"
 msgstr "Un niveau en dessous"
 
@@ -1168,8 +1171,24 @@ msgstr "Quantité utilisée"
 msgid "Give an amount."
 msgstr "Indiquez une quantité."
 
+#| msgid "Stock line"
+msgid "Pick a stock line."
+msgstr "Choisissez une ligne de stock."
+
 msgid "Portions eaten"
 msgstr "Portions mangées"
+
+msgid ""
+"This recipe changed while you had the form open. Check the amounts again."
+msgstr ""
+"Cette recette a changé pendant que le formulaire était ouvert. Vérifiez à "
+"nouveau les quantités."
+
+#, python-format
+msgid "Amounts updated for %(n)d portions. Check them, then mark as cooked."
+msgstr ""
+"Quantités mises à jour pour %(n)d portions. Vérifiez-les, puis marquez comme"
+" cuisiné."
 
 #, python-format
 msgid "Cooked %(name)s."
@@ -1231,11 +1250,11 @@ msgstr "Un élément"
 msgid "is no longer in your stock"
 msgstr "n'est plus dans votre stock"
 
-msgid "one level lower"
-msgstr "un niveau en dessous"
-
 msgid "none left"
 msgstr "plus rien"
+
+msgid "one level lower"
+msgstr "un niveau en dessous"
 
 msgid "Recipe"
 msgstr "Recette"
@@ -1331,11 +1350,15 @@ msgstr ""
 "Vérifiez ce que vous avez utilisé. Rien ne change dans votre stock avant "
 "l'enregistrement."
 
-msgid "Portions cooked"
-msgstr "Portions cuisinées"
+msgid "Please fix the highlighted fields."
+msgstr "Veuillez corriger les champs signalés."
 
-msgid "Update amounts"
-msgstr "Mettre à jour les quantités"
+msgid ""
+"Changed the portions? Press Enter or Mark as cooked once to recalculate the "
+"amounts, then check them."
+msgstr ""
+"Vous avez changé les portions ? Appuyez une fois sur Entrée ou sur Marquer "
+"comme cuisiné pour recalculer les quantités, puis vérifiez-les."
 
 msgid "Ingredients used"
 msgstr "Ingrédients utilisés"
@@ -1353,6 +1376,11 @@ msgstr "Autre stock utilisé"
 msgid "For example leftover rice that is not in the recipe."
 msgstr "Par exemple du riz restant qui n'est pas dans la recette."
 
+#, python-format
+#| msgid "Other stock used"
+msgid "Other stock %(n)s"
+msgstr "Autre stock %(n)s"
+
 msgid "Portions to store"
 msgstr "Portions à ranger"
 
@@ -1365,6 +1393,11 @@ msgstr ""
 
 msgid "Split between places"
 msgstr "Répartir entre plusieurs endroits"
+
+#, python-format
+#| msgid "Portions to store"
+msgid "Portions to store, place %(n)s"
+msgstr "Portions à ranger, endroit %(n)s"
 
 msgid "Mark as cooked"
 msgstr "Marquer comme cuisiné"

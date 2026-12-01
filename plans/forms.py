@@ -53,7 +53,7 @@ class EntryForm(forms.Form):
                 for line in dishes.order_by("expiry_date", "name")
             ]
             self.fields = {
-                "stock_item": forms.ChoiceField(label=_("Dish"), choices=choices),
+                "stock_item": forms.ChoiceField(label=_("Dish"), choices=[("", "—"), *choices]),
                 **self.fields,
             }
         else:

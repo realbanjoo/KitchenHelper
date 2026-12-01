@@ -9,9 +9,9 @@
 
   {% if plan.planned %}
     <p class="muted">{% trans "Items take from your stock in the order they were added. What is short will go on your grocery list (coming soon)." %}</p>
-    <div class="card-grid">
-      {% for item in plan.planned %}{% include "plans/_item.html" %}{% endfor %}
-    </div>
+    <ul class="card-grid plain-grid">
+      {% for item in plan.planned %}<li>{% include "plans/_item.html" %}</li>{% endfor %}
+    </ul>
   {% else %}
     <div class="empty-state">
       <h2>{% trans "Nothing planned yet" %}</h2>

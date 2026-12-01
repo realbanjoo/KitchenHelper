@@ -43,6 +43,11 @@ def _amount(label: Any, initial: Decimal | None = None) -> forms.DecimalField:
     )
 
 
+def signature_of(suggestion: Suggestion) -> str:
+    """The recipe line ids the form was built from (they change whenever the recipe is edited)."""
+    return ",".join(str(line.line_id) for line in suggestion.lines)
+
+
 @dataclass(frozen=True)
 class LineRow:
     """One ingredient line of the cook form, with its bound fields."""
@@ -57,8 +62,18 @@ class CookForm(forms.Form):
     """What the cook agrees to: ingredient amounts, other stock used, portions to store."""
 
     servings_cooked = forms.IntegerField(
-        min_value=1, max_value=MAX_PORTIONS, widget=forms.HiddenInput()
+        label=_("Portions cooked"),
+        min_value=1,
+        max_value=MAX_PORTIONS,
+        widget=forms.TextInput(
+            attrs={"inputmode": "numeric", "autocomplete": "off", "enterkeyhint": "done"}
+        ),
     )
+    # The portions the amounts were calculated for, and the recipe lines they belong to. They let
+    # the server tell that the portions were changed (recalculate, do not cook) or that the recipe
+    # was edited meanwhile (the field names are no longer valid).
+    suggested_for = forms.IntegerField(required=False, widget=forms.HiddenInput())
+    lines = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def __init__(
         self,
@@ -70,6 +85,8 @@ class CookForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.suggestion = suggestion
         self.initial.setdefault("servings_cooked", suggestion.servings)
+        self.initial.setdefault("suggested_for", suggestion.servings)
+        self.initial.setdefault("lines", signature_of(suggestion))
         for line in suggestion.lines:
             if line.is_level:
                 self.fields[f"level_{line.line_id}"] = forms.BooleanField(
@@ -105,6 +122,28 @@ class CookForm(forms.Form):
                 widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             )
 
+    def _has_input_or_errors(self, names: list[str]) -> bool:
+        return any(self[name].errors or self[name].value() for name in names)
+
+    @property
+    def extras_open(self) -> bool:
+        """Open the "other stock" section when a row holds a value or an error."""
+        names = [f"extra_item_{i}" for i in range(SHOWN_EXTRA_ROWS)]
+        names += [f"extra_amount_{i}" for i in range(SHOWN_EXTRA_ROWS)]
+        return self._has_input_or_errors(names)
+
+    @property
+    def split_open(self) -> bool:
+        """Open the "split between places" rows when one holds portions, a date or an error.
+
+        The place always has a default, so it only counts when it has an error.
+        """
+        names = []
+        for i in range(1, SHOWN_STORED_ROWS):
+            names += [f"stored_portions_{i}", f"stored_expiry_{i}"]
+        places_wrong = any(self[f"stored_location_{i}"].errors for i in range(1, SHOWN_STORED_ROWS))
+        return places_wrong or self._has_input_or_errors(names)
+
     @property
     def line_rows(self) -> list[LineRow]:
         rows = []
@@ -133,13 +172,11 @@ class CookForm(forms.Form):
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
         for index in range(SHOWN_EXTRA_ROWS):
-            name = f"extra_amount_{index}"
-            if (
-                cleaned.get(f"extra_item_{index}")
-                and not cleaned.get(name)
-                and name not in self.errors
-            ):
-                self.add_error(name, _("Give an amount."))
+            item, amount = f"extra_item_{index}", f"extra_amount_{index}"
+            if cleaned.get(item) and not cleaned.get(amount) and amount not in self.errors:
+                self.add_error(amount, _("Give an amount."))
+            elif cleaned.get(amount) and not cleaned.get(item) and item not in self.errors:
+                self.add_error(item, _("Pick a stock line."))
         return cleaned
 
     def to_input(self) -> CookInput:

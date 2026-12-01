@@ -310,3 +310,17 @@ def test_only_stock_items_are_eaten(ana: Any, household: Any, bread: Recipe) -> 
     item = add(ana, household, cook())
     with pytest.raises(InvalidEntryError):
         services.eat_from_stock(actor=ana, household=household, entry=item)
+
+
+def test_when_a_household_recipe_and_a_catalog_recipe_share_a_name_the_households_wins(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    Recipe.objects.create(key="cr", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    mine = recipe_services.create_recipe(
+        actor=ana,
+        household=household,
+        data=RecipeInput(
+            "Pancakes", 2, None, None, None, (IngredientInput("Wheat flour", D(1)),), (), ()
+        ),
+    )
+    assert add(ana, household, cook("pancakes")).recipe == mine
