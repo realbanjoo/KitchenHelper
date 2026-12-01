@@ -105,7 +105,8 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     expect(page.get_by_text("Pad thai", exact=True)).to_be_visible()
 
     # Tools: Enter adds a custom tool.
-    page.get_by_role("link", name="Tools", exact=True).click()
+    page.get_by_role("link", name="More", exact=True).click()
+    page.get_by_role("link", name="Tools").click()
     page.fill('input[name="name"]', "Mandoline")
     enter(page, 'input[name="name"]')
     expect(page.get_by_text("Mandoline", exact=True)).to_be_visible()

@@ -16,7 +16,7 @@ from inventory.views import StockPageView
 
 
 class ToolPageView(StockPageView):
-    active_tab = "tools"
+    active_tab = "more"
 
     @property
     def tools_url(self) -> str:

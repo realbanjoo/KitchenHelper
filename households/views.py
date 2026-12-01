@@ -79,8 +79,19 @@ class HouseholdDetailView(HouseholdMemberRequiredMixin, TemplateView):
             .select_related("user")
             .order_by("-role", "user__display_name"),
             viewing_as_admin=self.membership is None,
-            active_tab="members",
+            active_tab="more",
         )
+        return context
+
+
+class MoreView(HouseholdMemberRequiredMixin, TemplateView):
+    """The "More" tab: the pages that do not have a tab of their own."""
+
+    template_name = "households/more.html"
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context.update(household=self.household, active_tab="more")
         return context
 
 

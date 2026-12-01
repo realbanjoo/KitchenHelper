@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:52+0000\n"
+"POT-Creation-Date: 2026-12-01 15:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -458,6 +458,16 @@ msgstr "Copié"
 msgid "Inventory, recipes, meal plans and grocery lists for your household."
 msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
 
+msgid "Groceries"
+msgstr "Courses"
+
+#| msgid "Nothing yet"
+msgid "Nothing to buy"
+msgstr "Rien à acheter"
+
+msgid "Your stock covers your plan."
+msgstr "Votre stock couvre votre planning."
+
 msgid "A household needs at least one moderator."
 msgstr "Un foyer doit avoir au moins un modérateur."
 
@@ -550,8 +560,8 @@ msgstr "Recettes"
 msgid "Plan"
 msgstr "Planning"
 
-msgid "Tools"
-msgstr "Outils"
+msgid "More"
+msgstr "Plus"
 
 msgid "Back"
 msgstr "Retour"
@@ -673,6 +683,18 @@ msgstr "Tous les foyers (administration)"
 
 msgid "Name"
 msgstr "Nom"
+
+msgid "Tools"
+msgstr "Outils"
+
+#| msgid ""
+#| "Mark what you have in your kitchen. Recipes will warn you when a tool is "
+#| "missing."
+msgid "Mark what you have in your kitchen."
+msgstr "Indiquez ce que vous avez dans votre cuisine."
+
+msgid "Invite people and manage who can do what."
+msgstr "Invitez des personnes et gérez qui peut faire quoi."
 
 msgid "Household created."
 msgstr "Foyer créé."
@@ -1171,7 +1193,6 @@ msgstr "Quantité utilisée"
 msgid "Give an amount."
 msgstr "Indiquez une quantité."
 
-#| msgid "Stock line"
 msgid "Pick a stock line."
 msgstr "Choisissez une ligne de stock."
 
@@ -1377,7 +1398,6 @@ msgid "For example leftover rice that is not in the recipe."
 msgstr "Par exemple du riz restant qui n'est pas dans la recette."
 
 #, python-format
-#| msgid "Other stock used"
 msgid "Other stock %(n)s"
 msgstr "Autre stock %(n)s"
 
@@ -1395,7 +1415,6 @@ msgid "Split between places"
 msgstr "Répartir entre plusieurs endroits"
 
 #, python-format
-#| msgid "Portions to store"
 msgid "Portions to store, place %(n)s"
 msgstr "Portions à ranger, endroit %(n)s"
 
@@ -1770,9 +1789,6 @@ msgstr ""
 #, python-format
 msgid "Ingredient %(n)s"
 msgstr "Ingrédient %(n)s"
-
-msgid "More"
-msgstr "Plus"
 
 #, python-format
 msgid "Step %(n)s"

@@ -1,0 +1,10 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Groceries" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "Groceries" %}</h1>
+  <div class="empty-state">
+    <h2>{% trans "Nothing to buy" %}</h2>
+    <p>{% trans "Your stock covers your plan." %}</p>
+  </div>
+{% endblock %}
