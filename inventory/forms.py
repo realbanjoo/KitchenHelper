@@ -33,7 +33,7 @@ TYPE_CHOICES = [
 ]
 
 
-def _amount_field(label: StrOrPromise, *, required: bool = True) -> forms.DecimalField:
+def amount_field(label: StrOrPromise, *, required: bool = True) -> forms.DecimalField:
     return forms.DecimalField(
         label=label,
         required=required,
@@ -83,7 +83,7 @@ class StockEntryForm(forms.Form):
             )
         else:
             unit = unit_label or UNIT_FOR[measure_type]
-            self.fields["amount"] = _amount_field(_("Amount (%(unit)s)") % {"unit": unit})
+            self.fields["amount"] = amount_field(_("Amount (%(unit)s)") % {"unit": unit})
         self.fields["location"] = _location_field()
         self.fields["expiry_date"] = _date_field()
         if include_note:
@@ -118,7 +118,7 @@ class UseForm(forms.Form):
         super().__init__(*args, **kwargs)
         if measure_type is not MeasureType.LEVEL:
             unit = unit_label or UNIT_FOR[measure_type]
-            self.fields["amount"] = _amount_field(_("Amount used (%(unit)s)") % {"unit": unit})
+            self.fields["amount"] = amount_field(_("Amount used (%(unit)s)") % {"unit": unit})
 
 
 class MoveForm(forms.Form):
@@ -129,7 +129,7 @@ class MoveForm(forms.Form):
         self.fields["location"] = _location_field(_("Move to"))
         self.fields["expiry_date"] = _date_field(_("New expiry date"))
         if measure_type is not MeasureType.LEVEL:
-            self.fields["portions"] = _amount_field(
+            self.fields["portions"] = amount_field(
                 _("How much to move (empty = all)"), required=False
             )
 
@@ -147,7 +147,7 @@ class DishForm(forms.Form):
     """A bought or hand-entered dish, counted in portions."""
 
     name = forms.CharField(label=_("Dish"), max_length=120, strip=True)
-    portions = _amount_field(_("Portions"))
+    portions = amount_field(_("Portions"))
     location = _location_field()
     expiry_date = _date_field()
 

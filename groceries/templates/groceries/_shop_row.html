@@ -1,0 +1,8 @@
+{% load i18n %}
+<fieldset class="shop-row">
+  <legend class="visually-hidden">{{ row.line.label }}</legend>
+  <label class="check">{{ row.buy }} <strong>{{ row.line.label }}</strong>{% if row.is_level %} <span class="muted">({% trans "out" %})</span>{% endif %}</label>
+  {% if row.amount %}<label>{{ row.amount.label }} ({{ row.line.item.unit }}) {{ row.amount }} {{ row.amount.errors }}</label>{% endif %}
+  <label>{{ row.place.label }} {{ row.place }}</label>
+  <label>{{ row.expiry.label }} {{ row.expiry }} {{ row.expiry.errors }}</label>
+</fieldset>

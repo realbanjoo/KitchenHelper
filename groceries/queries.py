@@ -75,7 +75,10 @@ class GroceryList:
     @property
     def signature(self) -> str:
         """What the list is made of, so a review form can tell the list changed meanwhile."""
-        keys = sorted(line.key for line in (*self.ingredients, *self.running_out))
+        keys = sorted(
+            f"{line.key}={line.missing if line.missing is not None else ''}"
+            for line in (*self.ingredients, *self.running_out)
+        )
         meals = sorted(str(meal.entry.pk) for meal in self.meals)
         tools = sorted(tool.token for tool in self.tools)
         return f"{','.join(keys)}|{','.join(meals)}|{','.join(tools)}"

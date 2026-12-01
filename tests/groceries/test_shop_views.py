@@ -1,0 +1,257 @@
+"""Tests for the review page: pre-filled, editable, applied only when the user saves."""
+
+import re
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.conf import settings
+from django.test import Client
+from django.utils import timezone
+
+from catalog.measures import Level
+from groceries import queries
+from inventory import services as inventory_services
+from inventory.models import EventKind, OwnedTool, StockEvent, StockItem, StockKind
+from plans.models import Kind, PlanEntry
+from recipes.services import IngredientInput, ToolInput
+from tests.groceries.helpers import plan, recipe
+from tests.helpers import app_urls
+
+pytestmark = [pytest.mark.integration, pytest.mark.django_db]
+
+D = Decimal
+TODAY = date(2026, 12, 1)
+url = app_urls("groceries")
+
+
+@pytest.fixture(autouse=True)
+def fixed_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(timezone, "localdate", lambda *a, **k: TODAY)
+
+
+@pytest.fixture
+def trip(ana: Any, household: Any, flour: Any, salt: Any, pan: Any) -> dict[str, Any]:
+    """A plan that needs flour, salt and a pan, plus a ready meal to buy.
+
+    The dict also holds the form field names of each line: they come from the line's identity,
+    never from its position, so they do not depend on the language.
+    """
+    bread = recipe(
+        ana,
+        household,
+        "Bread",
+        (IngredientInput("Wheat flour", D(300)), IngredientInput("Salt", None)),
+        (ToolInput("Pan", True),),
+    )
+    plan(household, bread)
+    pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
+    return {
+        "pizza": pizza,
+        "salt": f"i_{salt.pk}",
+        "flour": f"i_{flour.pk}",
+        "meal": f"m_{pizza.pk}",
+        "tool": "t_pan",
+    }
+
+
+def posted(household: Any, trip: dict[str, Any], **overrides: str) -> dict[str, str]:
+    """The fields a browser posts for ``trip``, all ticked, with the suggested values."""
+    salt, flour, meal, tool = trip["salt"], trip["flour"], trip["meal"], trip["tool"]
+    data = {
+        "lines": queries.grocery_list(household).signature,
+        f"buy_{salt}": "on",
+        f"place_{salt}": "pantry",
+        f"buy_{flour}": "on",
+        f"amount_{flour}": "1000",
+        f"place_{flour}": "pantry",
+        f"expiry_{flour}": "2027-12-01",
+        f"buy_{meal}": "on",
+        f"portions_{meal}": "2",
+        f"place_{meal}": "fridge",
+        f"expiry_{meal}": "2026-12-04",
+        f"buy_{tool}": "on",
+    }
+    data.update(overrides)
+    return data
+
+
+def test_the_page_is_pre_filled_from_the_list(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("shop", household)).content.decode()
+    assert re.search(r'<p class="crumb"><a href="[^"]*/groceries/">', page)
+    assert f'name="amount_{trip["flour"]}" value="1000"' in page and 'value="2027-12-01"' in page
+    assert f'name="amount_{trip["salt"]}"' not in page  # salt is by level: no amount
+    assert f'name="portions_{trip["meal"]}"' in page and f'name="buy_{trip["tool"]}"' in page
+    assert page.count("checked") >= 4
+    assert f'name="lines" value="{queries.grocery_list(household).signature}"' in page
+    assert page.count('class="button"') == 0 and "Save shopping" in page
+
+
+def test_an_empty_list_has_nothing_to_record(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    response = client.get(url("shop", household), follow=True)
+    assert response.redirect_chain[-1][0] == url("list", household)
+    assert "Nothing to buy" in response.content.decode()
+
+
+def test_saving_the_suggestion_adds_everything_and_clears_the_list(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any, pan: Any
+) -> None:
+    client.force_login(ana)
+    response = client.post(url("shop", household), posted(household, trip), follow=True)
+    assert response.redirect_chain[-1][0] == url("list", household)
+    page = response.content.decode()
+    assert "Wheat flour 1 kg" in page and "Pizza" in page
+    (lot,) = StockItem.objects.filter(household=household, ingredient=flour)
+    assert (lot.amount, lot.location) == (D(1000), "pantry")
+    assert StockItem.objects.filter(household=household, kind=StockKind.DISH, name="Pizza").exists()
+    assert OwnedTool.objects.filter(household=household, tool=pan).exists()
+    assert StockEvent.objects.filter(kind=EventKind.SHOPPED, accepted_default=True).count() >= 1
+    assert "Nothing to buy" in page
+
+
+def test_the_user_can_edit_a_line_and_skip_others(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any
+) -> None:
+    client.force_login(ana)
+    flour_key = trip["flour"]
+    data = posted(
+        household,
+        trip,
+        **{
+            f"amount_{flour_key}": "250",
+            f"place_{flour_key}": "fridge",
+            f"expiry_{flour_key}": "2027-01-05",
+        },
+    )
+    del data[f"buy_{trip['tool']}"], data[f"buy_{trip['meal']}"]
+    client.post(url("shop", household), data)
+    (lot,) = StockItem.objects.filter(household=household, ingredient=flour)
+    assert (lot.amount, lot.location, lot.expiry_date) == (D(250), "fridge", date(2027, 1, 5))
+    assert StockEvent.objects.get(kind=EventKind.SHOPPED, item=lot).accepted_default is False
+    assert not OwnedTool.objects.exists()
+    left = queries.grocery_list(household)
+    assert [tool.label for tool in left.tools] == ["Pan"] and len(left.meals) == 1
+
+
+def test_ticking_nothing_is_an_error_and_changes_nothing(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    data = {"lines": queries.grocery_list(household).signature}
+    response = client.post(url("shop", household), data)
+    assert response.status_code == 200 and "Tick what you bought" in response.content.decode()
+    assert not StockItem.objects.exists()
+
+
+def test_a_ticked_line_without_an_amount_keeps_the_input_and_says_what_to_fix(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    data = posted(household, trip, **{f"amount_{trip['flour']}": ""})
+    response = client.post(url("shop", household), data)
+    page = response.content.decode()
+    assert response.status_code == 200 and "Please fix the highlighted fields" in page
+    assert "Give an amount" in page and 'value="2027-12-01"' in page
+    assert not StockItem.objects.exists()
+
+
+def test_a_list_that_changed_meanwhile_reopens_fresh_and_applies_nothing(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any
+) -> None:
+    client.force_login(ana)
+    stale = posted(household, trip)
+    plan(household, recipe(ana, household, "Pie", (IngredientInput("Wheat flour", D(100)),)))
+    response = client.post(url("shop", household), stale, follow=True)
+    assert response.redirect_chain[-1][0] == url("shop", household)
+    assert "list changed" in response.content.decode()
+    assert not StockItem.objects.exists()
+
+
+def test_saving_twice_applies_it_once(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any
+) -> None:
+    client.force_login(ana)
+    data = posted(household, trip)
+    client.post(url("shop", household), data)
+    client.post(url("shop", household), data)
+    assert StockItem.objects.filter(household=household, ingredient=flour).count() == 1
+
+
+def test_a_decimal_comma_is_accepted_in_french_and_names_do_not_depend_on_the_language(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any
+) -> None:
+    client.force_login(ana)
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fr"
+    data = posted(household, trip, **{f"amount_{trip['flour']}": "1,5"})
+    client.post(url("shop", household), data)
+    assert StockItem.objects.get(household=household, ingredient=flour).amount == D("1.5")
+
+
+def test_a_level_ingredient_that_was_out_is_renewed_from_the_page(
+    client: Client, ana: Any, household: Any, salt: Any
+) -> None:
+    inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        ingredient=salt,
+        amount=None,
+        level=Level.OUT,
+        location="pantry",
+        expiry_date=None,
+    )
+    client.force_login(ana)
+    data = {
+        "lines": queries.grocery_list(household).signature,
+        f"buy_i_{salt.pk}": "on",
+        f"place_i_{salt.pk}": "cellar",
+    }
+    client.post(url("shop", household), data)
+    (lot,) = StockItem.objects.filter(household=household, ingredient=salt)
+    assert (lot.level, lot.location) == (Level.FULL, "cellar")
+
+
+def test_only_members_can_open_or_save(
+    client: Client, ana: Any, marc: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(marc)
+    assert client.get(url("shop", household)).status_code == 404
+    assert client.post(url("shop", household), posted(household, trip)).status_code == 404
+    assert not StockItem.objects.exists()
+
+
+def test_forged_fields_for_lines_that_are_not_on_the_list_are_ignored(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any
+) -> None:
+    client.force_login(ana)
+    data = posted(
+        household, trip, buy_i_9999="on", amount_i_9999="5", buy_m_9999="on", buy_t_nope="on"
+    )
+    client.post(url("shop", household), data)
+    assert StockItem.objects.filter(household=household).count() == 3  # flour, salt, dish
+
+
+def test_the_page_uses_a_fixed_number_of_queries(
+    client: Client,
+    ana: Any,
+    household: Any,
+    trip: dict[str, Any],
+    django_assert_max_num_queries: Any,
+) -> None:
+    client.force_login(ana)
+    client.get(url("shop", household))
+    with django_assert_max_num_queries(25):
+        client.get(url("shop", household))
+
+
+def test_the_plan_item_for_a_bought_meal_becomes_an_eat_from_stock_item(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    client.post(url("shop", household), posted(household, trip))
+    pizza = PlanEntry.objects.get(pk=trip["pizza"].pk)
+    assert pizza.kind == Kind.STOCK and pizza.stock_item is not None
