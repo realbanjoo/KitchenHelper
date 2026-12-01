@@ -7,7 +7,7 @@
     <a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add to stock" %}</a>
     <a class="button secondary" href="{% url 'inventory:history' household_id=household.pk %}">{% trans "History" %}</a>
   </div>
-  <nav class="chips" aria-label="{% trans 'Where' %}">
+  <nav class="chips" aria-label="{% trans 'Filter by place' %}">
     <a class="chip" href="{% url 'inventory:stock' household_id=household.pk %}"{% if not where %} aria-current="true"{% endif %}>{% trans "All" %}</a>
     {% for value, label in places %}
       <a class="chip" href="?where={{ value }}"{% if where == value %} aria-current="true"{% endif %}>{{ label }}</a>

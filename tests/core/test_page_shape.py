@@ -20,7 +20,10 @@ def hh(name: str, household: Any, **kwargs: Any) -> str:
 
 
 def crumb(page: str) -> tuple[str, str] | None:
-    match = re.search(r'<nav class="crumb"[^>]*>\s*<a href="([^"]+)">‹ ([^<]+)</a>', page)
+    match = re.search(
+        r'<p class="crumb"><a href="([^"]+)"><span aria-hidden="true">‹</span> ([^<]+)</a></p>',
+        page,
+    )
     return (match.group(1), match.group(2).strip()) if match else None
 
 
@@ -168,3 +171,31 @@ def test_lists_are_grids_so_wide_screens_can_use_the_room(
     client.force_login(ana)
     assert 'class="card-grid"' in client.get(hh("recipes:list", household)).content.decode()
     assert 'class="card-grid"' in client.get(hh("inventory:stock", household)).content.decode()
+
+
+def test_the_servings_control_is_disabled_at_its_limits(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    one = recipe_services.create_recipe(
+        actor=ana,
+        household=household,
+        data=RecipeInput(
+            "Solo", 1, None, None, None, (IngredientInput("Wheat flour", Decimal(5)),), (), ()
+        ),
+    )
+    client.force_login(ana)
+    page = client.get(hh("recipes:detail", household, recipe_id=one.pk)).content.decode()
+    assert re.search(r'<span class="step-button" aria-disabled="true"[^>]*>−</span>', page)
+    assert re.search(r'<a class="step-button" href="[^"]*servings=2"', page)
+
+
+def test_copy_says_it_copies_the_recipe_as_written_when_servings_were_changed(
+    client: Client, ana: Any, household: Any
+) -> None:
+    from recipes.models import Recipe
+
+    catalog = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    client.force_login(ana)
+    url = hh("recipes:detail", household, recipe_id=catalog.pk)
+    assert "copied as written" not in client.get(url).content.decode()
+    assert "copied as written" in client.get(url + "?servings=8").content.decode()

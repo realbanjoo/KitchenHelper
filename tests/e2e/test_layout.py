@@ -99,7 +99,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         "tools": f"/h/{hid}/tools/",
         "members": f"/h/{hid}/",
     }
-    for scheme in ("light", "dark"):
+    for scheme, language in (("light", "en"), ("dark", "fr")):
         for size, (width, height) in SIZES.items():
             context = browser.new_context(
                 viewport={"width": width, "height": height}, color_scheme=scheme
@@ -123,6 +123,10 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
                 else:  # phone: a bar fixed to the bottom edge
                     assert tabs["y"] + tabs["height"] >= height - 1, (name, size)
                 content_left.add(round(main["x"]))
+                clipped = page.evaluate(
+                    "[...document.querySelectorAll('.tab')].filter(t => t.scrollWidth > t.clientWidth).map(t => t.textContent)"
+                )
+                assert clipped == [], f"tab text does not fit at {size}: {clipped}"
                 if SHOTS:
                     Path(SHOTS).mkdir(parents=True, exist_ok=True)
                     page.screenshot(path=f"{SHOTS}/{name}-{size}-{scheme}.png", full_page=True)

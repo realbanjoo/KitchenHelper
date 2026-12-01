@@ -74,6 +74,8 @@ class RecipeDetailView(RecipePageView):
             detail=detail,
             fewer=max(1, detail.servings - 1),
             more=min(MAX_SERVINGS, detail.servings + 1),
+            at_min=detail.servings <= 1,
+            at_max=detail.servings >= MAX_SERVINGS,
         )
 
 

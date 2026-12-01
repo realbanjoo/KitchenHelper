@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 08:32+0000\n"
+"POT-Creation-Date: 2026-12-01 08:36+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -455,9 +455,6 @@ msgstr "Masquer"
 msgid "Copied"
 msgstr "Copié"
 
-msgid "Back"
-msgstr "Retour"
-
 msgid "Inventory, recipes, meal plans and grocery lists for your household."
 msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
 
@@ -552,6 +549,9 @@ msgstr "Recettes"
 
 msgid "Tools"
 msgstr "Outils"
+
+msgid "Back"
+msgstr "Retour"
 
 msgid "Cancel"
 msgstr "Annuler"
@@ -756,8 +756,16 @@ msgstr ""
 "Seul votre foyer le voit. Un administrateur pourra l'ajouter à la liste "
 "commune plus tard."
 
+#| msgid "Name an ingredient."
+msgid "Create ingredient"
+msgstr "Créer l'ingrédient"
+
 msgid "Create and add to stock"
 msgstr "Créer et ajouter au stock"
+
+#| msgid "New recipe"
+msgid "Your recipe"
+msgstr "Votre recette"
 
 msgid "Add to stock"
 msgstr "Ajouter au stock"
@@ -980,6 +988,9 @@ msgstr ""
 "Les ajouts, utilisations, déplacements et mises à la poubelle apparaîtront "
 "ici."
 
+msgid "Filter by place"
+msgstr "Filtrer par lieu"
+
 msgid "All"
 msgstr "Tout"
 
@@ -1133,11 +1144,9 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 msgid "Thrown away."
 msgstr "Jeté."
 
-#| msgid "%(name)s is measured by feel, so it has no amount."
 msgid "This ingredient is measured by feel: no amount."
 msgstr "Cet ingrédient se dose à l'œil : pas de quantité."
 
-#| msgid "%(name)s needs an amount greater than zero."
 msgid "Give an amount greater than zero."
 msgstr "Indiquez une quantité supérieure à zéro."
 
@@ -1377,6 +1386,13 @@ msgstr "Modifier la recette"
 msgid "Copy to my recipes"
 msgstr "Copier dans mes recettes"
 
+#, python-format
+msgid ""
+"The recipe is copied as written, for %(n)s servings, not the amounts shown."
+msgstr ""
+"La recette est copiée telle qu'écrite, pour %(n)s portions, pas avec les "
+"quantités affichées."
+
 msgid "Ingredients"
 msgstr "Ingrédients"
 
@@ -1455,6 +1471,10 @@ msgstr "Nouvelle recette"
 
 msgid "Search recipes"
 msgstr "Rechercher une recette"
+
+#| msgid "Delete recipe"
+msgid "Filter recipes"
+msgstr "Filtrer les recettes"
 
 #, python-format
 msgid "No recipe matches “%(q)s”."

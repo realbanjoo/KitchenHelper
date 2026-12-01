@@ -79,7 +79,7 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-padding-bottom: 88px; }
 body {
   margin: 0;
   background: var(--paper);
@@ -163,7 +163,7 @@ h2 { font-size: var(--text-xl); margin: var(--space-8) 0 var(--space-3); }
 /* Back link: always the first thing on a page below a tab, always in the same place */
 .crumb { margin: 0 0 var(--space-2); }
 .crumb a {
-  display: inline-flex; align-items: center; min-height: 44px; margin-left: calc(var(--space-2) * -1);
+  display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; margin-left: calc(var(--space-2) * -1);
   padding: 0 var(--space-2); font-weight: 600; text-decoration: none; border-radius: var(--radius-s);
 }
 .crumb a:hover { background: var(--primary-soft); }
@@ -279,6 +279,7 @@ th, td { padding: var(--space-2); border-bottom: 1px solid var(--line); text-ali
   color: var(--ink); text-decoration: none; font-weight: 600;
 }
 .chip[aria-current="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--link); }
+.chip[aria-current="true"]::before { content: "✓"; margin-right: 6px; }
 .stock-row { display: grid; gap: 10px; }
 .stock-row-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
 .stock-row-head > span:last-child { font-variant-numeric: tabular-nums; }
@@ -302,15 +303,21 @@ button.owned { background: var(--primary); color: var(--on-primary); }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs-title { display: none; }
-.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 var(--space-1); }
+.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 var(--space-1); }
 .tab {
   display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 6px var(--space-1);
   padding: 0 var(--space-2); color: var(--muted); font-weight: 600; text-decoration: none;
   border-radius: var(--radius-pill);
 }
 .tab:hover { background: var(--primary-soft); }
-.tab[aria-current="page"] { background: var(--primary-soft); color: var(--link); }
+.tab[aria-current="page"] {
+  background: var(--primary-soft); color: var(--link); font-weight: 700;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px;
+}
 body:has(.tabs) .container { padding-bottom: 96px; }
+@media (max-width: 24rem) {
+  .tab { padding: 0 2px; margin: 6px 2px; font-size: 0.85rem; }
+}
 
 /* ---- Recipes ---- */
 .stepper {
@@ -323,6 +330,9 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   color: var(--link); font-size: 1.25rem; font-weight: 600; text-decoration: none;
 }
 .step-button:hover { background: var(--primary-soft); }
+.step-button:focus-visible { outline-offset: -3px; }
+.step-button[aria-disabled="true"] { color: var(--muted); opacity: 0.5; cursor: not-allowed; }
+.step-button[aria-disabled="true"]:hover { background: none; }
 .recipe-lines, .recipe-tools { list-style: none; margin: 0; padding: 0; }
 .recipe-lines li, .recipe-tools li {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 10px 0;
@@ -348,12 +358,13 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 }
 .recipe-row details { grid-column: 1 / -1; }
 .recipe-row summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
-.recipe-row .check { display: flex; align-items: center; gap: var(--space-2); }
+.recipe-row .check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 
 /* ---- Tablet: tabs become a row under the header; lists use two columns ---- */
 @media (min-width: 48rem) {
   body:has(.tabs) .layout { max-width: 56rem; margin: 0 auto; padding: 0 var(--gutter); }
   body:has(.tabs) .container { max-width: none; margin: 0; padding: var(--space-4) 0 var(--space-8); }
+  html { scroll-padding-bottom: 0; }
   .tabs { position: static; background: none; border: 0; border-bottom: 1px solid var(--line); padding: var(--space-3) 0 0; }
   .tabs-inner { max-width: none; grid-template-columns: repeat(4, max-content); gap: var(--space-1); padding: 0 0 var(--space-3); }
   .tab { margin: 0; padding: 0 var(--space-6); }

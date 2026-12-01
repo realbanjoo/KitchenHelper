@@ -1,4 +1,6 @@
-# Design direction (proposal, not yet built)
+# Design direction (built)
+
+Status: sections 3.1 to 3.5 are built. Known gaps, left on purpose: the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows field errors inside the label instead of linked with `aria-describedby`; on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
 
 Written with the `frontend-design-direction`, `design-system` and `make-interfaces-feel-better` skills.
 The `taste` skill is about music videos and was not used beyond its rule: decide the direction first.

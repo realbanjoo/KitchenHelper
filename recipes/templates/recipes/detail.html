@@ -23,18 +23,21 @@
         {% csrf_token %}
         <button type="submit">{% trans "Copy to my recipes" %}</button>
       </form>
+      {% if detail.servings != detail.base_servings %}
+        <p class="muted">{% blocktrans with n=detail.base_servings %}The recipe is copied as written, for {{ n }} servings, not the amounts shown.{% endblocktrans %}</p>
+      {% endif %}
     {% endif %}
   </div>
 
   <div class="recipe-layout">
     <div class="recipe-aside">
-      <section class="section" aria-labelledby="ingredients-heading">
+      <section class="section">
         <div class="section-head">
-          <h2 id="ingredients-heading">{% trans "Ingredients" %}</h2>
+          <h2>{% trans "Ingredients" %}</h2>
           <div class="stepper" role="group" aria-label="{% trans 'Servings' %}">
-            <a class="step-button" href="{{ request.path }}?servings={{ fewer }}" aria-label="{% trans 'Fewer servings' %}">−</a>
+            {% if at_min %}<span class="step-button" aria-disabled="true" aria-label="− {% trans 'Fewer servings' %}">−</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ fewer }}" aria-label="− {% trans 'Fewer servings' %}">−</a>{% endif %}
             <strong>{% blocktrans count n=detail.servings %}{{ n }} serving{% plural %}{{ n }} servings{% endblocktrans %}</strong>
-            <a class="step-button" href="{{ request.path }}?servings={{ more }}" aria-label="{% trans 'More servings' %}">+</a>
+            {% if at_max %}<span class="step-button" aria-disabled="true" aria-label="+ {% trans 'More servings' %}">+</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ more }}" aria-label="+ {% trans 'More servings' %}">+</a>{% endif %}
           </div>
         </div>
         {% if detail.servings != detail.base_servings %}
@@ -57,8 +60,8 @@
       </section>
 
       {% if detail.tools %}
-        <section class="section" aria-labelledby="tools-heading">
-          <h2 id="tools-heading">{% trans "Tools" %}</h2>
+        <section class="section">
+          <h2>{% trans "Tools" %}</h2>
           {% if detail.missing_required %}
             <p class="notice" role="status">
               {% blocktrans with names=detail.missing_required|join:", " %}You are missing a tool this recipe needs: {{ names }}.{% endblocktrans %}
@@ -78,8 +81,8 @@
     </div>
 
     <div class="recipe-main">
-      <section class="section" aria-labelledby="steps-heading">
-        <h2 id="steps-heading">{% trans "Steps" %}</h2>
+      <section class="section">
+        <h2>{% trans "Steps" %}</h2>
         {% if detail.steps %}
           <ol class="recipe-steps">
             {% for step in detail.steps %}<li>{{ step }}</li>{% endfor %}

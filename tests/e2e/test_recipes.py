@@ -68,7 +68,7 @@ def test_the_recipe_journey_works_in_a_real_browser(browser: Browser, live_serve
     page.press('input[name="name"]', "Enter")  # Enter saves
     expect(page.get_by_role("heading", name="Sunday pancakes")).to_be_visible()
 
-    page.get_by_role("link", name="‹ Recipes").click()
+    page.locator(".crumb a").click()
     page.get_by_role("link", name="New recipe").click()
     page.fill('input[name="name"]', "Flour bowl")
     page.fill('input[name="ing-0-ingredient"]', "Wheat flour")
