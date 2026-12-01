@@ -264,7 +264,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 
 **Phase 4: Meal plan**
 - **Goal**: A household can plan a week and see whether inventory covers it.
-- **Scope**: Weekly calendar, meal prep sessions, a cooked entry pre-filled with the recipe's amounts that also produces prepared meals in the fridge (portions confirmed or edited by the cook, splittable between locations) and lets the cook add other stock lines that were used, meals eaten from stock, bought meals, shortfall and missing tools shown per meal.
+- **Scope**: Weekly list (no days or times: what to cook and for how many portions), meal prep sessions, a cooked entry pre-filled with the recipe's amounts that also produces prepared meals in the fridge (portions confirmed or edited by the cook, splittable between locations) and lets the cook add other stock lines that were used, meals eaten from stock, bought meals, shortfall and missing tools shown per meal.
 - **Success signal**: Confirming a cooked meal updates inventory with the amounts the cook agreed to.
 
 **Phase 5: Grocery list**
@@ -333,7 +333,7 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Recipe model | One recipe model: catalog recipes (key, both names) and household custom recipes (one name, single language); catalog recipes load whole from four CSV files and only if every line is valid; users copy a catalog recipe to change it | Separate models; partial recipes at seeding | Proposed in the Phase 3 plan |
 | Recipe lines | The ingredient is typed and resolved by name (either language, accents ignored); the amount is always in the ingredient's own unit; level ingredients have no amount; scaling by servings is display only | Pick lists only; stored scaled amounts | Proposed in the Phase 3 plan, from the PRD quantity model |
 | Workbook for users | One `.xlsx` with Ingredients, Recipes, Lines, Steps and Tools sheets; read-only parsing with size limits and `defusedxml`; formulas never evaluated; imports create custom items for the household only | CSV for users; applying to the catalog | Proposed in the Phase 3 plan, taking the PRD's own proposal |
-| Meal plan model | One `PlanEntry` per planned meal (date, slot, kind); slots breakfast, lunch, dinner and a prep slot; kinds cook, meal prep, eat from stock, bought, eating out; Monday-first weeks | Separate tables per kind; month view | Proposed in the Phase 4 plan, answering the open question on meal types |
+| Meal plan model | A weekly list, no days, times or meal slots: one `PlanEntry` per planned item (recipe and portions); kinds cook, meal prep, eat from stock, bought; Monday-first weeks; eating out dropped | Day and slot calendar; separate tables per kind | Requester decision 2026-12-01: plan what to cook and for how many portions, not when to eat |
 | Plan shortfall | A running balance over the week in date and slot order, so two meals cannot count the same stock; stock is not reserved | Independent per-meal check; reserving stock | Proposed in the Phase 4 plan |
 | Cooking | First-in expiry order across lines; takes what exists and never blocks; level ingredients step down only if the cook ticks it; prepared portions default to all (meal prep) or none (cook) and are splittable | Block when stock is short; automatic level step | Proposed in the Phase 4 plan |
 | Prepared meal source | A nullable `source_recipe` on the stock line, copied when a line is split | Separate link table | Proposed in the Phase 4 plan |
@@ -391,5 +391,5 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (Phase 2 inventory complete)*
 *Updated: 2026-11-30 (Phase 3 recipes built)*
 
-*Updated: 2026-12-01 (Phase 4 meal plan plan written)*
+*Updated: 2026-12-01 (Phase 4 meal plan plan written; weekly list without days or slots; cooking never blocks)*
 *Status: DRAFT - needs validation*
