@@ -28,6 +28,7 @@ Flat Django apps at the repository root:
 - `catalog`: ingredients, tools, quantity model, CSV import and export, seeding.
 - `inventory`: household stock, expiry, custom items, dishes, history and the tool list.
 - `recipes`: catalog and household recipes, scaling, copying and the recipe form.
+- `plans`: what a household intends to cook (one running plan), what it lacks, and cooking.
 - `backups`: database backup and restore.
 - `kitchenhelper`: project settings and URLs.
 - `tests/<app>/`: tests mirror the apps.
@@ -80,6 +81,15 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Catalog recipes load whole from four CSV files** (`csv_io.py`, `seeding.py`) after the ingredients and tools, and are never overwritten. A recipe with one bad line is rejected whole and reported. They cannot be edited in the app: a household copies one and edits the copy.
 - **Limits** (500 recipes per household, 80 ingredient lines, 80 steps, 30 tools per recipe) are in `services.py`.
 - **Admin:** `recipes/admin.py` lists only catalog recipes and offers no household-only fields.
+
+## Plans (`plans/`)
+
+- **One running plan per household, no dates, weeks or slots.** A `PlanEntry` is one planned item in the order added: cook, meal prep, eat a prepared dish from stock, or a bought meal. It keeps a title snapshot, so deleting its recipe never loses it. Done items move to "Recently done" (the last 10; `pruning.py` removes older ones).
+- **`coverage.py` is the shortfall engine.** A running balance over the plan in the order added: each item takes from stock totals in turn, so two items cannot count the same bag. Nothing is reserved. It returns structured shortages (ingredient, missing amount) because the grocery list (Phase 5) is built from them. Cooked things are ordinary ingredients; there are no links between recipes.
+- **`cooking.py` applies what the cook agreed to, in one transaction.** `cook_suggestion` pre-fills the form (recipe scaled to the portions cooked, what stock holds, prepared portions to store); `cook_entry` takes ingredients earliest-expiring first (`inventory.consume`), steps a level ingredient down only if ticked, uses other stock lines, stores prepared portions with their recipe, and finishes the item. **Short stock never blocks**: it takes what exists and reports the rest.
+- **Rules live in `services.py`** (add, change, remove, mark done, eat from stock); views stay thin (`views.py`, `cook_views.py`); forms are in `forms.py` and `cook_forms.py`.
+- **Prepared dishes** are dish lines with a nullable `source_recipe` (kept when a line is split). `inventory` never imports `recipes` at runtime.
+- **Limits:** 60 planned items per household, portions 1 to 100, at most 3 stored rows and 10 extra stock lines per cooking.
 
 ## Errors and logging
 

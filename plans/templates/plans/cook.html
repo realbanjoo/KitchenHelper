@@ -50,11 +50,16 @@
       <h2>{% trans "Portions to store" %}</h2>
       <p class="muted">{% trans "Prepared portions go to your stock with an expiry date. Split them between places if you like." %}</p>
       {% for portions, place, expiry in form.stored_rows %}
+        {% if forloop.counter == 2 %}
+          <details class="split-rows"{% if portions.value or portions.errors or place.errors or expiry.errors %} open{% endif %}>
+            <summary>{% trans "Split between places" %}</summary>
+        {% endif %}
         <div class="cook-line stored-row">
           <label>{{ portions.label }} {{ portions }} {{ portions.errors }}</label>
           <label>{{ place.label }} {{ place }}</label>
           <label>{{ expiry.label }} {{ expiry }} {{ expiry.errors }}</label>
         </div>
+        {% if forloop.last and forloop.counter >= 2 %}</details>{% endif %}
       {% endfor %}
     </section>
 

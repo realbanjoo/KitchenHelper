@@ -90,7 +90,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
             (ToolInput("Pan", True), ToolInput("Whisk", False)),
         ),
     )
-    PlanEntry.objects.create(
+    cooking = PlanEntry.objects.create(
         household=household,
         kind="cook",
         recipe=recipe,
@@ -107,6 +107,8 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         "stock": f"/h/{hid}/stock/",
         "recipes": f"/h/{hid}/recipes/",
         "plan": f"/h/{hid}/plan/",
+        "plan-add": f"/h/{hid}/plan/add/?kind=cook",
+        "cook": f"/h/{hid}/plan/{cooking.pk}/cook/",
         "recipe": f"/h/{hid}/recipes/{recipe.pk}/",
         "recipe-form": f"/h/{hid}/recipes/{recipe.pk}/edit/",
         "history": f"/h/{hid}/stock/history/",

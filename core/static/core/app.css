@@ -405,3 +405,4 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 .stored-row { grid-template-columns: 5rem minmax(0, 1fr); }
 .stored-row label:last-child { grid-column: 1 / -1; }
 .section summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.split-rows summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
