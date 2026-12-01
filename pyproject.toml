@@ -62,7 +62,7 @@ env = [
 ]
 
 [tool.coverage.run]
-source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups", "previewctl", "inventory", "recipes"]
+source = ["kitchenhelper", "core", "accounts", "households", "catalog", "backups", "previewctl", "inventory", "recipes", "plans"]
 omit = ["*/migrations/*", "*/management/__init__.py", "kitchenhelper/wsgi.py", "previewctl/__main__.py"]
 
 [tool.coverage.report]
@@ -92,6 +92,7 @@ module = [
     "backups.*",
     "inventory.*",
     "recipes.*",
+    "plans.*",
     "previewctl.*",
     "accounts.services",
     "households.services",
@@ -105,7 +106,7 @@ no_implicit_optional = true
 
 [[tool.mypy.overrides]]
 # Django's ModelAdmin cannot be subscripted at runtime, so the admin modules use it plain.
-module = ["inventory.admin", "recipes.admin"]
+module = ["inventory.admin", "recipes.admin", "plans.admin"]
 disallow_any_generics = false
 
 [tool.django-stubs]

@@ -215,3 +215,33 @@ def test_unused_tool_rows_cost_nothing(ana: Any, household: Any) -> None:
     recipe = make(ana, household, tools=())
     assert RecipeTool.objects.count() == 0
     assert queries.recipe_detail(household, recipe.pk, None).tools == ()
+
+
+def test_tool_status_covers_several_recipes_in_a_constant_number_of_queries(
+    ana: Any, household: Any, flour: Any, pan: Any, pot: Any, django_assert_num_queries: Any
+) -> None:
+    from recipes import queries
+    from recipes.services import IngredientInput, RecipeInput, ToolInput
+
+    recipes = []
+    for index in range(3):
+        data = RecipeInput(
+            f"Dish {index}",
+            2,
+            None,
+            None,
+            None,
+            (IngredientInput("Wheat flour", D(100)),),
+            (),
+            (ToolInput("Pan", True), ToolInput("Pot", False), ToolInput("Whisk", True)),
+        )
+        recipes.append(services.create_recipe(actor=ana, household=household, data=data))
+    with django_assert_num_queries(2):
+        status = queries.tool_status(household, recipes)
+    first = status[recipes[0].pk]
+    assert [(t.label, t.required, t.owned) for t in first] == [
+        ("Pan", True, False),
+        ("Pot", False, False),
+        ("Whisk", True, False),
+    ]
+    assert set(status) == {r.pk for r in recipes}
