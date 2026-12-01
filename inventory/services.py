@@ -121,6 +121,13 @@ def valid_location(location: str) -> str:
         raise InvalidQuantityError(_("Choose where it is kept.")) from None
 
 
+def stock_filter(item: Ingredient | CustomIngredient) -> dict[str, object]:
+    """The StockItem field that points at this ingredient (catalog or household custom)."""
+    return (
+        {"custom_ingredient": item} if isinstance(item, CustomIngredient) else {"ingredient": item}
+    )
+
+
 def _ingredient_parts(
     ingredient: Ingredient | CustomIngredient, household: Household
 ) -> tuple[dict[str, object], MeasureType, str, str]:
@@ -128,15 +135,23 @@ def _ingredient_parts(
     if isinstance(ingredient, CustomIngredient):
         if ingredient.household_id != household.pk:
             raise ItemNotFoundError(_("That item does not exist in this household."))
-        fields: dict[str, object] = {"custom_ingredient": ingredient}
-        return fields, MeasureType(ingredient.measure_type), ingredient.unit, ingredient.name
+        return (
+            stock_filter(ingredient),
+            MeasureType(ingredient.measure_type),
+            ingredient.unit,
+            ingredient.name,
+        )
     if ingredient.always_available:
         raise AlwaysAvailableError(
             _("%(name)s is always at hand, so it is not kept in stock.")
             % {"name": ingredient.display_name}
         )
-    fields = {"ingredient": ingredient}
-    return fields, MeasureType(ingredient.measure_type), ingredient.unit, ingredient.display_name
+    return (
+        stock_filter(ingredient),
+        MeasureType(ingredient.measure_type),
+        ingredient.unit,
+        ingredient.display_name,
+    )
 
 
 @transaction.atomic

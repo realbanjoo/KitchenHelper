@@ -15,7 +15,7 @@ from inventory import services
 from inventory.defaults import suggest_dish
 from inventory.forms import CustomIngredientForm, DishForm
 from inventory.models import KnownDish
-from inventory.views import StockPageView, _user
+from inventory.views import StockPageView
 
 KNOWN_DISH_LIMIT = 10
 
@@ -48,7 +48,7 @@ class CustomIngredientCreateView(StockPageView):
         data = form.cleaned_data
         try:
             custom = services.create_custom_ingredient(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 name=data["name"],
                 measure_type=data["measure_type"],
@@ -116,7 +116,7 @@ class DishAddView(StockPageView):
         data = form.cleaned_data
         try:
             services.add_dish(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 name=data["name"],
                 portions=data["portions"],

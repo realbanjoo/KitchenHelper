@@ -68,7 +68,7 @@ def catalog(flour: Any, milk: Any, salt: Any, water: Any, onion: Any, pan: Any, 
 def test_an_ingredient_is_found_by_either_name_ignoring_case_and_accents(
     household: Any, flour: Any, text: str
 ) -> None:
-    assert services.resolve_ingredient(household, text) == flour
+    assert services.Names(household).ingredient(text) == flour
 
 
 def test_a_households_custom_ingredient_is_found_but_another_households_is_not(
@@ -80,9 +80,9 @@ def test_a_households_custom_ingredient_is_found_but_another_households_is_not(
     inventory_services.create_custom_ingredient(
         actor=marc, household=other_household, name="Secret sauce", measure_type=MeasureType.VOLUME
     )
-    assert services.resolve_ingredient(household, "zaatar") == mine
+    assert services.Names(household).ingredient("zaatar") == mine
     with pytest.raises(UnknownIngredientError):
-        services.resolve_ingredient(household, "Secret sauce")
+        services.Names(household).ingredient("Secret sauce")
 
 
 def test_the_catalog_wins_when_a_custom_item_has_the_same_name(
@@ -91,14 +91,14 @@ def test_the_catalog_wins_when_a_custom_item_has_the_same_name(
     inventory_services.create_custom_ingredient(
         actor=ana, household=household, name="Wheat flour", measure_type=MeasureType.COUNT
     )
-    assert services.resolve_ingredient(household, "Wheat flour") == flour
+    assert services.Names(household).ingredient("Wheat flour") == flour
 
 
 def test_an_unknown_or_empty_name_is_an_error_that_names_what_was_typed(household: Any) -> None:
     with pytest.raises(UnknownIngredientError, match="Unobtainium"):
-        services.resolve_ingredient(household, "Unobtainium")
+        services.Names(household).ingredient("Unobtainium")
     with pytest.raises(UnknownIngredientError):
-        services.resolve_ingredient(household, "   ")
+        services.Names(household).ingredient("   ")
 
 
 def test_always_available_ingredients_like_water_can_be_used_in_recipes(

@@ -11,6 +11,7 @@ from inventory import tools as inventory_tools
 from recipes import services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -22,8 +23,7 @@ def catalog(flour: Any, milk: Any, salt: Any, onion: Any, pan: Any, pot: Any) ->
     """The catalog items the tests refer to."""
 
 
-def url(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(f"recipes:{name}", kwargs={"household_id": household.pk, **kwargs})
+url = app_urls("recipes")
 
 
 def make(actor: Any, household: Any, name: str = "My cake", **overrides: Any) -> Recipe:

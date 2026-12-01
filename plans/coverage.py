@@ -7,9 +7,10 @@ Nothing is reserved; this is a projection, shown on the plan and read by the gro
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from types import MappingProxyType
 
 from catalog.measures import Level, MeasureType
 from catalog.models import Ingredient
@@ -42,8 +43,8 @@ class Need:
 class Stock:
     """What the household holds: amounts per ingredient, and the level ingredients not yet out."""
 
-    amounts: dict[str, Decimal]
-    levels_available: set[str]
+    amounts: Mapping[str, Decimal]
+    levels_available: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -109,7 +110,7 @@ def stock_of(household: Household) -> Stock:
             amounts[key] = amounts.get(key, ZERO) + amount
         elif level and level != Level.OUT:
             levels.add(key)
-    return Stock(amounts, levels)
+    return Stock(MappingProxyType(amounts), frozenset(levels))
 
 
 def _needs_of(entry: PlanEntry, lines: Sequence[RecipeIngredient]) -> list[Need]:

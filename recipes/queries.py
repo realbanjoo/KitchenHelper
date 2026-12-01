@@ -8,11 +8,10 @@ from django.utils import translation
 
 from catalog.measures import MeasureType
 from catalog.models import Ingredient
-from core.i18n import pick_name
+from core.i18n import normalize, pick_name
 from households.models import Household
 from inventory.defaults import format_number, format_quantity
 from inventory.models import CustomIngredient, OwnedTool
-from inventory.search import normalize
 from recipes.errors import RecipeNotFoundError
 from recipes.models import Recipe, RecipeTool
 from recipes.scaling import clamp_servings, scale_amount, tidy_amount
@@ -86,7 +85,7 @@ def recipes_for_household(
             and wanted not in normalize(recipe.name_fr)
         ):
             continue
-        rows.append(RecipeRow(recipe, recipe.name_for(lang), recipe.household_id is not None))
+        rows.append(RecipeRow(recipe, recipe.name_for(lang), not recipe.is_catalog))
     rows.sort(key=lambda row: normalize(row.label))
     return rows
 
@@ -179,7 +178,7 @@ def recipe_detail(
         label=recipe.name_for(lang),
         servings=wanted,
         base_servings=base,
-        mine=recipe.household_id is not None,
+        mine=not recipe.is_catalog,
         lines=tuple(lines),
         steps=steps,
         tools=tools,

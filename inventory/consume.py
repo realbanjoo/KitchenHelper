@@ -29,6 +29,7 @@ from inventory.services import (
     clean_name,
     ensure_room_for_stock,
     log_event,
+    stock_filter,
     valid_location,
     validated_quantity,
 )
@@ -51,16 +52,11 @@ class Consumed:
 
 def _lines_of(household: Household, ingredient: Ingredient | CustomIngredient) -> list[StockItem]:
     """The household's lines of this ingredient, locked, earliest expiry first."""
-    field = (
-        {"custom_ingredient": ingredient}
-        if isinstance(ingredient, CustomIngredient)
-        else {"ingredient": ingredient}
-    )
     return list(
         # of=("self",): the ingredient joins are nullable (see inventory.services.locked_item).
         StockItem.objects.select_for_update(of=("self",))
         .select_related("ingredient", "custom_ingredient")
-        .filter(household=household, **field)
+        .filter(household=household, **stock_filter(ingredient))
         .order_by(F("expiry_date").asc(nulls_last=True), "id")
     )
 

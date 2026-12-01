@@ -15,10 +15,6 @@ class UnknownIngredientError(RecipeError):
     """A typed ingredient or tool name matches nothing the household can use."""
 
 
-class ScopeError(RecipeError):
-    """A catalog recipe may only use catalog ingredients and catalog tools."""
-
-
 class LimitReachedError(RecipeError):
     """The household or the recipe holds as much of this as is allowed."""
 

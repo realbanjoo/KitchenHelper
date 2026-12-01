@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+from types import MappingProxyType
 from typing import Any
 
 from django import forms
@@ -203,7 +204,9 @@ class CookForm(forms.Form):
             for i in range(SHOWN_STORED_ROWS)
             if data.get(f"stored_portions_{i}")
         )
-        return CookInput(data["servings_cooked"], amounts, frozenset(levels), extras, stored)
+        return CookInput(
+            data["servings_cooked"], MappingProxyType(amounts), frozenset(levels), extras, stored
+        )
 
 
 class EatForm(forms.Form):

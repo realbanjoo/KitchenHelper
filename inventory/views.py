@@ -13,7 +13,6 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
 
-from accounts.models import User
 from catalog.measures import MeasureType, StorageLocation
 from catalog.models import Ingredient
 from core.errors import DomainError
@@ -38,13 +37,6 @@ LOCATION_LABELS = {
     StorageLocation.CELLAR: _lazy("Cellar"),
     StorageLocation.PANTRY: _lazy("Pantry"),
 }
-
-
-def _user(request: HttpRequest) -> User:
-    user = request.user
-    if not isinstance(user, User):  # visitors never reach these views
-        raise PermissionDenied
-    return user
 
 
 class StockPageView(HouseholdMemberRequiredMixin, View):
@@ -167,7 +159,7 @@ class AddStockView(StockPageView):
         data = form.cleaned_data
         try:
             item = services.add_stock(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 ingredient=target,
                 amount=data["amount"],
@@ -265,7 +257,7 @@ class StockEditView(ItemView):
         data = form.cleaned_data
         try:
             services.edit_stock(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 item=item,
                 amount=data["amount"],
@@ -317,7 +309,7 @@ class StockUseView(ItemView):
             return self._page(request, item, form)
         try:
             removal.use_stock(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 item=item,
                 amount=None if everything else form.cleaned_data["amount"],
@@ -358,7 +350,7 @@ class StockMoveView(ItemView):
         data = form.cleaned_data
         try:
             removal.move_stock(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 item=item,
                 location=data["location"],
@@ -399,7 +391,7 @@ class StockDiscardView(ItemView):
             return self._page(request, item, form)
         try:
             removal.discard_stock(
-                actor=_user(request),
+                actor=self.user,
                 household=self.household,
                 item=item,
                 reason=form.cleaned_data["reason"],

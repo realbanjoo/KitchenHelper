@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.models import Tool
-from core.i18n import pick_name
+from core.i18n import normalize, pick_name
 from households.models import Household
 from inventory.errors import (
     DuplicateNameError,
@@ -17,7 +17,6 @@ from inventory.errors import (
     LimitReachedError,
 )
 from inventory.models import OwnedTool
-from inventory.search import normalize
 from inventory.services import check_access, clean_name
 
 logger = logging.getLogger(__name__)

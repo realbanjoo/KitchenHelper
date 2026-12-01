@@ -2,7 +2,8 @@
 
 import pytest
 
-from inventory.search import Candidate, normalize, search_choices
+from core.i18n import normalize
+from inventory.search import Candidate, search_choices
 
 pytestmark = pytest.mark.unit
 

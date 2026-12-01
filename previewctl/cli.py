@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from previewctl import service
@@ -99,6 +100,40 @@ def _summary(result: service.PreviewResult) -> str:
     )
 
 
+def _up(
+    args: argparse.Namespace,
+    client: Hetzner,
+    make_remote: Callable[[str], Remote],
+    public_key: str,
+) -> None:
+    """Deploy this preview, then report the address, the catalog verdict and the summary."""
+    result = service.up(
+        client,
+        make_remote=make_remote,
+        source=args.source,
+        public_key=public_key,
+        now=time.time(),
+        name=args.name,
+        server_env=catalog_settings() + admin_settings(),
+    )
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(_notice(result))
+    print(f"Preview is ready at {result.url}")
+    wants_github = bool(os.environ.get("KH_CATALOG_GITHUB_TOKEN", "").strip())
+    verdict = summarize(result.catalog, expect_github=wants_github)
+    print(f"Catalog: {verdict.text}")
+    if not verdict.ok:
+        print(f"::warning title=Catalog::{verdict.text}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        # Only the address and a one-word catalog verdict: they become the title of the next job,
+        # which anyone can see. Never a password.
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+            handle.write(f"url={result.url}\ncatalog={'OK' if verdict.ok else 'CHECK LOG'}\n")
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as handle:
+            handle.write(_summary(result))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="previewctl")
     parser.add_argument("command", choices=["up", "watch", "sweep", "destroy"])
@@ -124,33 +159,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "up":
-            result = service.up(
-                client,
-                make_remote=make_remote,
-                source=args.source,
-                public_key=public_key,
-                now=time.time(),
-                name=args.name,
-                server_env=catalog_settings() + admin_settings(),
-            )
-            if os.environ.get("GITHUB_ACTIONS"):
-                print(_notice(result))
-            print(f"Preview is ready at {result.url}")
-            wants_github = bool(os.environ.get("KH_CATALOG_GITHUB_TOKEN", "").strip())
-            verdict = summarize(result.catalog, expect_github=wants_github)
-            print(f"Catalog: {verdict.text}")
-            if not verdict.ok:
-                print(f"::warning title=Catalog::{verdict.text}")
-            if os.environ.get("GITHUB_OUTPUT"):
-                # Only the address and a one-word catalog verdict: they become the title of the
-                # next job, which anyone can see. Never a password.
-                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
-                    handle.write(
-                        f"url={result.url}\ncatalog={'OK' if verdict.ok else 'CHECK LOG'}\n"
-                    )
-            if args.summary:
-                with open(args.summary, "a", encoding="utf-8") as handle:
-                    handle.write(_summary(result))
+            _up(args, client, make_remote, public_key)
         elif args.command == "destroy":
             removed = service.destroy_all(client)
             print(f"Removed {removed} preview server(s)." if removed else "Nothing to remove.")

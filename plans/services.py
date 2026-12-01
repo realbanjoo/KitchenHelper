@@ -16,11 +16,11 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from core.i18n import normalize
 from households.models import Household
 from inventory import removal
 from inventory.errors import ItemNotFoundError
 from inventory.models import StockItem, StockKind
-from inventory.search import normalize
 from inventory.services import check_access, locked_item
 from plans.errors import (
     AlreadyDoneError,

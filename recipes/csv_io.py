@@ -329,6 +329,47 @@ def _malformed(
         errors.all.append(RowError(line, f"{filename}:row", message))
 
 
+_LENGTH_LIMITS = (
+    ("measure_en", MAX_MEASURE),
+    ("measure_fr", MAX_MEASURE),
+    ("note_en", MAX_NOTE),
+    ("note_fr", MAX_NOTE),
+)
+
+
+def _line_values(
+    row: dict[str, str],
+) -> tuple[Decimal | None, Decimal | None, list[tuple[str, str]]]:
+    """The quantity and display measure of an ingredient row, and the problems with the row."""
+    problems: list[tuple[str, str]] = []
+    if not KEY_PATTERN.match(row["ingredient_key"]):
+        problems.append(("ingredient_key", _("Use lowercase letters, digits and underscores.")))
+    quantity = measure = None
+    if row["quantity"]:
+        quantity = _decimal(row["quantity"])
+        if quantity is None:
+            problems.append(("quantity", _("Use a number of 0 or more with at most 3 decimals.")))
+    if row["measure_quantity"]:
+        measure = _decimal(row["measure_quantity"])
+        if measure is None:
+            problems.append(
+                ("measure_quantity", _("Use a number of 0 or more with at most 3 decimals."))
+            )
+        elif measure == 0:
+            problems.append(
+                ("measure_quantity", _("The measure amount must be greater than zero."))
+            )
+    named = bool(row["measure_en"] or row["measure_fr"])
+    if row["measure_quantity"] and not named:
+        problems.append(("measure_en", _("Give the measure a name (for example pot).")))
+    if named and not row["measure_quantity"]:
+        problems.append(("measure_quantity", _("Give the amount of the measure.")))
+    for field, high in _LENGTH_LIMITS:
+        if len(row[field]) > high:
+            problems.append((field, _("Keep it under %(max)d characters.") % {"max": high}))
+    return quantity, measure, problems
+
+
 def _read_lines(
     text: str, heads: dict[str, _Head], errors: _Errors
 ) -> dict[str, list[IngredientLine]]:
@@ -340,58 +381,24 @@ def _read_lines(
         key = row["recipe_key"]
         if _unknown(errors, LINES_FILE, line, heads, key):
             continue
-        ok = True
-
-        def problem(field: str, message: str, key: str = key, line: int = line) -> None:
+        quantity, measure, problems = _line_values(row)
+        for field, message in problems:
             errors.add(LINES_FILE, line, field, message, key)
-
-        if not KEY_PATTERN.match(row["ingredient_key"]):
-            problem("ingredient_key", _("Use lowercase letters, digits and underscores."))
-            ok = False
-        quantity = measure = None
-        if row["quantity"]:
-            quantity = _decimal(row["quantity"])
-            if quantity is None:
-                problem("quantity", _("Use a number of 0 or more with at most 3 decimals."))
-                ok = False
-        if row["measure_quantity"]:
-            measure = _decimal(row["measure_quantity"])
-            if measure is None:
-                problem("measure_quantity", _("Use a number of 0 or more with at most 3 decimals."))
-                ok = False
-            elif measure == 0:
-                problem("measure_quantity", _("The measure amount must be greater than zero."))
-                ok = False
-        names = bool(row["measure_en"] or row["measure_fr"])
-        if row["measure_quantity"] and not names:
-            problem("measure_en", _("Give the measure a name (for example pot)."))
-            ok = False
-        if names and not row["measure_quantity"]:
-            problem("measure_quantity", _("Give the amount of the measure."))
-            ok = False
-        for field, high in (
-            ("measure_en", MAX_MEASURE),
-            ("measure_fr", MAX_MEASURE),
-            ("note_en", MAX_NOTE),
-            ("note_fr", MAX_NOTE),
-        ):
-            if len(row[field]) > high:
-                problem(field, _("Keep it under %(max)d characters.") % {"max": high})
-                ok = False
-        if ok:
-            found[key].append(
-                IngredientLine(
-                    line,
-                    len(found[key]) + 1,
-                    row["ingredient_key"],
-                    quantity,
-                    measure,
-                    row["measure_en"],
-                    row["measure_fr"],
-                    row["note_en"],
-                    row["note_fr"],
-                )
+        if problems:
+            continue
+        found[key].append(
+            IngredientLine(
+                line,
+                len(found[key]) + 1,
+                row["ingredient_key"],
+                quantity,
+                measure,
+                row["measure_en"],
+                row["measure_fr"],
+                row["note_en"],
+                row["note_fr"],
             )
+        )
     return found
 
 

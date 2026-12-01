@@ -7,11 +7,9 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from tests.helpers import household_url as hh
+
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
-
-
-def hh(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(name, kwargs={"household_id": household.pk, **kwargs})
 
 
 def current_tab(page: str) -> str | None:

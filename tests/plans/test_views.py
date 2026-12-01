@@ -14,14 +14,14 @@ from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, ToolInput
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 D = Decimal
 
 
-def url(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(f"plans:{name}", kwargs={"household_id": household.pk, **kwargs})
+url = app_urls("plans")
 
 
 @pytest.fixture

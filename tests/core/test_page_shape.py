@@ -6,17 +6,13 @@ from typing import Any
 
 import pytest
 from django.test import Client
-from django.urls import reverse
 
 from inventory.models import StockItem, StockKind
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput
+from tests.helpers import household_url as hh
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
-
-
-def hh(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(name, kwargs={"household_id": household.pk, **kwargs})
 
 
 def crumb(page: str) -> tuple[str, str] | None:

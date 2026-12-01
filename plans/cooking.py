@@ -10,6 +10,7 @@ Short stock never blocks: what exists is taken and the rest is reported.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -28,7 +29,7 @@ from inventory.consume import add_prepared, consume_ingredient
 from inventory.defaults import format_portions, format_quantity
 from inventory.errors import AlreadyOutError, ItemNotFoundError
 from inventory.models import CustomIngredient, StockItem, StockKind
-from inventory.services import check_access, locked_item
+from inventory.services import check_access, locked_item, stock_filter
 from plans.coverage import stock_of
 from plans.errors import InvalidEntryError
 from plans.models import MAX_PORTIONS, Kind, PlanEntry
@@ -171,7 +172,7 @@ class CookInput:
     """What the cook agreed to. A line left out or at zero is skipped."""
 
     servings_cooked: int
-    ingredient_amounts: dict[int, Decimal | None] = field(default_factory=dict)
+    ingredient_amounts: Mapping[int, Decimal | None] = field(default_factory=dict)
     level_steps: frozenset[int] = frozenset()
     extra_lines: tuple[ExtraLine, ...] = ()
     stored: tuple[StoredPortions, ...] = ()
@@ -224,12 +225,9 @@ def _step_down_one(actor: User, household: Household, item: Ingredient | CustomI
 
     Lines are tried earliest expiry first (undated last). False if none can be lowered.
     """
-    field = (
-        {"custom_ingredient": item} if isinstance(item, CustomIngredient) else {"ingredient": item}
-    )
     lines = (
         StockItem.objects.select_for_update(of=("self",))
-        .filter(household=household, **field)
+        .filter(household=household, **stock_filter(item))
         .order_by(F("expiry_date").asc(nulls_last=True), "id")
     )
     for line in lines:
@@ -287,6 +285,58 @@ def _lock_stock(household: Household, lines: dict[int, RecipeIngredient], data: 
     )
 
 
+def _use_ingredient(
+    actor: User, household: Household, recipe: Recipe, line: RecipeIngredient, data: CookInput
+) -> tuple[list[ResultLine], list[ResultLine]]:
+    """Take one recipe line from stock as agreed. Returns (taken, missing); never blocks."""
+    item = _item_of(line)
+    if item is None or _is_always_available(item):
+        return [], []
+    label = _name_of(item)
+    if _is_level(line):
+        if line.pk not in data.level_steps:
+            return [], []
+        if _step_down_one(actor, household, item):
+            return [ResultLine(label, _("one level lower"))], []
+        return [], [ResultLine(label, _("none left"))]
+    amount = data.ingredient_amounts.get(line.pk)
+    if amount is None or amount == ZERO:
+        return [], []
+    consumed = consume_ingredient(
+        actor=actor,
+        household=household,
+        ingredient=item,
+        amount=amount,
+        accepted_default=amount == _scaled(line, recipe, data.servings_cooked),
+    )
+    measure = MeasureType(item.measure_type)
+    taken = [ResultLine(label, format_quantity(measure, consumed.taken, None))]
+    short = [ResultLine(label, format_quantity(measure, consumed.missing, None))]
+    return (taken if consumed.taken > ZERO else []), (short if consumed.missing > ZERO else [])
+
+
+def _store_portions(
+    actor: User, household: Household, recipe: Recipe, data: CookInput
+) -> list[ResultLine]:
+    """Store the prepared portions the cook asked to keep, each with its recipe and expiry."""
+    name = recipe.name_for(translation.get_language())
+    stored: list[ResultLine] = []
+    for row in data.stored:
+        if row.portions == 0:
+            continue
+        add_prepared(
+            actor=actor,
+            household=household,
+            recipe=recipe,
+            name=name,
+            portions=Decimal(row.portions),
+            location=row.location,
+            expiry_date=row.expiry_date,
+        )
+        stored.append(ResultLine(name, format_portions(Decimal(row.portions))))
+    return stored
+
+
 @transaction.atomic
 def cook_entry(
     *, actor: User, household: Household, entry: PlanEntry, data: CookInput
@@ -301,58 +351,20 @@ def cook_entry(
 
     taken: list[ResultLine] = []
     missing: list[ResultLine] = []
-    for line_id, line in lines.items():
-        item = _item_of(line)
-        if item is None or _is_always_available(item):
-            continue
-        label = _name_of(item)
-        if _is_level(line):
-            if line_id in data.level_steps:
-                if _step_down_one(actor, household, item):
-                    taken.append(ResultLine(label, _("one level lower")))
-                else:
-                    missing.append(ResultLine(label, _("none left")))
-            continue
-        amount = data.ingredient_amounts.get(line_id)
-        if amount is None or amount == ZERO:
-            continue
-        suggested = _scaled(line, recipe, data.servings_cooked)
-        consumed = consume_ingredient(
-            actor=actor,
-            household=household,
-            ingredient=item,
-            amount=amount,
-            accepted_default=amount == suggested,
-        )
-        measure = MeasureType(item.measure_type)
-        if consumed.taken > ZERO:
-            taken.append(ResultLine(label, format_quantity(measure, consumed.taken, None)))
-        if consumed.missing > ZERO:
-            missing.append(ResultLine(label, format_quantity(measure, consumed.missing, None)))
+    for line in lines.values():
+        used, short = _use_ingredient(actor, household, recipe, line, data)
+        taken.extend(used)
+        missing.extend(short)
 
     extras: list[ResultLine] = []
     for extra in data.extra_lines:
-        used, short = _use_extra(actor, household, extra)
-        if used is not None:
-            extras.append(used)
-        if short is not None:
-            missing.append(short)
+        used_extra, short_extra = _use_extra(actor, household, extra)
+        if used_extra is not None:
+            extras.append(used_extra)
+        if short_extra is not None:
+            missing.append(short_extra)
 
-    stored: list[ResultLine] = []
-    name = recipe.name_for(translation.get_language())
-    for row in data.stored:
-        if row.portions == 0:
-            continue
-        add_prepared(
-            actor=actor,
-            household=household,
-            recipe=recipe,
-            name=name,
-            portions=Decimal(row.portions),
-            location=row.location,
-            expiry_date=row.expiry_date,
-        )
-        stored.append(ResultLine(name, format_portions(Decimal(row.portions))))
+    stored = _store_portions(actor, household, recipe, data)
 
     finish(household, current)
     logger.info("item cooked", extra={"household_id": str(household.pk), "entry_id": current.pk})

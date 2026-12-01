@@ -26,20 +26,20 @@ def need(key: str, amount: str | None, label: str = "Flour") -> Need:
 
 @pytest.mark.unit
 def test_two_items_cannot_both_count_the_same_stock() -> None:
-    stock = Stock(amounts={"i:1": D(400)}, levels_available=set())
+    stock = Stock(amounts={"i:1": D(400)}, levels_available=frozenset())
     result = coverage.balance([(1, [need("i:1", "300")]), (2, [need("i:1", "300")])], stock)
     assert result[1] == () and [(s.label, s.missing) for s in result[2]] == [("Flour", D(200))]
 
 
 @pytest.mark.unit
 def test_an_exact_fit_is_covered() -> None:
-    stock = Stock(amounts={"i:1": D(300)}, levels_available=set())
+    stock = Stock(amounts={"i:1": D(300)}, levels_available=frozenset())
     assert coverage.balance([(1, [need("i:1", "300")])], stock) == {1: ()}
 
 
 @pytest.mark.unit
 def test_the_order_of_the_list_decides_who_gets_the_stock() -> None:
-    stock = Stock(amounts={"i:1": D(300)}, levels_available=set())
+    stock = Stock(amounts={"i:1": D(300)}, levels_available=frozenset())
     first = coverage.balance([(1, [need("i:1", "300")]), (2, [need("i:1", "100")])], stock)
     second = coverage.balance([(2, [need("i:1", "100")]), (1, [need("i:1", "300")])], stock)
     assert first[1] == () and first[2][0].missing == D(100)
@@ -48,21 +48,21 @@ def test_the_order_of_the_list_decides_who_gets_the_stock() -> None:
 
 @pytest.mark.unit
 def test_nothing_in_stock_means_the_whole_amount_is_missing() -> None:
-    result = coverage.balance([(1, [need("i:1", "250")])], Stock({}, set()))
+    result = coverage.balance([(1, [need("i:1", "250")])], Stock({}, frozenset()))
     assert result[1][0].missing == D(250) and result[1][0].text == "250 g"
 
 
 @pytest.mark.unit
 def test_a_level_ingredient_is_short_only_when_it_is_out_or_absent() -> None:
     salt = Need("i:9", "Salt", None, MeasureType.LEVEL, "level")
-    assert coverage.balance([(1, [salt])], Stock({}, {"i:9"})) == {1: ()}
-    short = coverage.balance([(1, [salt])], Stock({}, set()))[1]
+    assert coverage.balance([(1, [salt])], Stock({}, frozenset({"i:9"}))) == {1: ()}
+    short = coverage.balance([(1, [salt])], Stock({}, frozenset()))[1]
     assert short[0].missing is None and short[0].label == "Salt"
 
 
 @pytest.mark.unit
 def test_an_empty_plan_has_nothing_missing() -> None:
-    assert coverage.balance([], Stock({}, set())) == {}
+    assert coverage.balance([], Stock({}, frozenset())) == {}
 
 
 # --- With the database -----------------------------------------------------------------------
