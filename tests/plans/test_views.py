@@ -79,7 +79,7 @@ def test_planned_items_show_in_the_order_added_with_what_is_short_and_missing(
     assert page.index("Pain de campagne") < page.index("Pizza")
     assert "8 portions" in page and "Short:" in page and "600 g" in page
     assert "Missing tool: Pan" in page
-    assert "grocery list" in page
+    assert "See what to buy" in page and "/groceries/" in page
 
 
 def test_an_item_that_is_covered_says_so(
