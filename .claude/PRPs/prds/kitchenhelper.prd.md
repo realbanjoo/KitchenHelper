@@ -239,7 +239,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `.claude/PRPs/reports/kitchenhelper-foundation-deployment-report.md` | `.claude/PRPs/plans/completed/kitchenhelper-foundation-deployment.plan.md` |
 | 2 | Inventory | Stock with measures, expiry dates, manual shopped/consumed entry with defaults, discard logging | complete | with 3 | 1 | `.claude/PRPs/reports/kitchenhelper-inventory-report.md` |
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | complete (workbook import/export is a follow-up) | with 2 | 1 | `.claude/PRPs/plans/completed/kitchenhelper-recipes.plan.md`, report `.claude/PRPs/reports/kitchenhelper-recipes-report.md` |
-| 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | pending | - | 2, 3 | - |
+| 4 | Meal plan | Weekly plan including meal prep sessions, cooked entry pre-filled from the recipe | in-progress | - | 2, 3 | `.claude/PRPs/plans/kitchenhelper-meal-plan.plan.md` |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | pending | - | 4 | - |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, component recipes | pending | with 7 | 5 | - |
 | 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
@@ -333,6 +333,10 @@ Phases 2 and 3 can run together once the foundation exists: inventory and recipe
 | Recipe model | One recipe model: catalog recipes (key, both names) and household custom recipes (one name, single language); catalog recipes load whole from four CSV files and only if every line is valid; users copy a catalog recipe to change it | Separate models; partial recipes at seeding | Proposed in the Phase 3 plan |
 | Recipe lines | The ingredient is typed and resolved by name (either language, accents ignored); the amount is always in the ingredient's own unit; level ingredients have no amount; scaling by servings is display only | Pick lists only; stored scaled amounts | Proposed in the Phase 3 plan, from the PRD quantity model |
 | Workbook for users | One `.xlsx` with Ingredients, Recipes, Lines, Steps and Tools sheets; read-only parsing with size limits and `defusedxml`; formulas never evaluated; imports create custom items for the household only | CSV for users; applying to the catalog | Proposed in the Phase 3 plan, taking the PRD's own proposal |
+| Meal plan model | One `PlanEntry` per planned meal (date, slot, kind); slots breakfast, lunch, dinner and a prep slot; kinds cook, meal prep, eat from stock, bought, eating out; Monday-first weeks | Separate tables per kind; month view | Proposed in the Phase 4 plan, answering the open question on meal types |
+| Plan shortfall | A running balance over the week in date and slot order, so two meals cannot count the same stock; stock is not reserved | Independent per-meal check; reserving stock | Proposed in the Phase 4 plan |
+| Cooking | First-in expiry order across lines; takes what exists and never blocks; level ingredients step down only if the cook ticks it; prepared portions default to all (meal prep) or none (cook) and are splittable | Block when stock is short; automatic level step | Proposed in the Phase 4 plan |
+| Prepared meal source | A nullable `source_recipe` on the stock line, copied when a line is split | Separate link table | Proposed in the Phase 4 plan |
 | Sign-up | Self-service sign-up only through a household invitation link; admins can also create accounts | Open registration | Confirmed by the requester |
 | Invitation links | Single use, valid 24 hours | Reusable until they expire | Confirmed by the requester |
 | Sign-in identifier | Email address | Separate username | Confirmed by the requester |
@@ -386,4 +390,6 @@ The repository contains no application code, only ECC configuration. A managed f
 *Updated: 2026-11-30 (Phase 2 inventory plan written; stock lines, custom item units, expiry threshold, tab bar and acceptance metric proposed)*
 *Updated: 2026-11-30 (Phase 2 inventory complete)*
 *Updated: 2026-11-30 (Phase 3 recipes built)*
+
+*Updated: 2026-12-01 (Phase 4 meal plan plan written)*
 *Status: DRAFT - needs validation*
