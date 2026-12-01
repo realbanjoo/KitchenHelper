@@ -24,6 +24,10 @@ pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 PASSWORD = "household-cook-passphrase-52"  # noqa: S105
 SIZES = {"320": (320, 640), "390": (390, 844), "768": (768, 1024), "1280": (1280, 800)}
 SHOTS = os.environ.get("KH_E2E_SHOTS")
+TABS_THAT_OVERFLOW = (
+    "[...document.querySelectorAll('.tab')]"
+    ".filter(t => t.scrollWidth > t.clientWidth).map(t => t.textContent)"
+)
 
 
 def no_sideways_scroll(page: Page) -> list[int]:
@@ -105,7 +109,10 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
                 viewport={"width": width, "height": height}, color_scheme=scheme
             )
             context.add_cookies(
-                [{"name": settings.SESSION_COOKIE_NAME, "value": session, "url": base}]
+                [
+                    {"name": settings.SESSION_COOKIE_NAME, "value": session, "url": base},
+                    {"name": settings.LANGUAGE_COOKIE_NAME, "value": language, "url": base},
+                ]
             )
             page = context.new_page()
             content_left = set()
@@ -123,9 +130,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
                 else:  # phone: a bar fixed to the bottom edge
                     assert tabs["y"] + tabs["height"] >= height - 1, (name, size)
                 content_left.add(round(main["x"]))
-                clipped = page.evaluate(
-                    "[...document.querySelectorAll('.tab')].filter(t => t.scrollWidth > t.clientWidth).map(t => t.textContent)"
-                )
+                clipped = page.evaluate(TABS_THAT_OVERFLOW)
                 assert clipped == [], f"tab text does not fit at {size}: {clipped}"
                 if SHOTS:
                     Path(SHOTS).mkdir(parents=True, exist_ok=True)
