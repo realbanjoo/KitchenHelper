@@ -4,12 +4,11 @@ The catalog is small (hundreds of rows), and SQLite has no ``unaccent``, so the 
 loaded once and filtered here (decision D7 in the plan).
 """
 
-import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-from core.i18n import pick_name
+from core.i18n import normalize, pick_name
 
 DEFAULT_LIMIT = 20
 
@@ -36,13 +35,6 @@ class Choice:
     ref: str
     label: str
     hint: str
-
-
-def normalize(text: str) -> str:
-    """Lowercase, remove accents and collapse spaces."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    return " ".join(stripped.casefold().split())
 
 
 def _rank(query: str, names: Iterable[str]) -> int | None:

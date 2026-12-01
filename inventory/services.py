@@ -121,6 +121,13 @@ def valid_location(location: str) -> str:
         raise InvalidQuantityError(_("Choose where it is kept.")) from None
 
 
+def stock_filter(item: Ingredient | CustomIngredient) -> dict[str, object]:
+    """The StockItem field that points at this ingredient (catalog or household custom)."""
+    return (
+        {"custom_ingredient": item} if isinstance(item, CustomIngredient) else {"ingredient": item}
+    )
+
+
 def _ingredient_parts(
     ingredient: Ingredient | CustomIngredient, household: Household
 ) -> tuple[dict[str, object], MeasureType, str, str]:
@@ -128,15 +135,23 @@ def _ingredient_parts(
     if isinstance(ingredient, CustomIngredient):
         if ingredient.household_id != household.pk:
             raise ItemNotFoundError(_("That item does not exist in this household."))
-        fields: dict[str, object] = {"custom_ingredient": ingredient}
-        return fields, MeasureType(ingredient.measure_type), ingredient.unit, ingredient.name
+        return (
+            stock_filter(ingredient),
+            MeasureType(ingredient.measure_type),
+            ingredient.unit,
+            ingredient.name,
+        )
     if ingredient.always_available:
         raise AlwaysAvailableError(
             _("%(name)s is always at hand, so it is not kept in stock.")
             % {"name": ingredient.display_name}
         )
-    fields = {"ingredient": ingredient}
-    return fields, MeasureType(ingredient.measure_type), ingredient.unit, ingredient.display_name
+    return (
+        stock_filter(ingredient),
+        MeasureType(ingredient.measure_type),
+        ingredient.unit,
+        ingredient.display_name,
+    )
 
 
 @transaction.atomic
@@ -203,10 +218,12 @@ def add_dish(
         location=valid_location(location),
         expiry_date=expiry_date,
     )
-    known = KnownDish.objects.filter(household=household, name__iexact=cleaned).first()
-    if known is None:
-        KnownDish.objects.create(household=household, name=cleaned)
-    else:
+    # get_or_create: two requests adding the same new dish both succeed instead of one failing on
+    # the unique name.
+    known, created = KnownDish.objects.get_or_create(
+        household=household, name__iexact=cleaned, defaults={"name": cleaned}
+    )
+    if not created:
         known.last_used = timezone.now()
         known.save(update_fields=["last_used"])
     log_event(

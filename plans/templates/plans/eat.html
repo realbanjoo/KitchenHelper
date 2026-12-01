@@ -1,0 +1,18 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% blocktrans with name=entry.title %}Eaten: {{ name }}{% endblocktrans %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  {% include "core/_crumb.html" with href=back_url label=back_label %}
+  <h1>{% blocktrans with name=entry.title %}Eaten: {{ name }}{% endblocktrans %}</h1>
+  <p class="muted">{% blocktrans with text=in_stock %}In stock: {{ text }}{% endblocktrans %}</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% for field in form %}
+      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit">{% trans "Mark as eaten" %}</button>
+      <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+{% endblock %}

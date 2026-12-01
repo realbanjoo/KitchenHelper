@@ -1,0 +1,13 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Add to the plan" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  {% include "core/_crumb.html" with href=back_url label=back_label %}
+  <h1>{% trans "Add to the plan" %}</h1>
+  <p class="lead">{% trans "What do you want to plan?" %}</p>
+  <div class="card-grid">
+    {% for value, label in kinds %}
+      <a class="card card-link" href="?kind={{ value }}"><span class="card-title">{{ label }}</span></a>
+    {% endfor %}
+  </div>
+{% endblock %}

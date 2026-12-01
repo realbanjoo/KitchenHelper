@@ -89,3 +89,10 @@ def test_a_tiny_weight_is_never_shown_as_zero() -> None:
     from catalog.measures import MeasureType
 
     assert tidy_amount(MeasureType.WEIGHT, Decimal("0.005")) == Decimal("0.1")
+
+
+def test_a_scaled_amount_never_exceeds_what_stock_and_the_cook_form_can_hold() -> None:
+    from recipes.scaling import MAX_SCALED_AMOUNT, scale_amount
+
+    assert scale_amount(Decimal("9999999"), 1, 100) == MAX_SCALED_AMOUNT == Decimal("9999999.999")
+    assert scale_amount(Decimal("250"), 4, 8) == Decimal("500")

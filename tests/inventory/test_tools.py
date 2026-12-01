@@ -5,13 +5,13 @@ from typing import Any
 
 import pytest
 from django.test import Client
-from django.urls import reverse
 from django.utils import translation
 
 from households.errors import PermissionDeniedError
 from inventory import tools
 from inventory.errors import DuplicateNameError, InvalidQuantityError, ItemNotFoundError
 from inventory.models import OwnedTool
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -93,8 +93,7 @@ def test_one_household_does_not_see_anothers_tools(
 # --- Pages -----------------------------------------------------------------------------------
 
 
-def url(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(f"inventory:{name}", kwargs={"household_id": household.pk, **kwargs})
+url = app_urls("inventory")
 
 
 def test_the_tools_page_lists_every_catalog_tool_and_how_many_are_owned(

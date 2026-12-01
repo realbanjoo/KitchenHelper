@@ -16,5 +16,6 @@ urlpatterns = [
     path("", include("households.urls")),
     path("", include("inventory.urls")),
     path("", include("recipes.urls")),
+    path("", include("plans.urls")),
     path("", include("core.urls")),
 ]

@@ -28,6 +28,7 @@ class EventKind(models.TextChoices):
     MOVED = "moved", _("Moved")
     EDITED = "edited", _("Edited")
     DISCARDED = "discarded", _("Discarded")
+    PREPARED = "prepared", _("Prepared")
 
 
 class DiscardReason(models.TextChoices):
@@ -97,6 +98,15 @@ class StockItem(models.Model):
         related_name="stock_lines",
     )
     name = models.CharField(_("dish name"), max_length=120, blank=True)
+    # The recipe a prepared dish was cooked from. A string reference: recipes already depends on
+    # inventory (custom ingredients), so inventory must not import recipes.
+    source_recipe = models.ForeignKey(
+        "recipes.Recipe",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="prepared_stock",
+    )
     amount = models.DecimalField(
         _("amount"), max_digits=10, decimal_places=3, null=True, blank=True
     )
@@ -114,6 +124,7 @@ class StockItem(models.Model):
                 condition=(
                     models.Q(kind="ingredient")
                     & models.Q(name="")
+                    & models.Q(source_recipe__isnull=True)
                     & (
                         models.Q(ingredient__isnull=False, custom_ingredient__isnull=True)
                         | models.Q(ingredient__isnull=True, custom_ingredient__isnull=False)
@@ -181,6 +192,10 @@ class StockEvent(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        # The history page reads one household's events newest first.
+        indexes = [
+            models.Index(fields=["household", "-created_at", "-id"], name="stockevent_history_idx")
+        ]
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.item_name}"

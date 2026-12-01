@@ -1,0 +1,33 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Plan" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "Plan" %}</h1>
+  <div class="actions">
+    <a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a>
+  </div>
+
+  {% if plan.planned %}
+    <p class="muted">{% trans "Items take from your stock in the order they were added. What is short will go on your grocery list (coming soon)." %}</p>
+    <ul class="card-grid plain-grid">
+      {% for item in plan.planned %}<li>{% include "plans/_item.html" %}</li>{% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      <h2>{% trans "Nothing planned yet" %}</h2>
+      <p>{% trans "Add what you intend to cook and for how many portions. The plan shows what your stock does not cover." %}</p>
+      <p><a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a></p>
+    </div>
+  {% endif %}
+
+  {% if plan.recently_done %}
+    <details class="section recently-done">
+      <summary>{% trans "Recently done" %}</summary>
+      <ul class="plain-list">
+        {% for item in plan.recently_done %}
+          <li>{{ item.entry.title }} <span class="muted">· {{ item.portions_text }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+{% endblock %}

@@ -24,6 +24,7 @@
       <div class="stock-meta">
         {{ row.item.location|place_name }}
         {% if row.expiry.state != 'none' %} · <span class="expiry expiry-{{ row.expiry.state }}">{{ row.expiry|expiry_text }}</span>{% endif %}
+        {% if row.source %} · {% blocktrans with name=row.source %}from {{ name }}{% endblocktrans %}{% endif %}
       </div>
       <div class="stock-actions">
         <a class="button secondary" href="{% url 'inventory:used' household_id=household.pk item_id=row.item.pk %}">{% trans "Use" %}</a>

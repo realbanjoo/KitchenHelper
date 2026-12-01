@@ -18,10 +18,9 @@ from django.utils.translation import gettext as _
 from accounts.models import User
 from catalog.measures import MeasureType
 from catalog.models import Ingredient, Tool
-from core.i18n import pick_name
+from core.i18n import normalize, pick_name
 from households.models import Household
 from inventory.models import CustomIngredient
-from inventory.search import normalize
 from inventory.services import check_access
 from recipes.errors import (
     InvalidRecipeError,
@@ -105,8 +104,11 @@ class _ToolLine:
 # --- Resolving typed names -------------------------------------------------------------------
 
 
-class _Names:
-    """Typed names to catalog or household items. Built once per request."""
+class Names:
+    """Typed names to catalog or household items (either language, no accents).
+
+    Built once per request: it reads the catalog and the household's custom items once.
+    """
 
     def __init__(self, household: Household) -> None:
         self.ingredients: dict[str, Ingredient] = {}
@@ -136,11 +138,6 @@ class _Names:
                 % {"name": text.strip()}
             )
         return found
-
-
-def resolve_ingredient(household: Household, text: str) -> Ingredient | CustomIngredient:
-    """The catalog or household ingredient a typed name means (either language, no accents)."""
-    return _Names(household).ingredient(text)
 
 
 # --- Validation ------------------------------------------------------------------------------
@@ -179,7 +176,7 @@ def _check_number(value: Decimal, prefix: str) -> Decimal:
     return value
 
 
-def _validated_lines(data: RecipeInput, names: _Names) -> list[_Line]:
+def _validated_lines(data: RecipeInput, names: Names) -> list[_Line]:
     if len(data.ingredients) > MAX_INGREDIENT_LINES:
         raise LimitReachedError(
             _("A recipe can have up to %(max)d ingredient lines.") % {"max": MAX_INGREDIENT_LINES}
@@ -239,7 +236,7 @@ def _tool_key(line: _ToolLine) -> str:
     return f"name:{normalize(line.custom_name)}"
 
 
-def _validated_tools(data: RecipeInput, names: _Names) -> list[_ToolLine]:
+def _validated_tools(data: RecipeInput, names: Names) -> list[_ToolLine]:
     if len(data.tools) > MAX_TOOL_LINES:
         raise LimitReachedError(
             _("A recipe can have up to %(max)d tools.") % {"max": MAX_TOOL_LINES}
@@ -341,7 +338,7 @@ def create_recipe(*, actor: User, household: Household, data: RecipeInput) -> Re
     """Create a custom recipe for the household."""
     check_access(actor=actor, household=household)
     name = _validated_header(data)
-    names = _Names(household)
+    names = Names(household)
     lines, steps, tools = (
         _validated_lines(data, names),
         _validated_steps(data),
@@ -374,7 +371,7 @@ def update_recipe(
     check_access(actor=actor, household=household)
     current = _locked(household, recipe)
     name = _validated_header(data)
-    names = _Names(household)
+    names = Names(household)
     lines, steps, tools = (
         _validated_lines(data, names),
         _validated_steps(data),

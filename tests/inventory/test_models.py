@@ -173,3 +173,10 @@ def test_a_custom_ingredient_in_use_cannot_be_deleted_on_its_own(household: Any)
     make_item(household, custom_ingredient=custom, amount=Decimal("80"))
     with pytest.raises(RestrictedError):
         custom.delete()
+
+
+def test_the_history_has_an_index_that_matches_how_it_is_read() -> None:
+    from inventory.models import StockEvent
+
+    indexes = {index.name: index.fields for index in StockEvent._meta.indexes}
+    assert indexes["stockevent_history_idx"] == ["household", "-created_at", "-id"]

@@ -288,3 +288,60 @@ def test_a_household_cannot_grow_without_limit(
         services.create_custom_ingredient(
             actor=ana, household=household, name="Sumac", measure_type=MeasureType.WEIGHT
         )
+
+
+def test_a_dish_entered_again_with_other_capitals_reuses_the_known_dish_and_refreshes_it(
+    ana: Any, household: Any
+) -> None:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from inventory.models import KnownDish
+
+    first = services.add_dish(
+        actor=ana,
+        household=household,
+        name="Pad thai",
+        portions=Decimal(2),
+        location="fridge",
+        expiry_date=None,
+    )
+    KnownDish.objects.update(last_used=timezone.now() - timedelta(days=30))
+    services.add_dish(
+        actor=ana,
+        household=household,
+        name="PAD THAI",
+        portions=Decimal(1),
+        location="fridge",
+        expiry_date=None,
+    )
+    known = KnownDish.objects.get()
+    assert known.name == "Pad thai" and known.last_used > timezone.now() - timedelta(days=1)
+    assert first.name == "Pad thai"
+
+
+def test_a_known_dish_created_by_a_concurrent_request_is_reused_not_an_error(
+    ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from inventory.models import KnownDish
+
+    real = KnownDish.objects.get_or_create
+    calls = []
+
+    def racing(*args: Any, **kwargs: Any) -> Any:
+        if not calls:  # another request inserts the same name just before ours
+            calls.append(1)
+            KnownDish.objects.create(household=household, name="Pad thai")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(KnownDish.objects, "get_or_create", racing)
+    services.add_dish(
+        actor=ana,
+        household=household,
+        name="pad thai",
+        portions=Decimal(2),
+        location="fridge",
+        expiry_date=None,
+    )
+    assert KnownDish.objects.count() == 1

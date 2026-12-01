@@ -5,17 +5,16 @@ from typing import Any
 
 import pytest
 from django.test import Client
-from django.urls import reverse
 
 from catalog.measures import MeasureType
 from inventory import removal, services
 from inventory.models import CustomIngredient, EventKind, KnownDish, StockEvent, StockItem
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 
-def url(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(f"inventory:{name}", kwargs={"household_id": household.pk, **kwargs})
+url = app_urls("inventory")
 
 
 # --- Custom ingredients ----------------------------------------------------------------------

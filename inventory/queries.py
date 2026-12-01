@@ -27,6 +27,7 @@ class StockRow:
     label: str
     quantity_text: str
     expiry: ExpiryStatus
+    source: str = ""  # the recipe a prepared dish was cooked from
 
 
 def _row(item: StockItem, today: date) -> StockRow:
@@ -35,7 +36,10 @@ def _row(item: StockItem, today: date) -> StockRow:
     else:
         level = Level(item.level) if item.level else None
         quantity_text = format_quantity(item.measure_type, item.amount, level)
-    return StockRow(item, item.display_name, quantity_text, expiry_status(item.expiry_date, today))
+    source = item.source_recipe.display_name if item.source_recipe is not None else ""
+    return StockRow(
+        item, item.display_name, quantity_text, expiry_status(item.expiry_date, today), source
+    )
 
 
 def stock_for_household(
@@ -47,7 +51,7 @@ def stock_for_household(
     """
     day = today if today is not None else timezone.localdate()
     lines = StockItem.objects.filter(household=household).select_related(
-        "ingredient", "custom_ingredient"
+        "ingredient", "custom_ingredient", "source_recipe"
     )
     if location:
         lines = lines.filter(location=location)

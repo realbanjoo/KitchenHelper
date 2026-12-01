@@ -8,13 +8,12 @@ from django.utils import translation
 
 from catalog.measures import MeasureType
 from catalog.models import Ingredient
-from core.i18n import pick_name
+from core.i18n import normalize, pick_name
 from households.models import Household
 from inventory.defaults import format_number, format_quantity
 from inventory.models import CustomIngredient, OwnedTool
-from inventory.search import normalize
 from recipes.errors import RecipeNotFoundError
-from recipes.models import Recipe
+from recipes.models import Recipe, RecipeTool
 from recipes.scaling import clamp_servings, scale_amount, tidy_amount
 
 SCOPES = ("all", "mine", "catalog")
@@ -86,7 +85,7 @@ def recipes_for_household(
             and wanted not in normalize(recipe.name_fr)
         ):
             continue
-        rows.append(RecipeRow(recipe, recipe.name_for(lang), recipe.household_id is not None))
+        rows.append(RecipeRow(recipe, recipe.name_for(lang), not recipe.is_catalog))
     rows.sort(key=lambda row: normalize(row.label))
     return rows
 
@@ -104,6 +103,39 @@ def _scaled_measure(quantity: Decimal | None, base: int, wanted: int, name: str)
         return ""
     value = tidy_amount(MeasureType.COUNT, scale_amount(quantity, base, wanted))
     return f"{format_number(value)} {name}"
+
+
+def tool_status(
+    household: Household, recipes: list[Recipe], *, language: str | None = None
+) -> dict[int, tuple[ToolView, ...]]:
+    """Each recipe's tools, and whether the household owns them. Two queries in all."""
+    lang = language if language is not None else translation.get_language()
+    owned_tools: set[int] = set()
+    owned_names: set[str] = set()
+    for owned in OwnedTool.objects.filter(household=household):
+        if owned.tool_id is not None:
+            owned_tools.add(owned.tool_id)
+        else:
+            owned_names.add(normalize(owned.custom_name))
+    status: dict[int, list[ToolView]] = {recipe.pk: [] for recipe in recipes}
+    wanted = RecipeTool.objects.filter(recipe__in=recipes).select_related("tool").order_by("id")
+    for entry in wanted:
+        if entry.tool is not None:
+            view = ToolView(
+                entry.tool.name_for(lang),
+                entry.required,
+                entry.tool_id in owned_tools,
+                entry.tool.key,
+            )
+        else:
+            view = ToolView(
+                entry.custom_name,
+                entry.required,
+                normalize(entry.custom_name) in owned_names,
+                None,
+            )
+        status[entry.recipe_id].append(view)
+    return {recipe_id: tuple(views) for recipe_id, views in status.items()}
 
 
 def recipe_detail(
@@ -139,42 +171,16 @@ def recipe_detail(
 
     steps = tuple(pick_name(step.text_en, step.text_fr, lang) for step in recipe.steps.all())
 
-    owned_tools = set()
-    owned_names = set()
-    for owned in OwnedTool.objects.filter(household=household):
-        if owned.tool_id is not None:
-            owned_tools.add(owned.tool_id)
-        else:
-            owned_names.add(normalize(owned.custom_name))
-    tools: list[ToolView] = []
-    for entry in recipe.tools.select_related("tool"):
-        if entry.tool is not None:
-            tools.append(
-                ToolView(
-                    entry.tool.name_for(lang),
-                    entry.required,
-                    entry.tool_id in owned_tools,
-                    entry.tool.key,
-                )
-            )
-        else:
-            tools.append(
-                ToolView(
-                    entry.custom_name,
-                    entry.required,
-                    normalize(entry.custom_name) in owned_names,
-                    None,
-                )
-            )
+    tools = tool_status(household, [recipe], language=lang)[recipe.pk]
     missing = tuple(tool.label for tool in tools if tool.required and not tool.owned)
     return RecipeDetail(
         recipe=recipe,
         label=recipe.name_for(lang),
         servings=wanted,
         base_servings=base,
-        mine=recipe.household_id is not None,
+        mine=not recipe.is_catalog,
         lines=tuple(lines),
         steps=steps,
-        tools=tuple(tools),
+        tools=tools,
         missing_required=missing,
     )

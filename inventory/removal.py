@@ -132,6 +132,7 @@ def move_stock(
             ingredient=current.ingredient,
             custom_ingredient=current.custom_ingredient,
             name=current.name,
+            source_recipe=current.source_recipe,
             amount=part,
             location=place,
             expiry_date=expiry_date,

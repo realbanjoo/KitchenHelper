@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 08:36+0000\n"
+"POT-Creation-Date: 2026-12-01 12:52+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -547,6 +547,9 @@ msgstr "Stock"
 msgid "Recipes"
 msgstr "Recettes"
 
+msgid "Plan"
+msgstr "Planning"
+
 msgid "Tools"
 msgstr "Outils"
 
@@ -720,6 +723,16 @@ msgstr "Vous avez rejoint le foyer."
 msgid "Welcome! You joined the household."
 msgstr "Bienvenue ! Vous avez rejoint le foyer."
 
+msgid "That item does not exist in this household."
+msgstr "Cet article n'existe pas dans ce foyer."
+
+msgid "Something measured by level is stepped down, not subtracted."
+msgstr ""
+"Ce qui se mesure par niveau descend d'un cran, il ne se soustrait pas."
+
+msgid "Give the dish a name."
+msgstr "Donnez un nom au plat."
+
 msgid "Full"
 msgstr "Plein"
 
@@ -756,14 +769,12 @@ msgstr ""
 "Seul votre foyer le voit. Un administrateur pourra l'ajouter à la liste "
 "commune plus tard."
 
-#| msgid "Name an ingredient."
 msgid "Create ingredient"
 msgstr "Créer l'ingrédient"
 
 msgid "Create and add to stock"
 msgstr "Créer et ajouter au stock"
 
-#| msgid "New recipe"
 msgid "Your recipe"
 msgstr "Votre recette"
 
@@ -872,6 +883,9 @@ msgstr "Modifié"
 msgid "Discarded"
 msgstr "Jeté"
 
+msgid "Prepared"
+msgstr "Préparé"
+
 msgid "Expired"
 msgstr "Périmé"
 
@@ -935,16 +949,10 @@ msgstr "Votre stock est plein : retirez des articles avant d'en ajouter."
 msgid "Choose where it is kept."
 msgstr "Indiquez où c'est rangé."
 
-msgid "That item does not exist in this household."
-msgstr "Cet article n'existe pas dans ce foyer."
-
 #, python-format
 msgid "%(name)s is always at hand, so it is not kept in stock."
 msgstr ""
 "%(name)s est toujours à portée de main : il n'est pas suivi dans le stock."
-
-msgid "Give the dish a name."
-msgstr "Donnez un nom au plat."
 
 msgid "Give it a name."
 msgstr "Donnez-lui un nom."
@@ -993,6 +1001,10 @@ msgstr "Filtrer par lieu"
 
 msgid "All"
 msgstr "Tout"
+
+#, python-format
+msgid "from %(name)s"
+msgstr "de %(name)s"
 
 msgid "Use"
 msgstr "Utiliser"
@@ -1143,6 +1155,313 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 
 msgid "Thrown away."
 msgstr "Jeté."
+
+msgid "Portions cooked"
+msgstr "Portions cuisinées"
+
+msgid "One level lower"
+msgstr "Un niveau en dessous"
+
+msgid "Stock line"
+msgstr "Ligne de stock"
+
+msgid "Amount used"
+msgstr "Quantité utilisée"
+
+msgid "Give an amount."
+msgstr "Indiquez une quantité."
+
+#| msgid "Stock line"
+msgid "Pick a stock line."
+msgstr "Choisissez une ligne de stock."
+
+msgid "Portions eaten"
+msgstr "Portions mangées"
+
+msgid ""
+"This recipe changed while you had the form open. Check the amounts again."
+msgstr ""
+"Cette recette a changé pendant que le formulaire était ouvert. Vérifiez à "
+"nouveau les quantités."
+
+#, python-format
+msgid "Amounts updated for %(n)d portions. Check them, then mark as cooked."
+msgstr ""
+"Quantités mises à jour pour %(n)d portions. Vérifiez-les, puis marquez comme"
+" cuisiné."
+
+#, python-format
+msgid "Cooked %(name)s."
+msgstr "%(name)s cuisiné."
+
+#, python-format
+msgid "Taken from stock: %(items)s."
+msgstr "Pris dans le stock : %(items)s."
+
+#, python-format
+msgid "Also used: %(items)s."
+msgstr "Aussi utilisé : %(items)s."
+
+#, python-format
+msgid "Stored: %(items)s."
+msgstr "Rangé : %(items)s."
+
+#, python-format
+msgid "Not in stock: %(items)s."
+msgstr "Pas en stock : %(items)s."
+
+msgid "That dish is no longer in your stock."
+msgstr "Ce plat n'est plus dans votre stock."
+
+#, python-format
+msgid "Eaten: %(name)s, %(portions)s."
+msgstr "Mangé : %(name)s, %(portions)s."
+
+#, python-format
+msgid "Not in stock: %(name)s %(portions)s."
+msgstr "Pas en stock : %(name)s %(portions)s."
+
+msgid "Only a recipe can be cooked."
+msgstr "Seule une recette peut être cuisinée."
+
+msgid ""
+"This recipe was removed, so it cannot be cooked. Remove the item from the "
+"plan."
+msgstr ""
+"Cette recette a été supprimée, elle ne peut donc pas être cuisinée. Retirez "
+"l'élément du planning."
+
+#, python-format
+msgid "Portions must be between 1 and %(max)d."
+msgstr "Les portions doivent être comprises entre 1 et %(max)d."
+
+msgid "One of the amounts cannot be used."
+msgstr "Une des quantités est inutilisable."
+
+msgid "There are too many lines."
+msgstr "Il y a trop de lignes."
+
+msgid "Choose where the portions are kept."
+msgstr "Choisissez où ranger les portions."
+
+msgid "An item"
+msgstr "Un élément"
+
+msgid "is no longer in your stock"
+msgstr "n'est plus dans votre stock"
+
+msgid "none left"
+msgstr "plus rien"
+
+msgid "one level lower"
+msgstr "un niveau en dessous"
+
+msgid "Recipe"
+msgstr "Recette"
+
+msgid "Cook"
+msgstr "Cuisiner"
+
+msgid "Meal prep"
+msgstr "Batch cooking"
+
+msgid "Eat from stock"
+msgstr "Manger du stock"
+
+msgid "Bought meal"
+msgstr "Plat acheté"
+
+msgid "Planned"
+msgstr "Prévu"
+
+msgid "Done"
+msgstr "Fait"
+
+#, python-format
+msgid "“%(name)s” is not one of your recipes. Pick one from the suggestions."
+msgstr ""
+"« %(name)s » n'est pas une de vos recettes. Choisissez-en une dans les "
+"suggestions."
+
+#, python-format
+msgid "Give it a name of at most %(max)d characters."
+msgstr "Donnez-lui un nom de %(max)d caractères au plus."
+
+msgid "Choose what to plan."
+msgstr "Choisissez ce que vous voulez prévoir."
+
+#, python-format
+msgid "Keep the note under %(max)d characters."
+msgstr "Gardez la note sous %(max)d caractères."
+
+msgid "Pick a prepared dish from your stock."
+msgstr "Choisissez un plat préparé dans votre stock."
+
+msgid "That item is no longer in your plan."
+msgstr "Cet élément n'est plus dans votre planning."
+
+msgid "This item is already done."
+msgstr "Cet élément est déjà fait."
+
+msgid "Your plan is full: cook or remove something first."
+msgstr "Votre planning est plein : cuisinez ou retirez d'abord quelque chose."
+
+msgid "Cook it, or eat it from stock, to finish this item."
+msgstr "Cuisinez-le, ou mangez-le depuis le stock, pour terminer cet élément."
+
+msgid "Only a dish from stock can be eaten this way."
+msgstr "Seul un plat du stock peut être mangé ainsi."
+
+msgid "The recipe was removed, so this cannot be cooked."
+msgstr ""
+"La recette a été supprimée, cet élément ne peut donc pas être cuisiné."
+
+msgid "Short:"
+msgstr "Il manque :"
+
+msgid "Covered by your stock"
+msgstr "Couvert par votre stock"
+
+#, python-format
+msgid "Missing tool: %(names)s"
+msgstr "Ustensile manquant : %(names)s"
+
+msgid "Cooked"
+msgstr "Cuisiné"
+
+msgid "Eaten"
+msgstr "Mangé"
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Add to the plan"
+msgstr "Ajouter au planning"
+
+msgid "What do you want to plan?"
+msgstr "Que voulez-vous prévoir ?"
+
+#, python-format
+msgid "Cooked: %(name)s"
+msgstr "Cuisiné : %(name)s"
+
+msgid "Check what you used. Nothing changes in your stock until you save."
+msgstr ""
+"Vérifiez ce que vous avez utilisé. Rien ne change dans votre stock avant "
+"l'enregistrement."
+
+msgid "Please fix the highlighted fields."
+msgstr "Veuillez corriger les champs signalés."
+
+msgid ""
+"Changed the portions? Press Enter or Mark as cooked once to recalculate the "
+"amounts, then check them."
+msgstr ""
+"Vous avez changé les portions ? Appuyez une fois sur Entrée ou sur Marquer "
+"comme cuisiné pour recalculer les quantités, puis vérifiez-les."
+
+msgid "Ingredients used"
+msgstr "Ingrédients utilisés"
+
+#, python-format
+msgid "In stock: %(text)s"
+msgstr "En stock : %(text)s"
+
+msgid "This recipe has no ingredients to take from stock."
+msgstr "Cette recette n'a aucun ingrédient à prendre dans le stock."
+
+msgid "Other stock used"
+msgstr "Autre stock utilisé"
+
+msgid "For example leftover rice that is not in the recipe."
+msgstr "Par exemple du riz restant qui n'est pas dans la recette."
+
+#, python-format
+#| msgid "Other stock used"
+msgid "Other stock %(n)s"
+msgstr "Autre stock %(n)s"
+
+msgid "Portions to store"
+msgstr "Portions à ranger"
+
+msgid ""
+"Prepared portions go to your stock with an expiry date. Split them between "
+"places if you like."
+msgstr ""
+"Les portions préparées vont dans votre stock avec une date de péremption. "
+"Répartissez-les entre plusieurs endroits si vous voulez."
+
+msgid "Split between places"
+msgstr "Répartir entre plusieurs endroits"
+
+#, python-format
+#| msgid "Portions to store"
+msgid "Portions to store, place %(n)s"
+msgstr "Portions à ranger, endroit %(n)s"
+
+msgid "Mark as cooked"
+msgstr "Marquer comme cuisiné"
+
+#, python-format
+msgid "Eaten: %(name)s"
+msgstr "Mangé : %(name)s"
+
+msgid "Mark as eaten"
+msgstr "Marquer comme mangé"
+
+msgid "You have no prepared dishes in your stock yet."
+msgstr "Vous n'avez pas encore de plat préparé dans votre stock."
+
+msgid ""
+"Items take from your stock in the order they were added. What is short will "
+"go on your grocery list (coming soon)."
+msgstr ""
+"Les éléments se servent dans votre stock dans l'ordre où ils ont été "
+"ajoutés. Ce qui manque ira sur votre liste de courses (bientôt)."
+
+msgid "Nothing planned yet"
+msgstr "Rien de prévu pour l'instant"
+
+msgid ""
+"Add what you intend to cook and for how many portions. The plan shows what "
+"your stock does not cover."
+msgstr ""
+"Ajoutez ce que vous comptez cuisiner et pour combien de portions. Le "
+"planning montre ce que votre stock ne couvre pas."
+
+msgid "Recently done"
+msgstr "Fait récemment"
+
+msgid "Cook a recipe"
+msgstr "Cuisiner une recette"
+
+msgid "Meal prep session"
+msgstr "Séance de batch cooking"
+
+msgid "Eat a prepared dish from stock"
+msgstr "Manger un plat préparé du stock"
+
+msgid "A bought meal"
+msgstr "Un plat acheté"
+
+msgid "Saved to your plan."
+msgstr "Enregistré dans votre planning."
+
+msgid "Change this item"
+msgstr "Modifier cet élément"
+
+#, python-format
+msgid "Remove %(name)s from the plan?"
+msgstr "Retirer %(name)s du planning ?"
+
+msgid "Nothing changes in your stock."
+msgstr "Rien ne change dans votre stock."
+
+msgid "Removed from the plan."
+msgstr "Retiré du planning."
+
+msgid "Done."
+msgstr "Fait."
 
 msgid "This ingredient is measured by feel: no amount."
 msgstr "Cet ingrédient se dose à l'œil : pas de quantité."
@@ -1393,6 +1712,9 @@ msgstr ""
 "La recette est copiée telle qu'écrite, pour %(n)s portions, pas avec les "
 "quantités affichées."
 
+msgid "Plan this"
+msgstr "Planifier"
+
 msgid "Ingredients"
 msgstr "Ingrédients"
 
@@ -1472,7 +1794,6 @@ msgstr "Nouvelle recette"
 msgid "Search recipes"
 msgstr "Rechercher une recette"
 
-#| msgid "Delete recipe"
 msgid "Filter recipes"
 msgstr "Filtrer les recettes"
 

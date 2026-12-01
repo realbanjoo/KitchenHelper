@@ -95,7 +95,7 @@ class InviteCreateView(HouseholdDetailView):
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         try:
             invitation, token = services.create_invitation(
-                actor=_user(request), household=self.household
+                actor=self.user, household=self.household
             )
         except PermissionDeniedError as error:
             raise PermissionDenied from error
@@ -150,7 +150,7 @@ class MemberActionView(HouseholdMemberRequiredMixin, View):
         }
         service, success = actions[self.action]
         try:
-            service(actor=_user(request), household=self.household, target=membership.user)
+            service(actor=self.user, household=self.household, target=membership.user)
         except PermissionDeniedError as error:
             raise PermissionDenied from error
         except DomainError as error:
@@ -183,7 +183,7 @@ class LeaveView(HouseholdMemberRequiredMixin, View):
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         try:
-            services.leave_household(actor=_user(request), household=self.household)
+            services.leave_household(actor=self.user, household=self.household)
         except DomainError as error:
             messages.error(request, str(error))
             return redirect("households:detail", household_id=self.household.pk)

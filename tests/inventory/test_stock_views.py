@@ -12,12 +12,12 @@ from django.utils import timezone
 from catalog.measures import Level, MeasureType
 from inventory import services
 from inventory.models import CustomIngredient, EventKind, StockEvent, StockItem
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 
-def url(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(f"inventory:{name}", kwargs={"household_id": household.pk, **kwargs})
+url = app_urls("inventory")
 
 
 def put(

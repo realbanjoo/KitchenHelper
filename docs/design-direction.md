@@ -1,6 +1,6 @@
 # Design direction (built)
 
-Status: sections 3.1 to 3.5 are built. Known gaps, left on purpose: the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows field errors inside the label instead of linked with `aria-describedby`; on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
+Status: sections 3.1 to 3.5 are built. Known gaps, left on purpose: the bar has five tabs and fits at 320 px only with small type; the grocery list (Phase 5) adds a sixth, so the navigation must be redesigned then; the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows field errors inside the label instead of linked with `aria-describedby`; on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
 
 Written with the `frontend-design-direction`, `design-system` and `make-interfaces-feel-better` skills.
 The `taste` skill is about music videos and was not used beyond its rule: decide the direction first.
@@ -87,8 +87,8 @@ Cause: `.container` and `.wrap` stop at `40rem` on every screen, and the section
 | Screen | Layout |
 |---|---|
 | Phone, under 48 rem | Unchanged: one column, tabs at the bottom |
-| Tablet, 48 rem and up | Content width 56 rem. Section tabs move from the bottom bar to a row under the header (same four tabs, same order). Lists become two columns of cards |
-| Desktop, 64 rem and up | Content width 72 rem. A left side menu (household name, Stock, Recipes, Tools, Members) replaces the tabs, 14 rem wide, sticky. Content area up to 56 rem beside it |
+| Tablet, 48 rem and up | Content width 56 rem. Section tabs move from the bottom bar to a row under the header (the same tabs, in the same order). Lists become two columns of cards |
+| Desktop, 64 rem and up | Content width 72 rem. A left side menu (household name, Stock, Recipes, Plan, Tools, Members) replaces the tabs, 14 rem wide, sticky. Content area up to 56 rem beside it |
 
 Per page on desktop:
 - **Recipe list and stock:** cards in a 2 to 3 column grid, search and chips in one row.

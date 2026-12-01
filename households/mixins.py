@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 
 from accounts.models import User
 from households import services
-from households.models import Household, Membership, Role
+from households.models import Household, Membership
 
 
 class HouseholdMemberRequiredMixin:
@@ -37,7 +37,3 @@ class HouseholdMemberRequiredMixin:
             raise Http404("No household found")
         self.can_moderate = services.can_manage(actor=user, household=self.household)
         return super().dispatch(request, *args, **kwargs)  # type: ignore[misc]
-
-    @property
-    def is_moderator(self) -> bool:
-        return self.membership is not None and self.membership.role == Role.MODERATOR

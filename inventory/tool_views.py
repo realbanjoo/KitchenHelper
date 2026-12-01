@@ -12,7 +12,7 @@ from catalog.models import Tool
 from core.errors import DomainError
 from inventory import tools
 from inventory.models import OwnedTool
-from inventory.views import StockPageView, _user
+from inventory.views import StockPageView
 
 
 class ToolPageView(StockPageView):
@@ -47,7 +47,7 @@ class ToolToggleView(ToolPageView):
         owned = OwnedTool.objects.filter(household=self.household, tool=tool).exists()
         try:
             tools.set_tool_owned(
-                actor=_user(request), household=self.household, tool=tool, owned=not owned
+                actor=self.user, household=self.household, tool=tool, owned=not owned
             )
         except DomainError as error:
             self.fail(request, error)
@@ -60,7 +60,7 @@ class ToolAddView(ToolPageView):
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         try:
             tools.add_custom_tool(
-                actor=_user(request), household=self.household, name=request.POST.get("name", "")
+                actor=self.user, household=self.household, name=request.POST.get("name", "")
             )
         except DomainError as error:
             self.fail(request, error)
@@ -74,9 +74,7 @@ class ToolRemoveView(ToolPageView):
 
     def post(self, request: HttpRequest, household_id: Any, tool_id: int) -> HttpResponse:
         try:
-            tools.remove_custom_tool(
-                actor=_user(request), household=self.household, tool_id=tool_id
-            )
+            tools.remove_custom_tool(actor=self.user, household=self.household, tool_id=tool_id)
         except DomainError as error:
             self.fail(request, error)
         return self.to_tools()

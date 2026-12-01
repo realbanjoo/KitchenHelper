@@ -6,17 +6,13 @@ from typing import Any
 
 import pytest
 from django.test import Client
-from django.urls import reverse
 
 from inventory.models import StockItem, StockKind
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput
+from tests.helpers import household_url as hh
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
-
-
-def hh(name: str, household: Any, **kwargs: Any) -> str:
-    return reverse(name, kwargs={"household_id": household.pk, **kwargs})
 
 
 def crumb(page: str) -> tuple[str, str] | None:
@@ -49,6 +45,11 @@ def stock_line(household: Any, flour: Any) -> StockItem:
 def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent(
     client: Client, ana: Any, household: Any, recipe: Any, stock_line: StockItem, flour: Any
 ) -> None:
+    from plans.models import Kind, PlanEntry
+
+    entry = PlanEntry.objects.create(
+        household=household, kind=Kind.COOK, recipe=recipe, title="My cake", servings=2
+    )
     pages = {
         hh("recipes:detail", household, recipe_id=recipe.pk): (
             hh("recipes:list", household),
@@ -63,6 +64,10 @@ def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent
             hh("recipes:detail", household, recipe_id=recipe.pk),
             "My cake",
         ),
+        hh("plans:add", household): (hh("plans:plan", household), "Plan"),
+        hh("plans:add", household) + "?kind=cook": (hh("plans:plan", household), "Plan"),
+        hh("plans:edit", household, entry_id=entry.pk): (hh("plans:plan", household), "Plan"),
+        hh("plans:delete", household, entry_id=entry.pk): (hh("plans:plan", household), "Plan"),
         hh("inventory:history", household): (hh("inventory:stock", household), "Stock"),
         hh("inventory:add", household): (hh("inventory:stock", household), "Stock"),
         hh("inventory:add_catalog", household, key="flour"): (
@@ -97,7 +102,13 @@ def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent
 
 def test_tab_pages_have_no_back_link(client: Client, ana: Any, household: Any) -> None:
     client.force_login(ana)
-    for name in ("inventory:stock", "recipes:list", "inventory:tools", "households:detail"):
+    for name in (
+        "inventory:stock",
+        "recipes:list",
+        "plans:plan",
+        "inventory:tools",
+        "households:detail",
+    ):
         assert 'class="crumb"' not in client.get(hh(name, household)).content.decode(), name
 
 

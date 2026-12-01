@@ -1,0 +1,40 @@
+{% load i18n %}
+<div class="card plan-item">
+  <div class="item-head">
+    <h2 class="card-title">{{ item.entry.title }}</h2>
+    <span class="badge">{{ item.kind_label }}</span>
+    <span class="muted">· {{ item.portions_text }}</span>
+  </div>
+  {% if item.entry.note %}<p class="muted">{{ item.entry.note }}</p>{% endif %}
+  {% if item.entry.kind == 'cook' or item.entry.kind == 'prep' %}
+    {% if not item.has_recipe %}
+      <p class="notice">{% trans "The recipe was removed, so this cannot be cooked." %}</p>
+    {% elif item.short %}
+      <p class="notice">{% trans "Short:" %}
+        {% for s in item.short %}{{ s.label }}{% if s.missing is None %} ({{ s.text|lower }}){% else %} {{ s.text }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>
+    {% else %}
+      <p class="muted">{% trans "Covered by your stock" %}</p>
+    {% endif %}
+    {% if item.missing_tools %}
+      <p class="notice">{% blocktrans with names=item.missing_tools|join:", " %}Missing tool: {{ names }}{% endblocktrans %}</p>
+    {% endif %}
+  {% endif %}
+  {% if item.entry.kind == 'stock' and not item.entry.stock_item_id %}
+    <p class="notice">{% trans "That dish is no longer in your stock." %}</p>
+  {% endif %}
+  {% trans "Cooked" as t_cooked %}{% trans "Eaten" as t_eaten %}{% trans "Done" as t_done %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}
+  <div class="actions">
+    {% if item.can_cook and item.has_recipe %}
+      <a class="button secondary" href="{% url 'plans:cook' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_cooked }} {{ item.entry.title }}">{{ t_cooked }}</a>
+    {% elif item.can_eat %}
+      <a class="button secondary" href="{% url 'plans:eat' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_eaten }} {{ item.entry.title }}">{{ t_eaten }}</a>
+    {% elif item.can_finish %}
+      <form method="post" action="{% url 'plans:done' household_id=household.pk entry_id=item.entry.pk %}" class="inline-form">
+        {% csrf_token %}<button type="submit" class="secondary" aria-label="{{ t_done }} {{ item.entry.title }}">{{ t_done }}</button>
+      </form>
+    {% endif %}
+    <a class="button quiet" href="{% url 'plans:edit' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_edit }} {{ item.entry.title }}">{{ t_edit }}</a>
+    <a class="button quiet danger-text" href="{% url 'plans:delete' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_remove }} {{ item.entry.title }}">{{ t_remove }}</a>
+  </div>
+</div>

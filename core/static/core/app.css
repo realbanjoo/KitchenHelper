@@ -221,6 +221,7 @@ form.stack .actions { margin-bottom: 0; }
   border: 1px solid var(--line); border-left: 6px solid var(--primary); border-radius: var(--radius-m);
 }
 .message.error { border-left-color: var(--danger); }
+.message.warning { border-left-color: var(--attention); }
 
 /* ---- Cards, sections, badges, lists ---- */
 .card {
@@ -228,7 +229,8 @@ form.stack .actions { margin-bottom: 0; }
   border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .card-grid { display: grid; gap: var(--space-3); }
-.card-grid > .card { margin: 0; }
+.card-grid > .card, .card-grid > li > .card { margin: 0; }
+.plain-grid { list-style: none; margin: 0; padding: 0; }
 .card-link {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   color: var(--ink); text-decoration: none; min-height: 64px;
@@ -303,7 +305,7 @@ button.owned { background: var(--primary); color: var(--on-primary); }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs-title { display: none; }
-.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 var(--space-1); }
+.tabs-inner { max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 var(--space-1); }
 .tab {
   display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 6px var(--space-1);
   padding: 0 var(--space-2); color: var(--muted); font-weight: 600; text-decoration: none;
@@ -315,8 +317,9 @@ button.owned { background: var(--primary); color: var(--on-primary); }
   text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px;
 }
 body:has(.tabs) .container { padding-bottom: 96px; }
-@media (max-width: 24rem) {
-  .tab { padding: 0 2px; margin: 6px 2px; font-size: 0.85rem; }
+@media (max-width: 30rem) {
+  .tabs-inner { padding: 0; }
+  .tab { padding: 0 1px; margin: 6px 1px; font-size: 0.78rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 }
 
 /* ---- Recipes ---- */
@@ -366,7 +369,7 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   body:has(.tabs) .container { max-width: none; margin: 0; padding: var(--space-4) 0 var(--space-8); }
   html { scroll-padding-bottom: 0; }
   .tabs { position: static; background: none; border: 0; border-bottom: 1px solid var(--line); padding: var(--space-3) 0 0; }
-  .tabs-inner { max-width: none; grid-template-columns: repeat(4, max-content); gap: var(--space-1); padding: 0 0 var(--space-3); }
+  .tabs-inner { max-width: none; grid-template-columns: repeat(5, max-content); gap: var(--space-1); padding: 0 0 var(--space-3); }
   .tab { margin: 0; padding: 0 var(--space-6); }
   .card-grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
   .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -385,3 +388,32 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   .tab { justify-content: flex-start; padding: 0 var(--space-4); }
   .recipe-aside { position: sticky; top: var(--space-4); }
 }
+
+/* ---- Plan ---- */
+.plan-item { display: grid; align-content: start; gap: var(--space-2); }
+.plan-item .notice { margin: 0; }
+.item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.item-head .card-title { margin: 0; }
+.plan-item .actions { margin: var(--space-1) 0 0; }
+.plain-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.plain-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.plain-list li:last-child { border-bottom: 0; }
+.recently-done summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.inline-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin: var(--space-3) 0; }
+.inline-row label { min-width: 0; }
+.cook-form { max-width: 48rem; }
+.cook-line { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.cook-line:last-child { border-bottom: 0; }
+.cook-line label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.stored-row { grid-template-columns: 5rem minmax(0, 1fr); }
+.stored-row label:last-child { grid-column: 1 / -1; }
+.section summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.split-rows summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
+
+/* Disclosure sections show a chevron, since the native marker is hidden by the flex layout */
+.section summary::after, .recently-done summary::after, .split-rows summary::after {
+  content: "▾"; margin-left: auto; padding-left: var(--space-2); color: var(--muted);
+}
+details[open] > summary::after { transform: rotate(180deg); }
+fieldset.cook-line { border: 0; margin: 0; min-width: 0; }
+.hint { margin: 0; }
