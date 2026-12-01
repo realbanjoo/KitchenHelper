@@ -20,6 +20,7 @@ from inventory.models import CustomIngredient, StockItem, StockKind
 from plans.models import Kind, PlanEntry, Status
 from recipes import queries as recipe_queries
 from recipes.models import RecipeIngredient
+from recipes.queries import ToolView
 from recipes.scaling import scale_amount
 
 ZERO = Decimal(0)
@@ -64,6 +65,7 @@ class Coverage:
 
     short: tuple[Shortage, ...]
     missing_tools: tuple[str, ...]
+    missing_tool_views: tuple[ToolView, ...] = ()
 
 
 def balance(
@@ -171,6 +173,7 @@ def coverage(household: Household, entries: Sequence[PlanEntry]) -> dict[int, Co
     result: dict[int, Coverage] = {}
     for entry in ordered:
         views = tools.get(entry.recipe.pk, ()) if entry.recipe is not None else ()
-        missing_tools = tuple(view.label for view in views if view.required and not view.owned)
-        result[entry.pk] = Coverage(shortages[entry.pk], missing_tools)
+        lacking = tuple(view for view in views if view.required and not view.owned)
+        missing_tools = tuple(view.label for view in lacking)
+        result[entry.pk] = Coverage(shortages[entry.pk], missing_tools, lacking)
     return result

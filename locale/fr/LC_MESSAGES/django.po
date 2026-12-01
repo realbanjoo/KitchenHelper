@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 15:12+0000\n"
+"POT-Creation-Date: 2026-12-01 15:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -461,12 +461,51 @@ msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
 msgid "Groceries"
 msgstr "Courses"
 
-#| msgid "Nothing yet"
 msgid "Nothing to buy"
 msgstr "Rien à acheter"
 
 msgid "Your stock covers your plan."
 msgstr "Votre stock couvre votre planning."
+
+#| msgid "Add to the plan"
+msgid "Go to the plan"
+msgstr "Aller au planning"
+
+msgid "I went shopping"
+msgstr "J'ai fait les courses"
+
+msgid "Worked out from your plan and your stock, so it is always up to date."
+msgstr ""
+"Calculée à partir de votre planning et de votre stock, elle est donc "
+"toujours à jour."
+
+msgid "To buy"
+msgstr "À acheter"
+
+#| msgid "Out"
+msgid "out"
+msgstr "épuisé"
+
+#, python-format
+#| msgid "from %(name)s"
+msgid "for %(names)s"
+msgstr "pour %(names)s"
+
+#| msgid "Sign out"
+msgid "Running out"
+msgstr "Bientôt épuisé"
+
+msgid "Ready meals"
+msgstr "Plats tout prêts"
+
+#, python-format
+msgid "%(n)s portion"
+msgid_plural "%(n)s portions"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
+msgid "Tools"
+msgstr "Outils"
 
 msgid "A household needs at least one moderator."
 msgstr "Un foyer doit avoir au moins un modérateur."
@@ -684,12 +723,6 @@ msgstr "Tous les foyers (administration)"
 msgid "Name"
 msgstr "Nom"
 
-msgid "Tools"
-msgstr "Outils"
-
-#| msgid ""
-#| "Mark what you have in your kitchen. Recipes will warn you when a tool is "
-#| "missing."
 msgid "Mark what you have in your kitchen."
 msgstr "Indiquez ce que vous avez dans votre cuisine."
 
@@ -775,12 +808,6 @@ msgid "%(n)s piece"
 msgid_plural "%(n)s pieces"
 msgstr[0] "%(n)s pièce"
 msgstr[1] "%(n)s pièces"
-
-#, python-format
-msgid "%(n)s portion"
-msgid_plural "%(n)s portions"
-msgstr[0] "%(n)s portion"
-msgstr[1] "%(n)s portions"
 
 msgid "Something that is not in the list"
 msgstr "Quelque chose qui n'est pas dans la liste"

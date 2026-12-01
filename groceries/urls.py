@@ -10,4 +10,5 @@ _G = "h/<uuid:household_id>/groceries"
 
 urlpatterns = [
     path(f"{_G}/", views.GroceriesView.as_view(), name="list"),
+    path(f"{_G}/shop/", views.ShopView.as_view(), name="shop"),
 ]
