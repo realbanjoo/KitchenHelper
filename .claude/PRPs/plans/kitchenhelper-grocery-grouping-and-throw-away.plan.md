@@ -1,6 +1,8 @@
-# Plan: Grocery grouping (aisle or recipe) and an optional "why" when throwing away
+# Plan: One-page grocery checklist, grouping (aisle or recipe) and an optional "why" when throwing away
 
 ## Summary
+Three requests. The newest: the grocery list and the "Record shopping" review page merge into **one compact, editable checklist page** (no read view followed by a buy view). The other two:
+
 Two small requests from the user. (1) The "Throw away" page no longer forces a reason: the reason stays pre-filled and can be left empty. (2) The grocery list can be shown grouped by aisle (items sorted by name inside each aisle, the default) or grouped by the recipe each line is for. This needs a new `aisle` on ingredients (catalog, CSV, custom ingredients).
 
 ## User Story
@@ -13,8 +15,12 @@ As a household cook, I want to throw something away without explaining myself, a
 - D4: the CSV column `aisle` is optional (like `always_available`); starter catalog gets it filled for all 117 ingredients. Seeding never overwrites an existing ingredient (`update_existing=False`), so it **fills `aisle` only where it is still `other`**; otherwise existing deployments would keep everything in "Other".
 - D5: custom ingredients get an `aisle` field too (picker in the custom ingredient form, default Other).
 - D6: the chosen grouping is passed as `?group=aisle|recipe` and remembered in the session (`grocery_group`), so coming back from the review page keeps it.
-- D7: recipe grouping: one section per plan item (title) with its ingredient shortages (that item's own share, not the merged total) and its missing tools; then "Running out" and "Ready meals" as today. An ingredient needed by two items appears under both.
-- D8: the review page ("Record shopping") rows are ordered by aisle then name (walk order); it has no grouping switch.
+- D7 (revised by D9): recipe grouping: one section per plan item (title), in plan order. Because every ingredient is now an editable row with unique field names, an ingredient needed by several items appears **once**, under the first item that needs it, with a muted "also for Bread" hint (its `needed_for`). Items with nothing left to buy get no section. "Running out", "Ready meals" and tools keep their own sections.
+- D8 (superseded by D9): there is no separate review page any more.
+- D9 (user, new): **one page**. `groceries:list` renders the list as a form; every line is an editable row; one filled button **"Add ticked items to stock"** (POST to the same URL). The `shop/` URL stays as a permanent redirect to the list so old links keep working; `ShopView`, `shop.html` and "I went shopping" go away.
+- D10: **rows start unticked** (a checklist you tick as you go; the old review page pre-ticked everything). A **"Tick all"** button (small enhancement in `core/static/core/ui.js`, hidden without JS) ticks every row. Only ticked rows count; unticked rows are never applied, even if edited. **To confirm with the user** (the earlier decision was pre-ticked).
+- D11: **compact row**: one line = checkbox + name (+ muted `for Crepes`) + amount input with its unit on the right (level items show an "out" badge instead of an amount). Under it a native `<details>` whose `<summary>` shows the defaults as text ("Pantry · expires 1 Dec 2027"); opening it shows the place select and the expiry date. No JavaScript needed, defaults visible, everything editable on the spot. Ready meals: portions input on the main line, same details. Tools: checkbox row only ("I own it now").
+- D12: stale-list protection stays (`lines` signature hidden field, `StaleListError`). When the list changed or a field is invalid the page re-renders bound to the POST, keeping ticks and edits, with the failing rows' details opened. `record_shopping` and its rules do not change.
 
 ## Metadata
 - **Complexity**: Medium
@@ -37,14 +43,22 @@ Ready meals / Tools
 ```
 ### After
 ```
-Groceries                       Group by: (Aisle) (Recipe)   <- two chips, links
-[I went shopping]
-Produce        Carrot 3 · for Soup
-Dairy & eggs   Milk 500 ml · for Crepes
-Pantry         Flour 200 g · for Bread, Crepes
-Running out    Salt · out
-Ready meals / Tools            (recipe view: tools sit under their recipe)
+Groceries            Group by: (Aisle) (Recipe)   [Tick all]
+Produce
+ [ ] Carrot · for Soup                 [ 3 ] item
+     ▸ Fridge · expires 8 Dec
+Dairy & eggs
+ [x] Milk · for Crepes                 [ 500 ] ml
+     ▸ Fridge · expires 8 Dec
+Pantry
+ [ ] Flour · for Bread, Crepes         [ 1000 ] g
+     ▾ Where [Pantry v]  Expires [2027-12-01]      <- details open
+Running out:  [ ] Salt  out
+Ready meals:  [ ] Pizza               [ 2 ] portions
+Tools:        [ ] Pan — I own it now
+[ Add ticked items to stock ]          (the one filled button)
 ```
+One page: the list and the checklist are the same screen. Recipe view = same rows, one section per recipe.
 Recipe view: `Crepes` card: Milk 500 ml, Flour 100 g, Tool: Pan; `Bread` card: Flour 100 g; then Running out, Ready meals.
 
 ### Interaction Changes
@@ -53,7 +67,7 @@ Recipe view: `Crepes` card: Milk 500 ml, Flour 100 g, Tool: Pan; `Bread` card: F
 | Throw away | Reason required | Reason optional, pre-filled | Select gets an empty choice "No reason" |
 | Grocery list | One flat "To buy" list | Chips Aisle / Recipe, grouped sections | Chips are links with `aria-current`, 44 px high |
 | Custom ingredient form | No aisle | "Aisle" select, default Other | |
-| Review page | Order of the list | Aisle then name | |
+| Review page | Separate page after "I went shopping" | Gone: the list is the form; compact rows, defaults in a `<details>`, one button | `shop/` redirects to the list |
 
 ---
 
@@ -86,9 +100,13 @@ Recipe view: `Crepes` card: Milk 500 ml, Flour 100 g, Tool: Pan; `Bread` card: F
 | `inventory/models.py` + `inventory/migrations/0005_customingredient_aisle.py` | UPDATE/CREATE | `CustomIngredient.aisle` (reuse `catalog.models.Aisle`) |
 | `inventory/forms.py`, `inventory/services.py`, `inventory/templates` (custom form if it lists fields by hand) | UPDATE | aisle picker, saved on create |
 | `inventory/forms.py`, `inventory/removal.py`, `inventory/views.py` | UPDATE | optional reason on discard |
-| `groceries/queries.py` | UPDATE | `aisle` on `GroceryLine`, per-entry shares, `grouped_by_aisle()` / `grouped_by_recipe()` |
+| `groceries/queries.py` | UPDATE | `aisle` on `GroceryLine`, `by_aisle()` / `by_recipe()` |
 | `groceries/views.py`, `groceries/templates/groceries/list.html` | UPDATE | chips, grouped sections, session memory |
-| `groceries/forms.py` | UPDATE | review rows ordered by aisle then name |
+| `groceries/forms.py` | UPDATE | `ShoppingForm` drives the list page: rows built per group, unticked by default, compact fields |
+| `groceries/templates/groceries/list.html`, `_row.html` (renamed from `_shop_row.html`), `shop.html` (DELETE) | UPDATE/DELETE | one-page checklist |
+| `groceries/urls.py`, `groceries/views.py` | UPDATE | `shop/` redirects to the list; the list view handles POST |
+| `core/static/core/ui.js` | UPDATE | "Tick all" (progressive enhancement) |
+| `tests/groceries/test_shop_views.py` | UPDATE/RENAME | becomes `test_checklist_views.py`, posts to the list URL |
 | `core/static/core/app.css` | UPDATE | `.chips` / `.chip` reuse if present; group headings |
 | `locale/fr/LC_MESSAGES/django.po` | UPDATE | strings (aisle names, chips, "No reason") |
 | `tests/...` | CREATE/UPDATE | see Testing Strategy; e2e: groceries journey |
@@ -97,7 +115,8 @@ Recipe view: `Crepes` card: Milk 500 ml, Flour 100 g, Tool: Pan; `Bread` card: F
 ## NOT Building
 - No per-store or user-defined aisles, no drag-to-reorder.
 - No stored/manual grocery items, no check-off state in the list (shopping is still recorded on the review page).
-- No grouping switch on the review page; no change to how the list is computed.
+- No separate review page, no change to how the list is computed or to `record_shopping`'s rules.
+- No live-updating button label or running count (needs JS beyond "Tick all").
 - No removal of the Throw away reason from history or waste measurement.
 - No auto-classification of existing custom ingredients (they start in Other).
 
@@ -130,21 +149,23 @@ Recipe view: `Crepes` card: Milk 500 ml, Flour 100 g, Tool: Pan; `Bread` card: F
 - **TESTS**: created with chosen aisle; default other; form renders the picker with translated labels.
 
 ### Task 6: Grouping in `groceries/queries.py` (pure, tested first)
-- **ACTION**: `GroceryLine.aisle: str`; `_Merged` also keeps `by_entry: dict[str, Decimal | None]` (title → that item's own shortage) and `GroceryLine.shares: tuple[tuple[str, str], ...]` (title, formatted amount). Add dataclasses `AisleGroup(aisle, label, lines)` and `RecipeGroup(title, lines, tools)`; functions `by_aisle(grocery) -> tuple[AisleGroup, ...]` (aisle order from `AISLE_ORDER`, lines sorted by `normalize(label)`, empty aisles omitted; level "Running out" lines stay in their own section, not in aisles) and `by_recipe(grocery) -> tuple[RecipeGroup, ...]` (plan order, then nothing else: running out and meals are separate sections).
-- **TESTS**: aisle order and name sort (accents: "Épinards" sorts with "E"); merged shortage keeps one line per ingredient in aisle view; recipe view shows each item's own share and the two shares add to the merged total; tools under their recipe; `signature` unchanged (grouping must not change what the review form is built from).
+- **ACTION**: `GroceryLine.aisle: str` (from `item.aisle`; `needed_for` is already in plan order). Add dataclasses `AisleGroup(aisle, label, lines)` and `RecipeGroup(title, lines, tools)`; functions `by_aisle(grocery) -> tuple[AisleGroup, ...]` (aisle order from `AISLE_ORDER`, lines sorted by `normalize(label)`, empty aisles omitted; level "Running out" lines stay in their own section) and `by_recipe(grocery) -> tuple[RecipeGroup, ...]` (plan order; each ingredient line goes under the **first** item in its `needed_for`, never twice (D7); required tools likewise under the first item needing them; items with nothing to buy are omitted).
+- **TESTS**: aisle order and name sort (accents: "Épinards" sorts with "E"); one line per ingredient in the aisle view; recipe view puts a shared ingredient once, under the first recipe, and the line still carries its `needed_for` for the "also for" hint; tools under their recipe; no recipe section when nothing is short; `signature` unchanged (grouping must not change what the form is built from).
 - **GOTCHA**: `needed_for` order and `signature` must stay stable; do not let grouping touch `signature` or `record_shopping`.
 
-### Task 7: View and template
-- **ACTION**: `GroceriesView` reads `?group=` (allowed: aisle, recipe), stores a valid value in `request.session["grocery_group"]`, falls back to the session value, then to `aisle`. Template: chips row (`<nav aria-label="Group by">`, links, `aria-current="true"` on the active one), then sections from `by_aisle` or `by_recipe`. Keep one filled button ("I went shopping"). Section headings are `h2`, aisle names `h3` inside a "To buy" `h2`.
-- **TESTS**: default aisle; `?group=recipe` renders recipe cards and persists to the next request; invalid value ignored; empty state unchanged; fixed query count (assert max queries) in both views; 320 px layout via e2e.
-- **GOTCHA**: `core/_crumb`/page-shape rules in `docs/design-direction.md`: chips are secondary controls, not a second filled button.
+### Task 7: One-page checklist (view, form, template), test first
+- **ACTION**: `GroceriesView` gets `post` (the old `ShopView.post` logic: signature check, `StaleListError` -> warning + fresh list, invalid -> re-render the bound form, other `DomainError` -> non-field error, success -> messages + redirect to the list). `get` builds an unbound `ShoppingForm`, every row unticked. Read `?group=` (aisle, recipe), keep it in `request.session["grocery_group"]`, default aisle. `ShopView` becomes a permanent redirect to the list (keeps `group`). Rename `_shop_row.html` to `_row.html` and rebuild it per D11. Chips (D6) and a "Tick all" button above the sections; one filled button "Add ticked items to stock", no Cancel.
+- **IMPLEMENT**: `ShoppingForm` gains `group`; `aisle_groups` / `recipe_groups` return rows grouped like `queries.by_aisle` / `by_recipe` (rows, not lines); the flat `to_buy_rows`, `running_out_rows`, `meal_rows`, `tool_rows` stay. Field names are unchanged (identity-based), so the signature, `to_input` and `record_shopping` are untouched. `clean()` validates only ticked rows.
+- **MIRROR**: current `ShopView.post`, `ShoppingForm.clean`, `.chips/.chip` CSS (`app.css:278`), `.crumb`/page shape rules in `docs/design-direction.md`.
+- **GOTCHA**: the `<summary>` text is built server-side from the suggestion (localized place and date) and uses the posted values when bound. No field may appear twice on the page (D7). At 320 px: amount input at most 7rem wide, summary wraps; check French. The `<details>` of a row with an error gets `open`. Keep a `fieldset` with a visually hidden legend per row; error links in the summary keep working because ids are unchanged. Enter in an amount submits the whole form: with nothing ticked it shows "Tick what you bought.", which is right.
+- **TESTS** (rewrite `test_shop_views.py` as `test_checklist_views.py`, posting to the list URL): GET shows rows unticked, defaults in summaries, no amount for level lines, chips and "Tick all"; only ticked rows are recorded; edits (amount, place, expiry) apply; unticked but edited rows are ignored; nothing ticked -> "Tick what you bought."; stale list -> warning, nothing applied; double submit applies once; French decimal comma; forged fields ignored; non-member 404; `shop/` redirects (keeps `group`); group preference persists; no duplicate field names in recipe view; error re-render keeps ticks, opens the failing row's details, summary links work; fixed query count.
+- **VALIDATE**: `uv run pytest tests/groceries -q`.
 
-### Task 8: Review page order
-- **ACTION**: `ShoppingForm.to_buy_rows` and `running_out_rows` order ingredients by `AISLE_ORDER` then `normalize(label)`; show the aisle name as a small muted line in each row only if cheap, otherwise skip.
-- **TESTS**: rows come in aisle order; field names unchanged (identity based), signature unchanged; existing shop tests stay green.
+### Task 8: Remove the old review page leftovers
+- **ACTION**: delete `shop.html`, the "I went shopping" button and the `groceries:shop` reverse in `list.html`; update `tests/e2e/test_groceries.py` (plan -> Groceries -> tick -> change a place in the details -> "Add ticked items to stock" -> stock shows it, list empty) and `tests/e2e/test_layout.py` (drop `shop`, add `groceries` with `?group=recipe`); update `docs/development.md` and `docs/design-direction.md` where they describe the review page.
 
 ### Task 9: French, docs, e2e
-- **ACTION**: i18n pipeline (`makemessages` → `missing.py` → `new_fr.py` → `addfr.py` → `fill_po.py` → `compilemessages`): aisle names (Fruits et légumes, Boulangerie, Viandes et poissons, Produits laitiers et œufs, Épicerie, Boissons, Surgelés, Autre), "Group by"/"Grouper par", "Aisle"/"Rayon", "Recipe"/"Recette", "No reason"/"Sans raison". Update `docs/development.md` (Groceries and Catalog sections), `starter-catalog/README.md`, README status. Extend `tests/e2e/test_groceries.py`: switch to Recipe, assert the recipe title heading, switch back; check the chips fit at 320 px in French (`TABS_THAT_OVERFLOW`-style check on `.chip`).
+- **ACTION**: i18n pipeline (`makemessages` → `missing.py` → `new_fr.py` → `addfr.py` → `fill_po.py` → `compilemessages`): aisle names (Fruits et légumes, Boulangerie, Viandes et poissons, Produits laitiers et œufs, Épicerie, Boissons, Surgelés, Autre), "Group by"/"Grouper par", "Aisle"/"Rayon", "Recipe"/"Recette", "No reason"/"Sans raison". Update `docs/development.md` (Groceries and Catalog sections), `starter-catalog/README.md`, README status. Extend `tests/e2e/test_groceries.py`: tick a row, open its details, change the place, save; switch to Recipe and back; "Tick all" works; chips and rows fit at 320 px in French (no sideways scroll, nothing clipped).
 - **VALIDATE**: `./scripts/checks.sh`, `uv run pytest -m e2e`.
 
 ### Task 10: Review and finish
@@ -162,8 +183,11 @@ Recipe view: `Crepes` card: Milk 500 ml, Flour 100 g, Tool: Pan; `Bread` card: F
 | seeding fills other | existing row aisle other, file `dairy_eggs` | becomes dairy_eggs | yes |
 | seeding keeps chosen | existing `pantry`, file `dairy_eggs` | stays pantry | yes |
 | group by aisle | 3 aisles | walk order, name sorted, accents ok | |
-| group by recipe | two items share flour | flour under both, shares add up | yes |
+| group by recipe | two items share flour | flour once, under the first, "also for" the second | yes |
 | group preference | `?group=recipe` then none | recipe remembered | |
+| unticked edit | row edited but not ticked | not applied | yes |
+| shop redirect | GET `shop/?group=recipe` | 301 to the list with group | |
+| error re-render | bad amount on a ticked row | row details open, error linked | yes |
 | signature | any grouping | identical | yes |
 | translations | all new strings | test_translations passes | |
 
@@ -189,14 +213,15 @@ EXPECT: no pending migrations, all checks green, coverage at least 80%.
 - [ ] Grocery list defaults to aisle grouping, switchable to recipe grouping, choice remembered
 - [ ] Starter catalog has an aisle for every ingredient; existing deployments get aisles on next seeding
 - [ ] Custom ingredients can be given an aisle
-- [ ] Review page follows aisle order; recording shopping behaves exactly as before
+- [ ] The list is the only grocery page: compact rows, editable on the spot, nothing needs a second page; recording shopping behaves exactly as before (same service, same messages)
 - [ ] French complete; 320 px layout clean in both languages; ruff, mypy, bandit clean
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | Existing DB keeps every ingredient in Other | High if unhandled | Aisle view useless | Seeding fill-if-other rule (D4) + test |
-| Recipe view double counts | Medium | Confusing totals | Show per-item shares; test shares sum to the merged total |
+| An ingredient under several recipes would duplicate form fields | High if unhandled | Wrong data posted | D7: one editable row plus an "also for" hint; test no duplicate field names |
+| Unticked by default surprises someone used to pre-ticked | Medium | Forgotten items | "Tick all" button; confirm with the user |
 | Grouping leaks into `signature` and breaks stale protection | Low | Review form always stale | Grouping is read-only presentation; test signature equality |
 | Custom/third-party catalog repo lacks the column | Medium | Import error | Column optional |
 
