@@ -9,7 +9,7 @@
   {% for row in rows %}
     <div class="card">
       <div class="stock-row-head">
-        <span class="stock-name">{{ row.event.get_kind_display }} · {{ row.event.item_name }}</span>
+        <span class="stock-name">{{ row.event.get_kind_display }} · {{ row.event.display_name }}</span>
         <span>{{ row.text }}</span>
       </div>
       <div class="stock-meta">

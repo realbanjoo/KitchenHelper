@@ -61,11 +61,19 @@ def log_event(
     level: str = "",
     reason: str = "",
     accepted_default: bool | None = None,
+    ingredient: Ingredient | None = None,
 ) -> StockEvent:
-    """Record what happened. The name and amount are copied because the line may be deleted."""
+    """Record what happened. The name and amount are copied because the line may be deleted.
+
+    ``ingredient`` is the catalog ingredient (taken from ``item`` when omitted): the history
+    shows its name in the reader's language, so pass it when the line is being deleted.
+    """
+    if ingredient is None and item is not None:
+        ingredient = item.ingredient
     return StockEvent.objects.create(
         household=household,
         item=item,
+        ingredient=ingredient,
         kind=kind,
         item_name=item_name,
         unit=unit,

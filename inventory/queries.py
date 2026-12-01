@@ -68,7 +68,9 @@ def stock_for_household(
 
 def recent_events(household: Household, limit: int = DEFAULT_HISTORY_LIMIT) -> list[StockEvent]:
     """The latest changes to the household's stock, newest first."""
-    return list(StockEvent.objects.filter(household=household).select_related("actor")[:limit])
+    return list(
+        StockEvent.objects.filter(household=household).select_related("actor", "ingredient")[:limit]
+    )
 
 
 UNIT_MEASURE = {

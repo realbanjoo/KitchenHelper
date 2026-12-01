@@ -96,6 +96,7 @@ def consume_ingredient(
                 household=household,
                 kind=EventKind.USED,
                 item=None,
+                ingredient=current.ingredient,
                 item_name=name,
                 unit=unit,
                 amount=used,

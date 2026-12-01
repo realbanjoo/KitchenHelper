@@ -68,6 +68,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 - **Stock is a set of lines (lots).** Each purchase is its own `StockItem` with its own place and expiry date. A line is an ingredient (catalog or household custom) or a dish counted in portions (`kind`). Amounts are in the ingredient's unit (g, ml, item); level items hold a level instead of an amount.
 - **Rules live in three modules.** `services.py` puts food in (add, edit, custom items, dishes), `removal.py` takes it out (use, move with splitting, discard), `tools.py` keeps the tool list. Every function starts with `check_access`, re-reads the line with `locked_item` (locked, and only if it is in the same household) and writes a `StockEvent`.
+- **History events keep the catalog ingredient** (`StockEvent.ingredient`), so the History page shows its name in the reader's language; `item_name` is only the fallback for dishes, custom ingredients and removed catalog entries. Pass `ingredient=` to `log_event` when the line is deleted.
 - **Pure helpers** (no database): `defaults.py` (display, expiry state, suggestions, `is_default`) and `search.py` (accent-insensitive name search).
 - **Amount lines at zero are deleted; level lines stay at "out"** (the grocery list will read that as "needs buying").
 - **Pages** inherit `StockPageView` (it uses `HouseholdMemberRequiredMixin`) and every query filters by `self.household`. A line or custom item of another household is a 404.

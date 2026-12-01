@@ -179,6 +179,11 @@ class StockEvent(models.Model):
         StockItem, null=True, blank=True, on_delete=models.SET_NULL, related_name="events"
     )
     kind = models.CharField(max_length=10, choices=EventKind.choices)
+    # The catalog ingredient, so its name can follow the reader's language; ``item_name`` is the
+    # name as saved, kept for dishes, custom ingredients and ingredients removed from the catalog.
+    ingredient = models.ForeignKey(
+        Ingredient, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     item_name = models.CharField(max_length=160)
     unit = models.CharField(max_length=10, blank=True)
     amount = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
@@ -199,6 +204,11 @@ class StockEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.item_name}"
+
+    @property
+    def display_name(self) -> str:
+        """The ingredient's name in the current language, else the name as it was saved."""
+        return self.ingredient.display_name if self.ingredient is not None else self.item_name
 
 
 class KnownDish(models.Model):

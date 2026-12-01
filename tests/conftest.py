@@ -9,6 +9,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
+from django.utils import translation
 
 from catalog.models import Ingredient, Tool
 from households import services as household_services
@@ -27,6 +28,14 @@ def compiled_translations() -> Iterator[None]:
 def clear_cache() -> None:
     """Rate limit counters live in the cache; start every test with none."""
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def reset_language() -> Iterator[None]:
+    """A request made with a French cookie leaves French active in the thread: undo it."""
+    yield
+    translation.deactivate_all()
+    translation.activate("en")
 
 
 @pytest.fixture(autouse=True)
