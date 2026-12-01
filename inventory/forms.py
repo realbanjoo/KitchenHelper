@@ -9,6 +9,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import UNIT_FOR, Level, MeasureType, StorageLocation
+from catalog.models import Aisle
 from inventory.defaults import Suggestion, level_label
 from inventory.models import DiscardReason
 
@@ -140,7 +141,11 @@ class MoveForm(forms.Form):
 
 
 class DiscardForm(forms.Form):
-    reason = forms.ChoiceField(label=_("Why?"), choices=DiscardReason.choices)
+    reason = forms.ChoiceField(
+        label=_("Why? (optional)"),
+        required=False,
+        choices=[("", _("No reason")), *DiscardReason.choices],
+    )
 
 
 class DishForm(forms.Form):
@@ -164,6 +169,9 @@ class CustomIngredientForm(forms.Form):
     default_location = _location_field(_("Usually kept"))
     shelf_life_days = forms.IntegerField(
         label=_("Usually lasts (days)"), required=False, min_value=1, max_value=36500
+    )
+    aisle = forms.ChoiceField(
+        label=_("Aisle"), choices=Aisle.choices, initial=Aisle.OTHER, required=False
     )
 
     def clean_measure_type(self) -> MeasureType:

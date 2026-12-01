@@ -10,6 +10,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 
 from catalog.measures import StorageLocation
+from catalog.models import Aisle
 from core.errors import DomainError
 from inventory import services
 from inventory.defaults import suggest_dish
@@ -54,6 +55,7 @@ class CustomIngredientCreateView(StockPageView):
                 measure_type=data["measure_type"],
                 default_location=data["default_location"],
                 default_shelf_life_days=data["shelf_life_days"],
+                aisle=data["aisle"] or Aisle.OTHER.value,
             )
         except DomainError as error:
             self.fail(request, error)

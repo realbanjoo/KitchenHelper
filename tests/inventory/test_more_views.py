@@ -236,3 +236,25 @@ def test_the_custom_item_page_says_what_its_button_does(
     client.force_login(ana)
     page = client.get(url("custom_new", household)).content.decode()
     assert "Create and add to stock" in page and ">Continue<" not in page
+
+
+def test_a_custom_ingredient_takes_the_chosen_aisle_and_defaults_to_other(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("custom_new", household)).content.decode()
+    assert 'name="aisle"' in page and "Dairy and eggs" in page
+    base = {"measure_type": "weight", "default_location": "pantry"}
+    client.post(url("custom_new", household), {**base, "name": "Feta", "aisle": "dairy_eggs"})
+    client.post(url("custom_new", household), {**base, "name": "Zaatar"})
+    aisles = dict(CustomIngredient.objects.values_list("name", "aisle"))
+    assert aisles == {"Feta": "dairy_eggs", "Zaatar": "other"}
+
+
+def test_a_forged_aisle_is_refused(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    response = client.post(
+        url("custom_new", household),
+        {"name": "Feta", "measure_type": "weight", "default_location": "pantry", "aisle": "attic"},
+    )
+    assert response.status_code == 200 and not CustomIngredient.objects.exists()

@@ -1,117 +1,117 @@
-key,name_en,name_fr,measure_type,unit,default_location,default_shelf_life_days,default_pack_size,always_available
-onion,Onion,Oignon,count,item,pantry,30,3,false
-garlic,Garlic (head),Ail (tête),count,item,pantry,30,1,false
-shallot,Shallot,Échalote,count,item,pantry,30,3,false
-potato,Potato,Pomme de terre,weight,g,cellar,30,1000,false
-sweet_potato,Sweet potato,Patate douce,weight,g,cellar,21,1000,false
-carrot,Carrot,Carotte,weight,g,fridge,21,500,false
-leek,Leek,Poireau,count,item,fridge,10,3,false
-tomato,Tomato,Tomate,count,item,pantry,5,4,false
-cucumber,Cucumber,Concombre,count,item,fridge,7,1,false
-zucchini,Zucchini,Courgette,count,item,fridge,7,2,false
-eggplant,Eggplant,Aubergine,count,item,fridge,7,1,false
-bell_pepper,Bell pepper,Poivron,count,item,fridge,10,2,false
-broccoli,Broccoli,Brocoli,count,item,fridge,7,1,false
-cauliflower,Cauliflower,Chou-fleur,count,item,fridge,7,1,false
-cabbage,Cabbage,Chou,count,item,fridge,21,1,false
-spinach,Spinach,Épinards,weight,g,fridge,5,250,false
-lettuce,Lettuce,Laitue,count,item,fridge,5,1,false
-mushroom,Mushrooms,Champignons,weight,g,fridge,5,250,false
-green_beans,Green beans,Haricots verts,weight,g,fridge,5,500,false
-celery,Celery,Céleri branche,count,item,fridge,14,1,false
-fennel,Fennel,Fenouil,count,item,fridge,7,1,false
-beetroot,Beetroot,Betterave,weight,g,fridge,14,500,false
-butternut_squash,Butternut squash,Courge butternut,count,item,cellar,60,1,false
-avocado,Avocado,Avocat,count,item,pantry,5,2,false
-ginger,Ginger,Gingembre,weight,g,fridge,21,100,false
-chili_pepper,Chili pepper,Piment,count,item,fridge,10,3,false
-parsley_fresh,Fresh parsley (bunch),Persil frais (bouquet),count,item,fridge,7,1,false
-coriander_fresh,Fresh coriander (bunch),Coriandre fraîche (bouquet),count,item,fridge,7,1,false
-basil_fresh,Fresh basil (bunch),Basilic frais (bouquet),count,item,fridge,7,1,false
-frozen_peas,Frozen peas,Petits pois surgelés,weight,g,freezer,365,1000,false
-frozen_vegetable_mix,Frozen vegetable mix,Mélange de légumes surgelés,weight,g,freezer,365,1000,false
-apple,Apple,Pomme,count,item,fridge,28,6,false
-banana,Banana,Banane,count,item,pantry,5,6,false
-lemon,Lemon,Citron,count,item,fridge,21,3,false
-lime,Lime,Citron vert,count,item,fridge,21,3,false
-orange,Orange,Orange,count,item,pantry,10,4,false
-pear,Pear,Poire,count,item,fridge,7,4,false
-strawberry,Strawberries,Fraises,weight,g,fridge,4,250,false
-frozen_berries,Frozen berries,Fruits rouges surgelés,weight,g,freezer,365,500,false
-raisins,Raisins,Raisins secs,weight,g,pantry,365,250,false
-chicken_breast,Chicken breast,Blanc de poulet,weight,g,fridge,2,500,false
-ground_beef,Ground beef,Viande hachée de bœuf,weight,g,fridge,2,500,false
-bacon_lardons,Bacon bits,Lardons,weight,g,fridge,7,200,false
-ham,Ham,Jambon,weight,g,fridge,7,200,false
-sausage,Sausages,Saucisses,count,item,fridge,3,4,false
-salmon_fillet,Salmon fillet,Filet de saumon,count,item,fridge,2,2,false
-cod_fillet,Cod fillet,Filet de cabillaud,count,item,fridge,2,2,false
-tuna_canned,Canned tuna,Thon en conserve,weight,g,pantry,1095,160,false
-frozen_shrimp,Frozen shrimp,Crevettes surgelées,weight,g,freezer,270,500,false
-tofu,Tofu,Tofu,weight,g,fridge,14,200,false
-milk,Milk,Lait,volume,ml,fridge,7,1000,false
-milk_uht,UHT milk,Lait UHT,volume,ml,pantry,120,1000,false
-butter,Butter,Beurre,weight,g,fridge,60,250,false
-cream_liquid,Heavy cream,Crème liquide,volume,ml,fridge,10,200,false
-creme_fraiche,Crème fraîche,Crème fraîche épaisse,weight,g,fridge,14,200,false
-yogurt_plain,Plain yogurt,Yaourt nature,count,item,fridge,14,4,false
-cheese_hard,Hard cheese (such as Comté),Fromage à pâte dure (comme le comté),weight,g,fridge,30,200,false
-cheese_grated,Grated cheese,Fromage râpé,weight,g,fridge,21,200,false
-mozzarella,Mozzarella,Mozzarella,count,item,fridge,10,1,false
-parmesan,Parmesan,Parmesan,weight,g,fridge,60,150,false
-eggs,Eggs,Œufs,count,item,fridge,28,6,false
-puff_pastry,Puff pastry,Pâte feuilletée,count,item,fridge,21,1,false
-shortcrust_pastry,Shortcrust pastry,Pâte brisée,count,item,fridge,21,1,false
-flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false
-sugar,Sugar,Sucre,weight,g,pantry,730,1000,false
-salt,Salt,Sel,level,level,pantry,,,false
-black_pepper,Black pepper,Poivre noir,level,level,pantry,730,,false
-olive_oil,Olive oil,Huile d'olive,level,level,pantry,540,,false
-sunflower_oil,Sunflower oil,Huile de tournesol,level,level,pantry,540,,false
-vinegar,Vinegar,Vinaigre,level,level,pantry,1095,,false
-soy_sauce,Soy sauce,Sauce soja,level,level,pantry,730,,false
-dijon_mustard,Dijon mustard,Moutarde de Dijon,level,level,fridge,180,,false
-ketchup,Ketchup,Ketchup,level,level,pantry,365,,false
-mayonnaise,Mayonnaise,Mayonnaise,level,level,fridge,60,,false
-honey,Honey,Miel,level,level,pantry,1095,,false
-jam,Jam,Confiture,level,level,pantry,365,,false
-baking_powder,Baking powder,Levure chimique,level,level,pantry,365,,false
-yeast_dry,Dry baker's yeast,Levure de boulanger sèche,level,level,pantry,365,,false
-cocoa_powder,Cocoa powder,Cacao en poudre,level,level,pantry,730,,false
-cornstarch,Cornstarch,Fécule de maïs,level,level,pantry,730,,false
-breadcrumbs,Breadcrumbs,Chapelure,level,level,pantry,365,,false
-tomato_paste,Tomato paste,Concentré de tomates,level,level,pantry,540,,false
-dark_chocolate,Dark chocolate,Chocolat noir,weight,g,pantry,365,200,false
-rice,Rice,Riz,weight,g,pantry,730,1000,false
-pasta,Pasta,Pâtes,weight,g,pantry,730,500,false
-couscous,Couscous,Semoule de couscous,weight,g,pantry,730,500,false
-rolled_oats,Rolled oats,Flocons d'avoine,weight,g,pantry,365,500,false
-lentils,Lentils,Lentilles,weight,g,pantry,730,500,false
-chickpeas_canned,Canned chickpeas,Pois chiches en conserve,weight,g,pantry,1095,400,false
-kidney_beans_canned,Canned kidney beans,Haricots rouges en conserve,weight,g,pantry,1095,400,false
-tomatoes_canned,Canned chopped tomatoes,Tomates concassées en conserve,weight,g,pantry,1095,400,false
-corn_canned,Canned corn,Maïs en conserve,weight,g,pantry,730,300,false
-tomato_passata,Tomato passata,Coulis de tomates,volume,ml,pantry,540,500,false
-coconut_milk,Coconut milk,Lait de coco,volume,ml,pantry,730,400,false
-bouillon_cubes,Bouillon cubes,Bouillon en cubes,count,item,pantry,540,10,false
-baguette,Baguette,Baguette,count,item,pantry,2,1,false
-bread_sliced,Sliced bread,Pain de mie,weight,g,pantry,7,500,false
-tortilla_wraps,Tortilla wraps,Tortillas,count,item,pantry,30,8,false
-coffee,Coffee,Café,weight,g,pantry,365,250,false
-tea_bags,Tea bags,Sachets de thé,count,item,pantry,730,25,false
-almonds,Almonds,Amandes,weight,g,pantry,270,200,false
-walnuts,Walnuts,Noix,weight,g,pantry,180,200,false
-paprika,Paprika,Paprika,level,level,pantry,1095,,false
-cumin,Cumin,Cumin,level,level,pantry,1095,,false
-turmeric,Turmeric,Curcuma,level,level,pantry,1095,,false
-cinnamon,Cinnamon,Cannelle,level,level,pantry,1095,,false
-oregano,Oregano,Origan,level,level,pantry,1095,,false
-thyme_dried,Dried thyme,Thym séché,level,level,pantry,1095,,false
-herbes_de_provence,Herbes de Provence,Herbes de Provence,level,level,pantry,1095,,false
-bay_leaves,Bay leaves,Laurier,level,level,pantry,1095,,false
-curry_powder,Curry powder,Curry en poudre,level,level,pantry,1095,,false
-nutmeg,Nutmeg,Noix de muscade,level,level,pantry,1095,,false
-chili_flakes,Chili flakes,Piment en flocons,level,level,pantry,1095,,false
-water,Water,Eau,volume,ml,pantry,,,true
-cooked_rice,Cooked rice,Riz cuit,weight,g,fridge,3,300,false
-cooked_pasta,Cooked pasta,Pâtes cuites,weight,g,fridge,3,300,false
+key,name_en,name_fr,measure_type,unit,default_location,default_shelf_life_days,default_pack_size,always_available,aisle
+onion,Onion,Oignon,count,item,pantry,30,3,false,produce
+garlic,Garlic (head),Ail (tête),count,item,pantry,30,1,false,produce
+shallot,Shallot,Échalote,count,item,pantry,30,3,false,produce
+potato,Potato,Pomme de terre,weight,g,cellar,30,1000,false,produce
+sweet_potato,Sweet potato,Patate douce,weight,g,cellar,21,1000,false,produce
+carrot,Carrot,Carotte,weight,g,fridge,21,500,false,produce
+leek,Leek,Poireau,count,item,fridge,10,3,false,produce
+tomato,Tomato,Tomate,count,item,pantry,5,4,false,produce
+cucumber,Cucumber,Concombre,count,item,fridge,7,1,false,produce
+zucchini,Zucchini,Courgette,count,item,fridge,7,2,false,produce
+eggplant,Eggplant,Aubergine,count,item,fridge,7,1,false,produce
+bell_pepper,Bell pepper,Poivron,count,item,fridge,10,2,false,produce
+broccoli,Broccoli,Brocoli,count,item,fridge,7,1,false,produce
+cauliflower,Cauliflower,Chou-fleur,count,item,fridge,7,1,false,produce
+cabbage,Cabbage,Chou,count,item,fridge,21,1,false,produce
+spinach,Spinach,Épinards,weight,g,fridge,5,250,false,produce
+lettuce,Lettuce,Laitue,count,item,fridge,5,1,false,produce
+mushroom,Mushrooms,Champignons,weight,g,fridge,5,250,false,produce
+green_beans,Green beans,Haricots verts,weight,g,fridge,5,500,false,produce
+celery,Celery,Céleri branche,count,item,fridge,14,1,false,produce
+fennel,Fennel,Fenouil,count,item,fridge,7,1,false,produce
+beetroot,Beetroot,Betterave,weight,g,fridge,14,500,false,produce
+butternut_squash,Butternut squash,Courge butternut,count,item,cellar,60,1,false,produce
+avocado,Avocado,Avocat,count,item,pantry,5,2,false,produce
+ginger,Ginger,Gingembre,weight,g,fridge,21,100,false,produce
+chili_pepper,Chili pepper,Piment,count,item,fridge,10,3,false,produce
+parsley_fresh,Fresh parsley (bunch),Persil frais (bouquet),count,item,fridge,7,1,false,produce
+coriander_fresh,Fresh coriander (bunch),Coriandre fraîche (bouquet),count,item,fridge,7,1,false,produce
+basil_fresh,Fresh basil (bunch),Basilic frais (bouquet),count,item,fridge,7,1,false,produce
+frozen_peas,Frozen peas,Petits pois surgelés,weight,g,freezer,365,1000,false,frozen
+frozen_vegetable_mix,Frozen vegetable mix,Mélange de légumes surgelés,weight,g,freezer,365,1000,false,frozen
+apple,Apple,Pomme,count,item,fridge,28,6,false,produce
+banana,Banana,Banane,count,item,pantry,5,6,false,produce
+lemon,Lemon,Citron,count,item,fridge,21,3,false,produce
+lime,Lime,Citron vert,count,item,fridge,21,3,false,produce
+orange,Orange,Orange,count,item,pantry,10,4,false,produce
+pear,Pear,Poire,count,item,fridge,7,4,false,produce
+strawberry,Strawberries,Fraises,weight,g,fridge,4,250,false,produce
+frozen_berries,Frozen berries,Fruits rouges surgelés,weight,g,freezer,365,500,false,frozen
+raisins,Raisins,Raisins secs,weight,g,pantry,365,250,false,pantry
+chicken_breast,Chicken breast,Blanc de poulet,weight,g,fridge,2,500,false,meat_fish
+ground_beef,Ground beef,Viande hachée de bœuf,weight,g,fridge,2,500,false,meat_fish
+bacon_lardons,Bacon bits,Lardons,weight,g,fridge,7,200,false,meat_fish
+ham,Ham,Jambon,weight,g,fridge,7,200,false,meat_fish
+sausage,Sausages,Saucisses,count,item,fridge,3,4,false,meat_fish
+salmon_fillet,Salmon fillet,Filet de saumon,count,item,fridge,2,2,false,meat_fish
+cod_fillet,Cod fillet,Filet de cabillaud,count,item,fridge,2,2,false,meat_fish
+tuna_canned,Canned tuna,Thon en conserve,weight,g,pantry,1095,160,false,meat_fish
+frozen_shrimp,Frozen shrimp,Crevettes surgelées,weight,g,freezer,270,500,false,frozen
+tofu,Tofu,Tofu,weight,g,fridge,14,200,false,meat_fish
+milk,Milk,Lait,volume,ml,fridge,7,1000,false,dairy_eggs
+milk_uht,UHT milk,Lait UHT,volume,ml,pantry,120,1000,false,dairy_eggs
+butter,Butter,Beurre,weight,g,fridge,60,250,false,dairy_eggs
+cream_liquid,Heavy cream,Crème liquide,volume,ml,fridge,10,200,false,dairy_eggs
+creme_fraiche,Crème fraîche,Crème fraîche épaisse,weight,g,fridge,14,200,false,dairy_eggs
+yogurt_plain,Plain yogurt,Yaourt nature,count,item,fridge,14,4,false,dairy_eggs
+cheese_hard,Hard cheese (such as Comté),Fromage à pâte dure (comme le comté),weight,g,fridge,30,200,false,dairy_eggs
+cheese_grated,Grated cheese,Fromage râpé,weight,g,fridge,21,200,false,dairy_eggs
+mozzarella,Mozzarella,Mozzarella,count,item,fridge,10,1,false,dairy_eggs
+parmesan,Parmesan,Parmesan,weight,g,fridge,60,150,false,dairy_eggs
+eggs,Eggs,Œufs,count,item,fridge,28,6,false,dairy_eggs
+puff_pastry,Puff pastry,Pâte feuilletée,count,item,fridge,21,1,false,bakery
+shortcrust_pastry,Shortcrust pastry,Pâte brisée,count,item,fridge,21,1,false,bakery
+flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry
+sugar,Sugar,Sucre,weight,g,pantry,730,1000,false,pantry
+salt,Salt,Sel,level,level,pantry,,,false,pantry
+black_pepper,Black pepper,Poivre noir,level,level,pantry,730,,false,pantry
+olive_oil,Olive oil,Huile d'olive,level,level,pantry,540,,false,pantry
+sunflower_oil,Sunflower oil,Huile de tournesol,level,level,pantry,540,,false,pantry
+vinegar,Vinegar,Vinaigre,level,level,pantry,1095,,false,pantry
+soy_sauce,Soy sauce,Sauce soja,level,level,pantry,730,,false,pantry
+dijon_mustard,Dijon mustard,Moutarde de Dijon,level,level,fridge,180,,false,pantry
+ketchup,Ketchup,Ketchup,level,level,pantry,365,,false,pantry
+mayonnaise,Mayonnaise,Mayonnaise,level,level,fridge,60,,false,pantry
+honey,Honey,Miel,level,level,pantry,1095,,false,pantry
+jam,Jam,Confiture,level,level,pantry,365,,false,pantry
+baking_powder,Baking powder,Levure chimique,level,level,pantry,365,,false,pantry
+yeast_dry,Dry baker's yeast,Levure de boulanger sèche,level,level,pantry,365,,false,pantry
+cocoa_powder,Cocoa powder,Cacao en poudre,level,level,pantry,730,,false,pantry
+cornstarch,Cornstarch,Fécule de maïs,level,level,pantry,730,,false,pantry
+breadcrumbs,Breadcrumbs,Chapelure,level,level,pantry,365,,false,pantry
+tomato_paste,Tomato paste,Concentré de tomates,level,level,pantry,540,,false,pantry
+dark_chocolate,Dark chocolate,Chocolat noir,weight,g,pantry,365,200,false,pantry
+rice,Rice,Riz,weight,g,pantry,730,1000,false,pantry
+pasta,Pasta,Pâtes,weight,g,pantry,730,500,false,pantry
+couscous,Couscous,Semoule de couscous,weight,g,pantry,730,500,false,pantry
+rolled_oats,Rolled oats,Flocons d'avoine,weight,g,pantry,365,500,false,pantry
+lentils,Lentils,Lentilles,weight,g,pantry,730,500,false,pantry
+chickpeas_canned,Canned chickpeas,Pois chiches en conserve,weight,g,pantry,1095,400,false,pantry
+kidney_beans_canned,Canned kidney beans,Haricots rouges en conserve,weight,g,pantry,1095,400,false,pantry
+tomatoes_canned,Canned chopped tomatoes,Tomates concassées en conserve,weight,g,pantry,1095,400,false,pantry
+corn_canned,Canned corn,Maïs en conserve,weight,g,pantry,730,300,false,pantry
+tomato_passata,Tomato passata,Coulis de tomates,volume,ml,pantry,540,500,false,pantry
+coconut_milk,Coconut milk,Lait de coco,volume,ml,pantry,730,400,false,pantry
+bouillon_cubes,Bouillon cubes,Bouillon en cubes,count,item,pantry,540,10,false,pantry
+baguette,Baguette,Baguette,count,item,pantry,2,1,false,bakery
+bread_sliced,Sliced bread,Pain de mie,weight,g,pantry,7,500,false,bakery
+tortilla_wraps,Tortilla wraps,Tortillas,count,item,pantry,30,8,false,bakery
+coffee,Coffee,Café,weight,g,pantry,365,250,false,pantry
+tea_bags,Tea bags,Sachets de thé,count,item,pantry,730,25,false,pantry
+almonds,Almonds,Amandes,weight,g,pantry,270,200,false,pantry
+walnuts,Walnuts,Noix,weight,g,pantry,180,200,false,pantry
+paprika,Paprika,Paprika,level,level,pantry,1095,,false,pantry
+cumin,Cumin,Cumin,level,level,pantry,1095,,false,pantry
+turmeric,Turmeric,Curcuma,level,level,pantry,1095,,false,pantry
+cinnamon,Cinnamon,Cannelle,level,level,pantry,1095,,false,pantry
+oregano,Oregano,Origan,level,level,pantry,1095,,false,pantry
+thyme_dried,Dried thyme,Thym séché,level,level,pantry,1095,,false,pantry
+herbes_de_provence,Herbes de Provence,Herbes de Provence,level,level,pantry,1095,,false,pantry
+bay_leaves,Bay leaves,Laurier,level,level,pantry,1095,,false,pantry
+curry_powder,Curry powder,Curry en poudre,level,level,pantry,1095,,false,pantry
+nutmeg,Nutmeg,Noix de muscade,level,level,pantry,1095,,false,pantry
+chili_flakes,Chili flakes,Piment en flocons,level,level,pantry,1095,,false,pantry
+water,Water,Eau,volume,ml,pantry,,,true,other
+cooked_rice,Cooked rice,Riz cuit,weight,g,fridge,3,300,false,other
+cooked_pasta,Cooked pasta,Pâtes cuites,weight,g,fridge,3,300,false,other

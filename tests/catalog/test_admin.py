@@ -16,7 +16,7 @@ from catalog.models import Ingredient, Tool
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(INGREDIENT_COLUMNS)
+HEADER = ",".join(INGREDIENT_COLUMNS[:-1])  # files without the optional aisle column
 FLOUR = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false"
 RICE = "rice,Rice,Riz,weight,g,pantry,730,1000,false"
 BAD = "oats,Oats,Avoine,weight,g,attic,365,500,false"
@@ -71,7 +71,7 @@ def test_the_export_action_downloads_the_selected_ingredients_as_csv(admin_clien
     assert response["Content-Type"].startswith("text/csv")
     assert "attachment" in response["Content-Disposition"]
     lines = response.content.decode().splitlines()
-    assert lines[0] == HEADER
+    assert lines[0] == ",".join(INGREDIENT_COLUMNS)  # the export includes the aisle
     assert lines[1].startswith("flour,Wheat flour")
 
 

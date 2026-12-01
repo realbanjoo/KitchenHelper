@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
-from catalog.models import Ingredient
+from catalog.models import Aisle, Ingredient
 from households import services as household_services
 from households.models import Household
 from inventory.errors import (
@@ -127,6 +127,13 @@ def valid_location(location: str) -> str:
         return StorageLocation(location).value
     except ValueError:
         raise InvalidQuantityError(_("Choose where it is kept.")) from None
+
+
+def valid_aisle(aisle: str) -> str:
+    try:
+        return Aisle(aisle).value
+    except ValueError:
+        raise InvalidQuantityError(_("Choose an aisle from the list.")) from None
 
 
 def stock_filter(item: Ingredient | CustomIngredient) -> dict[str, object]:
@@ -295,6 +302,7 @@ def create_custom_ingredient(
     measure_type: MeasureType,
     default_location: str = StorageLocation.PANTRY.value,
     default_shelf_life_days: int | None = None,
+    aisle: str = Aisle.OTHER.value,
 ) -> CustomIngredient:
     """Add an "other / not in catalog" ingredient that only this household sees."""
     check_access(actor=actor, household=household)
@@ -312,6 +320,7 @@ def create_custom_ingredient(
                 unit=UNIT_FOR[measure_type],
                 default_location=valid_location(default_location),
                 default_shelf_life_days=default_shelf_life_days,
+                aisle=valid_aisle(aisle),
             )
     except IntegrityError:
         raise DuplicateNameError(_("You already have something with this name.")) from None

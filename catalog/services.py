@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from catalog.csv_io import IngredientRow, ToolRow
-from catalog.models import Ingredient, Tool
+from catalog.models import Aisle, Ingredient, Tool
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ def _ingredient_fields(row: IngredientRow) -> dict[str, object]:
         "default_shelf_life_days": row.default_shelf_life_days,
         "default_pack_size": row.default_pack_size,
         "always_available": row.always_available,
+        "aisle": row.aisle,
     }
 
 
@@ -42,12 +43,20 @@ def ingredient_to_row(ingredient: Ingredient) -> IngredientRow:
         default_shelf_life_days=ingredient.default_shelf_life_days,
         default_pack_size=ingredient.default_pack_size,
         always_available=ingredient.always_available,
+        aisle=ingredient.aisle,
     )
 
 
 @transaction.atomic
-def apply_ingredients(rows: Sequence[IngredientRow], *, update_existing: bool) -> ApplyResult:
-    """Add new ingredients; change existing ones only when ``update_existing`` is true."""
+def apply_ingredients(
+    rows: Sequence[IngredientRow], *, update_existing: bool, fill_blank_aisle: bool = False
+) -> ApplyResult:
+    """Add new ingredients; change existing ones only when ``update_existing`` is true.
+
+    ``fill_blank_aisle`` (used by seeding) also gives an existing ingredient the file's aisle when
+    it still has none ("other"), so catalogs seeded before aisles existed get them, while a
+    choice made later is never overwritten.
+    """
     existing = {
         ingredient.key: ingredient
         for ingredient in Ingredient.objects.filter(key__in=[row.key for row in rows])
@@ -65,6 +74,9 @@ def apply_ingredients(rows: Sequence[IngredientRow], *, update_existing: bool) -
             updated += 1
         else:
             skipped += 1
+            if fill_blank_aisle and current.aisle == Aisle.OTHER and row.aisle != Aisle.OTHER:
+                current.aisle = row.aisle
+                current.save(update_fields=["aisle", "updated_at"])
     Ingredient.objects.bulk_create(to_create)
     return ApplyResult(created=len(to_create), updated=updated, skipped=skipped)
 

@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import UNIT_FOR, Level, MeasureType, StorageLocation
-from catalog.models import LOCATION_CHOICES, MEASURE_TYPE_CHOICES, Ingredient, Tool
+from catalog.models import LOCATION_CHOICES, MEASURE_TYPE_CHOICES, Aisle, Ingredient, Tool
 from households.models import Household
 
 LEVEL_CHOICES = [(member.value, member.value.replace("_", " ").capitalize()) for member in Level]
@@ -56,6 +56,7 @@ class CustomIngredient(models.Model):
     default_shelf_life_days = models.PositiveIntegerField(
         _("usual shelf life (days)"), null=True, blank=True
     )
+    aisle = models.CharField(_("aisle"), max_length=12, choices=Aisle.choices, default=Aisle.OTHER)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

@@ -153,10 +153,10 @@ def move_stock(
 
 
 @transaction.atomic
-def discard_stock(*, actor: User, household: Household, item: StockItem, reason: str) -> None:
-    """Throw a line away and record what and why (this is how waste is measured)."""
+def discard_stock(*, actor: User, household: Household, item: StockItem, reason: str = "") -> None:
+    """Throw a line away and record what, and why when the user said (waste is measured)."""
     check_access(actor=actor, household=household)
-    if reason not in DiscardReason.values:
+    if reason and reason not in DiscardReason.values:
         raise InvalidQuantityError(_("Choose why it is being thrown away."))
     current = locked_item(household=household, item=item)
     log_event(
