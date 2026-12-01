@@ -10,9 +10,12 @@
     {% csrf_token %}
     {{ form.lines }}
     {% if form.errors %}
-      <div class="form-error" role="alert">
-        {% trans "Please fix the highlighted fields." %}
-        {% for error in form.non_field_errors %}<br>{{ error }}{% endfor %}
+      <div class="form-error" role="alert" tabindex="-1" autofocus id="shop-errors">
+        {% trans "Please fix the errors below." %}
+        <ul>
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          {% for id, owner, message in form.error_links %}<li><a href="#{{ id }}">{{ owner }}: {{ message }}</a></li>{% endfor %}
+        </ul>
       </div>
     {% endif %}
 

@@ -17,10 +17,9 @@ Checkpoints A to E of the plan: navigation, suggestions and queries, `record_sho
 ## Review findings fixed
 - Double submit and level-lot races: `record_shopping` locks the household row before reading the list.
 - Field errors moved out of labels; place errors are now shown.
+- Error summary links to each failing field and takes focus; inputs carry `aria-invalid`; tab labels no longer break mid-word.
 
 ## Known gaps (left on purpose)
-- Error summary is not linked to fields and inputs have no `aria-invalid` (accessibility review, high).
-- The five-tab bar may break "Groceries" mid-word at 320 px (`overflow-wrap: anywhere`); clipping test passes, wording to confirm by eye.
 - A list over 100 lines cannot be saved in one go (`MAX_LINES`), and about 250 lines exceed Django's 1000-field POST limit.
 - Possible field-name collision between custom tools whose names differ only by punctuation.
 - Matching planned cooked output against needs is Phase 6.

@@ -147,6 +147,25 @@ class ShoppingForm(forms.Form):
     def tool_rows(self) -> list[ToolRow]:
         return [ToolRow(tool, self[f"buy_{self.tool_key(tool)}"]) for tool in self.grocery.tools]
 
+    def full_clean(self) -> None:
+        super().full_clean()
+        for name in self.errors:
+            if name in self.fields:
+                self.fields[name].widget.attrs["aria-invalid"] = "true"
+
+    @property
+    def error_links(self) -> list[tuple[str, str, str]]:
+        """One (field id, line label, message) per field error, for links in the summary."""
+        labels = {field_key(line.key): line.label for line in self.ingredient_lines}
+        labels |= {self.meal_key(meal): meal.title for meal in self.grocery.meals}
+        links: list[tuple[str, str, str]] = []
+        for name, errors in self.errors.items():
+            if name not in self.fields:
+                continue
+            owner = labels.get(name.split("_", 1)[1], "")
+            links.extend((self[name].auto_id, owner, str(message)) for message in errors)
+        return links
+
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
         ticked = False

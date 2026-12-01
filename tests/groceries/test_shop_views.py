@@ -155,8 +155,10 @@ def test_a_ticked_line_without_an_amount_keeps_the_input_and_says_what_to_fix(
     data = posted(household, trip, **{f"amount_{trip['flour']}": ""})
     response = client.post(url("shop", household), data)
     page = response.content.decode()
-    assert response.status_code == 200 and "Please fix the highlighted fields" in page
+    assert response.status_code == 200 and "Please fix the errors below" in page
     assert "Give an amount" in page and 'value="2027-12-01"' in page
+    assert f'href="#id_amount_{trip["flour"]}"' in page  # the summary links to the field
+    assert 'aria-invalid="true"' in page
     assert not StockItem.objects.exists()
 
 

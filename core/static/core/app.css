@@ -186,6 +186,7 @@ textarea { min-height: 72px; resize: vertical; }
 input[readonly] { background: var(--paper); }
 .password-field { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2); align-items: center; }
 .search-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; margin-bottom: var(--space-3); }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .errorlist { margin: 0; padding: 0; list-style: none; color: var(--danger-text); font-weight: 500; }
 .form-error {
   padding: var(--space-3); color: var(--danger-text); background: var(--surface);
@@ -319,7 +320,7 @@ button.owned { background: var(--primary); color: var(--on-primary); }
 body:has(.tabs) .container { padding-bottom: 96px; }
 @media (max-width: 30rem) {
   .tabs-inner { padding: 0; }
-  .tab { padding: 0 1px; margin: 6px 1px; font-size: 0.78rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+  .tab { padding: 0 1px; margin: 6px 1px; font-size: 0.78rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; hyphens: manual; }
 }
 
 /* ---- Recipes ---- */
