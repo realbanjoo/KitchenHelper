@@ -8,7 +8,7 @@
   </div>
 
   {% if plan.planned %}
-    <p class="muted">{% trans "Items take from your stock in the order they were added. What is short will go on your grocery list (coming soon)." %}</p>
+    <p class="muted">{% trans "Items take from your stock in the order they were added." %} <a href="{% url 'groceries:list' household_id=household.pk %}">{% trans "See what to buy" %}</a></p>
     <ul class="card-grid plain-grid">
       {% for item in plan.planned %}<li>{% include "plans/_item.html" %}</li>{% endfor %}
     </ul>

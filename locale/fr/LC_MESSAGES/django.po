@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 15:27+0000\n"
+"POT-Creation-Date: 2026-12-01 15:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -464,7 +464,6 @@ msgstr "Où"
 msgid "Expires"
 msgstr "Périme le"
 
-#| msgid "Bought meal"
 msgid "Bought"
 msgstr "Acheté"
 
@@ -474,37 +473,31 @@ msgstr "Quantité"
 msgid "Portions"
 msgstr "Portions"
 
-#| msgid "Import now"
 msgid "I own it now"
 msgstr "Je l'ai maintenant"
 
 msgid "Give an amount."
 msgstr "Indiquez une quantité."
 
-#| msgid "Give the tool a name."
 msgid "Give the portions."
 msgstr "Indiquez les portions."
 
 msgid "Tick what you bought."
 msgstr "Cochez ce que vous avez acheté."
 
-#| msgid "Something measured by level cannot be split."
 msgid "Something measured by level has no amount."
 msgstr "Un article mesuré par niveau n'a pas de quantité."
 
-#| msgid "That item is no longer in your stock."
 msgid "That meal is no longer on your list."
 msgstr "Ce plat n'est plus sur votre liste."
 
 #, python-format
-#| msgid "The file is too large (the limit is 2 MB)."
 msgid "That is too many lines at once (the limit is %(max)d)."
 msgstr "Cela fait trop de lignes d'un coup (la limite est de %(max)d)."
 
 msgid "Your list changed. Check it again."
 msgstr "Votre liste a changé. Vérifiez-la de nouveau."
 
-#| msgid "Owned"
 msgid "owned"
 msgstr "possédé"
 
@@ -553,12 +546,9 @@ msgstr[1] "%(n)s portions"
 msgid "Tools"
 msgstr "Outils"
 
-#| msgid "I went shopping"
 msgid "Record shopping"
 msgstr "Enregistrer les courses"
 
-#| msgid ""
-#| "Check what you used. Nothing changes in your stock until you save."
 msgid "Check what you bought. Nothing changes in your stock until you save."
 msgstr ""
 "Vérifiez ce que vous avez acheté. Rien ne change dans votre stock avant "
@@ -567,7 +557,6 @@ msgstr ""
 msgid "Please fix the highlighted fields."
 msgstr "Veuillez corriger les champs signalés."
 
-#| msgid "I went shopping"
 msgid "Save shopping"
 msgstr "Enregistrer les courses"
 
@@ -577,23 +566,18 @@ msgstr "Annuler"
 msgid "There is nothing to record: your list is empty."
 msgstr "Il n'y a rien à enregistrer : votre liste est vide."
 
-#| msgid ""
-#| "This recipe changed while you had the form open. Check the amounts again."
 msgid "Your list changed while you were shopping. Check it again."
 msgstr "Votre liste a changé pendant vos courses. Vérifiez-la de nouveau."
 
 #, python-format
-#| msgid "Not in stock: %(items)s."
 msgid "Added to your stock: %(items)s."
 msgstr "Ajouté à votre stock : %(items)s."
 
 #, python-format
-#| msgid "Taken from stock: %(items)s."
 msgid "Ready meals in your stock: %(items)s."
 msgstr "Plats prêts dans votre stock : %(items)s."
 
 #, python-format
-#| msgid "Not in stock: %(items)s."
 msgid "Tools you own now: %(items)s."
 msgstr "Ustensiles que vous possédez maintenant : %(items)s."
 
@@ -1530,12 +1514,15 @@ msgstr "Marquer comme mangé"
 msgid "You have no prepared dishes in your stock yet."
 msgstr "Vous n'avez pas encore de plat préparé dans votre stock."
 
-msgid ""
-"Items take from your stock in the order they were added. What is short will "
-"go on your grocery list (coming soon)."
+#| msgid ""
+#| "Items take from your stock in the order they were added. What is short will "
+#| "go on your grocery list (coming soon)."
+msgid "Items take from your stock in the order they were added."
 msgstr ""
-"Les éléments se servent dans votre stock dans l'ordre où ils ont été "
-"ajoutés. Ce qui manque ira sur votre liste de courses (bientôt)."
+"Les éléments puisent dans votre stock dans l'ordre où ils ont été ajoutés."
+
+msgid "See what to buy"
+msgstr "Voir quoi acheter"
 
 msgid "Nothing planned yet"
 msgstr "Rien de prévu pour l'instant"
