@@ -73,15 +73,32 @@ def test_adding_stock_can_be_saved_offline(client: Client, ana: Any, household: 
     assert inventory("stock", household) in form  # where to go after
 
 
+def test_editing_stock_can_be_saved_offline(
+    client: Client, ana: Any, household: Any, stock_line: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(inventory("edit", household, item_id=stock_line.pk)).content.decode()
+    assert has_fields(page) and inventory("stock", household) in page
+
+
+def test_planning_and_changing_a_plan_item_can_be_saved_offline(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    add = client.get(household_url("plans:add", household) + "?kind=cook").content.decode()
+    assert has_fields(add) and 'name="kh_create"' in add and 'name="kind" value="cook"' in add
+    entry = planned_cook(household)
+    edit = client.get(household_url("plans:edit", household, entry_id=entry.pk)).content.decode()
+    assert has_fields(edit) and 'name="kh_create"' not in edit
+
+
 def test_forms_that_create_or_manage_people_stay_online_only(
     client: Client, ana: Any, household: Any, stock_line: Any
 ) -> None:
     client.force_login(ana)
     for page in (
-        client.get(inventory("edit", household, item_id=stock_line.pk)),
         client.get(household_url("households:more", household)),
         client.get(household_url("households:leave", household)),
         client.get(household_url("recipes:create", household)),
-        client.get(household_url("plans:add", household)),
     ):
         assert "kh_queue" not in page.content.decode()

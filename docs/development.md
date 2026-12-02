@@ -163,6 +163,11 @@ view creates an own food), so one rule set serves online and offline. A form tha
 something carries `kh_create=1` (it must not lock its own page while waiting) and `kh_kind` (the
 `offline-overlay.js` card "Not sent yet" on the list marked `data-overlay`).
 
+Plan items and stock edits work the same way (stage E2). `SAVED_FORMS` in `sw.js` lists the
+creating or editing pages that are kept anyway (`stock/add/`, `stock/<id>/edit/`, `plan/add/`
+with `?kind=cook|prep`, `plan/<id>/edit/`). The queue sends to the bare path, so anything that
+the address carried must also be in the body: the plan add form posts `kind` as a field.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.
