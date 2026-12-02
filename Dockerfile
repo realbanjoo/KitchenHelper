@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # --- Build stage: install dependencies, compile translations, collect static files ---------
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gettext \
@@ -18,7 +18,7 @@ RUN KH_SECRET_KEY=build-time-placeholder-not-a-secret-0123456789-abcdefghijklmno
     /app/.venv/bin/python manage.py collectstatic --noinput
 
 # --- Runtime stage: small image, non-root user ----------------------------------------------
-FROM python:3.13-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" KH_DATA_DIR=/data KH_BACKUP_DIR=/backups
 # /data and /backups are created owned by the app user so named volumes inherit that ownership.

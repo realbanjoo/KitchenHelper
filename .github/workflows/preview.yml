@@ -29,7 +29,7 @@ jobs:
       url: ${{ steps.up.outputs.url }}
       catalog: ${{ steps.up.outputs.catalog }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -59,7 +59,7 @@ jobs:
       group: kitchenhelper-preview-watch
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
