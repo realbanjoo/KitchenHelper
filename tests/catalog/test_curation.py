@@ -395,3 +395,74 @@ def test_promote_tool_can_use_an_existing_catalog_tool(
 def test_promote_tool_refuses_an_unknown_name(root: Any, pan: Tool) -> None:
     with pytest.raises(CurationError):
         curation.promote_tool(actor=root, name="Nothing", existing=pan)
+
+
+# --- Review findings ---
+
+
+def test_merge_rejects_a_factor_for_a_source_that_already_matches(
+    root: Any, household: Any, other_household: Any, flour: Food
+) -> None:
+    same = custom_food(household, "Flour")
+    stock(household, same, "1000")
+    with pytest.raises(CurationError):
+        curation.merge_foods(
+            actor=root, sources=[same], target=flour, factors={same.pk: Decimal("50")}
+        )
+    assert StockItem.objects.get().amount == Decimal("1000")
+
+
+def test_merge_only_sums_lines_of_recipes_it_touched(
+    root: Any, household: Any, other_household: Any, flour: Food
+) -> None:
+    untouched = recipe_with(household, flour, "200", name="Dough")
+    RecipeIngredient.objects.create(
+        recipe=untouched, position=2, food=flour, quantity=Decimal("50"), note_en="sauce"
+    )
+    source = custom_food(other_household, "Flour")
+
+    curation.merge_foods(actor=root, sources=[source], target=flour)
+
+    assert untouched.ingredients.count() == 2
+
+
+def test_preview_flags_a_conversion_that_loses_precision(root: Any, household: Any) -> None:
+    food = custom_food(household)
+    stock(household, food, "0.004")
+    preview = curation.preview_promote_food(
+        food=food, measure_type="volume", factor=Decimal("0.236588")
+    )
+    assert preview.problems
+    big = custom_food(household, "Big")
+    stock(household, big, "9999999")
+    assert curation.preview_promote_food(
+        food=big, measure_type="volume", factor=Decimal("1000")
+    ).problems
+
+
+def test_promote_with_a_new_measure_and_factor_one_updates_event_units(
+    root: Any, household: Any
+) -> None:
+    food = custom_food(household)
+    past = event(household, food)
+    promote(root, food, measure_type="volume", factor=Decimal("1"))
+    past.refresh_from_db()
+    assert past.unit == "ml"
+
+
+def test_promote_refuses_a_name_already_in_the_catalog(
+    root: Any, household: Any, flour: Food
+) -> None:
+    with pytest.raises(CurationError):
+        promote(root, custom_food(household, "Flour"), key="flour_two", name_en="wheat FLOUR")
+
+
+def test_promote_tool_matches_names_like_the_list_does(
+    root: Any, household: Any, other_household: Any, pan: Tool
+) -> None:
+    OwnedTool.objects.create(household=household, custom_name="Café pot")
+    OwnedTool.objects.create(household=other_household, custom_name="cafe  pot")
+    curation.promote_tool(actor=root, name="Café pot", existing=pan)
+    assert OwnedTool.objects.filter(tool=pan).count() == 2
+    with pytest.raises(CurationError):  # nothing is left under that name
+        curation.preview_promote_tool(name="Café pot")

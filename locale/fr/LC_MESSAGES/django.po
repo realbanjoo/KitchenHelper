@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:39+0000\n"
+"POT-Creation-Date: 2026-12-02 16:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -271,9 +271,12 @@ msgstr ""
 msgid "This row has the wrong number of fields."
 msgstr "Cette ligne n’a pas le bon nombre de champs."
 
-#| msgid "The measure amount must be greater than zero."
 msgid "The conversion factor must be greater than zero."
 msgstr "Le facteur de conversion doit être supérieur à zéro."
+
+#, python-format
+msgid "%(name)s already has the right unit: leave the conversion empty."
+msgstr "%(name)s a déjà la bonne unité : laissez la conversion vide."
 
 #, python-format
 msgid "%(name)s cannot change between a level and an amount."
@@ -287,27 +290,22 @@ msgstr ""
 "%(name)s change d’unité : indiquez combien d’unités cibles fait une unité "
 "d’origine."
 
-#| msgid "Stock line"
 msgid "a stock line"
 msgstr "une ligne de stock"
 
-#| msgid "Save recipe"
 msgid "a recipe line"
 msgstr "une ligne de recette"
 
-#| msgid "Give the amount of the measure."
 msgid "the amount a recipe makes"
 msgstr "la quantité produite par une recette"
 
-#| msgid "Nothing planned yet"
 msgid "a planned item"
 msgstr "un élément du plan"
 
 #, python-format
-msgid "%(food)s: %(what)s would round to zero."
-msgstr "%(food)s : %(what)s serait arrondi à zéro."
+msgid "%(food)s: %(what)s would lose precision or no longer fit."
+msgstr "%(food)s : %(what)s perdrait en précision ou ne tiendrait plus."
 
-#| msgid "Your list changed while you were shopping. Check it again."
 msgid "The data changed since the preview. Check it again."
 msgstr "Les données ont changé depuis l’aperçu. Vérifiez à nouveau."
 
@@ -315,18 +313,19 @@ msgid "Both an English and a French name are needed."
 msgstr "Un nom anglais et un nom français sont nécessaires."
 
 #, python-format
-#| msgid "The link has expired or was already used."
 msgid "The key “%(key)s” is already used."
 msgstr "La clé « %(key)s » est déjà utilisée."
 
-#| msgid "already in the catalog"
+#, python-format
+msgid "The catalog already has “%(name)s”: merge into it instead."
+msgstr "Le catalogue contient déjà « %(name)s » : fusionnez plutôt dedans."
+
 msgid "This food is already in the catalog."
 msgstr "Cet aliment est déjà dans le catalogue."
 
 msgid "A food can only be merged into a catalog food."
 msgstr "Un aliment ne peut être fusionné que dans un aliment du catalogue."
 
-#| msgid "A household needs at least one moderator."
 msgid "Choose at least one food to merge."
 msgstr "Choisissez au moins un aliment à fusionner."
 
@@ -334,22 +333,21 @@ msgid "Only household foods can be merged into the catalog."
 msgstr ""
 "Seuls les aliments d’un foyer peuvent être fusionnés dans le catalogue."
 
+msgid "One of the foods no longer exists. Check it again."
+msgstr "Un des aliments n’existe plus. Vérifiez à nouveau."
+
 #, python-format
-#| msgid "Cooked: %(name)s"
 msgid "Food: %(name)s"
 msgstr "Aliment : %(name)s"
 
 #, python-format
-#| msgid "Cooked: %(name)s"
 msgid "Food made: %(name)s"
 msgstr "Aliment produit : %(name)s"
 
 #, python-format
-#| msgid "Tool %(n)s"
 msgid "Tool: %(name)s"
 msgstr "Ustensile : %(name)s"
 
-#| msgid "already in the catalog"
 msgid "This recipe is already in the catalog."
 msgstr "Cette recette est déjà dans le catalogue."
 
@@ -368,9 +366,11 @@ msgstr ""
 "Terminé. Exportez les fichiers du catalogue (aliments, ustensiles, recettes)"
 " pour garder le dépôt à jour."
 
-#| msgid "Portions"
 msgid "Curation"
 msgstr "Curation"
+
+msgid "Preview the change first."
+msgstr "Affichez d’abord l’aperçu."
 
 #, python-format
 msgid "Promote “%(name)s” to the catalog"
@@ -381,7 +381,6 @@ msgid "Merge “%(name)s” into a catalog food"
 msgstr "Fusionner « %(name)s » dans un aliment du catalogue"
 
 #, python-format
-#| msgid "Remove the tool %(name)s"
 msgid "Promote the tool “%(name)s” to the catalog"
 msgstr "Promouvoir l’ustensile « %(name)s » dans le catalogue"
 
@@ -394,11 +393,9 @@ msgstr "Mettre à jour les entrées qui existent déjà"
 msgid "Leave this off to add new entries only."
 msgstr "Laissez décoché pour ajouter seulement les nouvelles entrées."
 
-#| msgid "key"
 msgid "Key"
 msgstr "Clé"
 
-#| msgid "Use lowercase letters, digits and underscores."
 msgid "Lowercase letters, digits, _"
 msgstr "Minuscules, chiffres, _"
 
@@ -408,7 +405,6 @@ msgstr "Nom en anglais"
 msgid "French name"
 msgstr "Nom en français"
 
-#| msgid "measured by"
 msgid "Measured by"
 msgstr "Mesuré en"
 
@@ -424,7 +420,6 @@ msgstr ""
 msgid "Aisle"
 msgstr "Rayon"
 
-#| msgid "Catalog"
 msgid "Catalog food"
 msgstr "Aliment du catalogue"
 
@@ -594,16 +589,13 @@ msgstr "Aliment"
 msgid "Households"
 msgstr "Foyers"
 
-#| msgid "Stock line"
 msgid "Stock lines"
 msgstr "Lignes de stock"
 
-#| msgid "Recipes"
 msgid "Recipe lines"
 msgstr "Lignes de recette"
 
 #, python-format
-#| msgid "Leave this household"
 msgid "same name in %(count)s households"
 msgstr "même nom dans %(count)s foyers"
 
@@ -619,11 +611,9 @@ msgstr "Aucun foyer n’a ajouté d’aliment à lui."
 msgid "Recipe"
 msgstr "Recette"
 
-#| msgid "Households"
 msgid "Household"
 msgstr "Foyer"
 
-#| msgid "already in the catalog"
 msgid "To add to the catalog first"
 msgstr "À ajouter d’abord au catalogue"
 
@@ -633,11 +623,9 @@ msgstr "Aucun foyer n’a écrit de recette."
 msgid "Tool"
 msgstr "Ustensile"
 
-#| msgid "Owned"
 msgid "Owned by"
 msgstr "Possédé par"
 
-#| msgid "Edit recipe"
 msgid "Used in recipes"
 msgstr "Utilisé dans les recettes"
 
@@ -656,7 +644,6 @@ msgstr "Quoi"
 msgid "From"
 msgstr "De"
 
-#| msgid "Tool"
 msgid "To"
 msgstr "Vers"
 

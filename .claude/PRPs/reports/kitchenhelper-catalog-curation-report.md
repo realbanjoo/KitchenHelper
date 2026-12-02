@@ -30,3 +30,7 @@ against the preview's counts, runs in one transaction and is recorded in `Catalo
 
 ## Not verified
 PostgreSQL run of migration 0005, real data volumes, admin pages in a browser.
+
+## Review fixes (Django review, 9 findings)
+Fixed: factor applied only to sources whose measure differs (rejected otherwise); duplicate recipe lines summed only in recipes the merge touched; preview flags amounts that lose over 1% precision or overflow the column; event units updated when the measure changes with factor 1; merge sources locked; promote recipe locked and rechecked; duplicate catalog names refused; tool names matched like the list (accent, case, spaces) with a real preview; confirm now needs a preview token.
+Left as is: `measure_quantity` ("3 pots") on recipe lines is not rescaled; the token compares counts, not rows; a key race gives a 500 instead of a form error.
