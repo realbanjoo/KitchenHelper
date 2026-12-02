@@ -369,6 +369,45 @@ def food_by_name(*, actor: User, household: Household, name: str) -> Food | None
     return None
 
 
+@transaction.atomic
+def add_stock_by_name(
+    *,
+    actor: User,
+    household: Household,
+    name: str,
+    measure_type: MeasureType,
+    amount: Decimal | None,
+    level: Level | None,
+    location: str,
+    expiry_date: date | None,
+) -> StockItem:
+    """Add stock for a food named on the phone: the catalog's or the household's own food of that
+    name, or a new own food when there is none. A name that means a food measured another way is
+    refused (the amount would be read in the wrong unit)."""
+    food = food_by_name(actor=actor, household=household, name=name)
+    if food is None:
+        food = create_food(
+            actor=actor,
+            household=household,
+            name=name,
+            measure_type=measure_type,
+            default_location=location,
+        )
+    elif food.measure_type != measure_type.value:
+        raise InvalidQuantityError(
+            _("%(name)s is measured differently from what you entered.") % {"name": food.name_en}
+        )
+    return add_stock(
+        actor=actor,
+        household=household,
+        food=food,
+        amount=amount,
+        level=level,
+        location=location,
+        expiry_date=expiry_date,
+    )
+
+
 def unit_of(item: StockItem) -> str:
     """The unit a line is counted in."""
     return item.food.unit

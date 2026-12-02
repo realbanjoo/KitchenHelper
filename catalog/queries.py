@@ -6,7 +6,7 @@ from typing import Any
 
 from django.db.models import Q
 
-from catalog.models import Food
+from catalog.models import Food, visible_foods
 
 WORKING_SET_LIMIT = 600
 _FIELDS = (
@@ -32,9 +32,9 @@ def _used_food_ids(household: Any) -> set[int]:
 
     ids = set(StockItem.objects.filter(household=household).values_list("food_id", flat=True))
     ids |= set(
-        StockEvent.objects.filter(household=household, food__isnull=False).values_list(
-            "food_id", flat=True
-        )
+        StockEvent.objects.filter(household=household, food__isnull=False)
+        .values_list("food_id", flat=True)
+        .distinct()
     )
     recipes = Recipe.objects.filter(Q(household=household) | Q(plan_entries__household=household))
     ids |= set(
@@ -68,7 +68,9 @@ def working_set(household: Any, *, limit: int = WORKING_SET_LIMIT) -> list[dict[
     Own and used foods are never dropped; essentials fill what is left under ``limit``.
     """
     used_ids = _used_food_ids(household)
-    keep = Food.objects.filter(Q(household=household) | Q(pk__in=used_ids))
+    keep = Food.objects.filter(visible_foods(household)).filter(
+        Q(household=household) | Q(pk__in=used_ids)
+    )
     keep_rows = list(keep.values(*_FIELDS).order_by("name_en", "pk"))
     room = max(limit - len(keep_rows), 0)
     essentials = (

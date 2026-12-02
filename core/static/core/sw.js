@@ -130,8 +130,11 @@ async function foodsList(request, waitUntil) {
   const cache = await caches.open(PAGES);
   try {
     const response = await fetch(request);
-    if (response.status === 200) {
-      waitUntil(cache.put(request.url, response.clone()).catch(() => {}));
+    const json = (response.headers.get("content-type") || "").includes("application/json");
+    if (response.status === 200 && !response.redirected && json) {
+      // Only a real list is kept (never a sign-in page), as the newest copy.
+      const copy = response.clone(); // cloned now, before the page reads it
+      waitUntil(cache.delete(request.url).then(() => cache.put(request.url, copy)).catch(() => {}));
     }
     return response;
   } catch (error) {

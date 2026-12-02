@@ -5,8 +5,7 @@ from typing import Any
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseNotModified, JsonResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseNotModified, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -140,19 +139,23 @@ class AddSearchView(StockPageView):
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         return self._page(request, request.GET.get("q", "").strip()[:MAX_SEARCH_LENGTH])
 
-    def _food(self, request: HttpRequest) -> Food | None:
-        """The food named by ``food`` (an id) or ``food_name``; None when a new one is needed."""
+    def _known_food(self, request: HttpRequest) -> Food | None:
+        """The food chosen by id (404 if it is not this household's to use), or None."""
         wanted = request.POST.get("food", "")
-        if wanted:
-            found = Food.objects.filter(visible_foods(self.household), always_available=False)
-            return get_object_or_404(found, pk=int(wanted) if wanted.isdigit() else 0)
-        name = request.POST.get("food_name", "").strip()
-        return services.food_by_name(actor=self.user, household=self.household, name=name)
+        if not wanted:
+            return None
+        found = Food.objects.filter(visible_foods(self.household), always_available=False)
+        return get_object_or_404(
+            found, pk=int(wanted) if wanted.isascii() and wanted.isdigit() else 0
+        )
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         """Add stock by food id or, for foods made on the phone, by name."""
-        target = self._food(request)
+        target = self._known_food(request)
         name = request.POST.get("food_name", "").strip()
+        if target is None and not request.POST.get("measure_type"):
+            # No measure sent: the name must mean a food that already exists.
+            target = services.food_by_name(actor=self.user, household=self.household, name=name)
         try:
             measure = MeasureType(
                 target.measure_type if target else request.POST.get("measure_type", "")
@@ -160,34 +163,27 @@ class AddSearchView(StockPageView):
         except ValueError:
             messages.error(request, _("Choose how the food is measured."))
             return self._page(request, name)
-        if target is not None and target.always_available:
-            raise Http404("Always available")
         form = StockEntryForm(request.POST, measure_type=measure)
         if not form.is_valid():
             return self._page(request, name, form)
         data = form.cleaned_data
+        details = {
+            "actor": self.user,
+            "household": self.household,
+            "amount": data["amount"],
+            "level": data["level"],
+            "location": data["location"],
+            "expiry_date": data["expiry_date"],
+        }
         try:
-            with transaction.atomic():
-                food = target or services.create_food(
-                    actor=self.user,
-                    household=self.household,
-                    name=name,
-                    measure_type=measure,
-                    default_location=data["location"],
-                )
-                item = services.add_stock(
-                    actor=self.user,
-                    household=self.household,
-                    food=food,
-                    amount=data["amount"],
-                    level=data["level"],
-                    location=data["location"],
-                    expiry_date=data["expiry_date"],
-                )
+            if target is not None:
+                item = services.add_stock(food=target, **details)
+            else:
+                item = services.add_stock_by_name(name=name, measure_type=measure, **details)
         except DomainError as error:
             self.fail(request, error)
             return self._page(request, name, form)
-        what = f"{format_quantity(measure, item.amount, data['level'])} {food.display_name}"
+        what = f"{format_quantity(measure, item.amount, data['level'])} {item.food.display_name}"
         messages.success(request, _("Added %(what)s.") % {"what": what.strip()})
         return self.to_stock()
 
