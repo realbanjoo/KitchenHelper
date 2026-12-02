@@ -1,7 +1,7 @@
 # Plan: Smart suggestions (Phase 6)
 
 ## Summary
-Two parts, built and shipped in this order. **A. Use soon**: the Plan page shows what in stock expires within 3 days and is not (fully) used by the plan, with recipes that would use it ("uses Milk, Spinach · missing 1") and an "Add to the plan" link that opens the existing add page pre-filled. **B. Cooked future stock**: a recipe can say what it makes (for example 600 g of Cooked rice); a planned cook adds that to the running balance, so a recipe that needs cooked rice is not reported short, and cooking it stores the output as ingredient stock.
+Two parts, built and shipped in this order. **A. Use soon**: the Plan page **and the Stock page** show what in stock expires within 3 days and is not (fully) used by the plan, with recipes that would use it ("uses Milk, Spinach · missing 1") and an "Add to the plan" link that opens the existing add page pre-filled. **B. Cooked future stock**: a recipe can say what it makes (for example 600 g of Cooked rice); a planned cook adds that to the running balance, so a recipe that needs cooked rice is not reported short, and cooking it stores the output as ingredient stock.
 
 ## User Story
 As a household cook, I want the app to point out what is about to expire and what I could cook with it, and to know that something I plan to cook will cover a need of another recipe, so that less food is wasted and the grocery list only lists what is really missing.
@@ -10,12 +10,13 @@ As a household cook, I want the app to point out what is about to expire and wha
 Expiry is only visible on the Stock page, and a need for a cooked staple is reported missing even when the plan cooks it -> the Plan page surfaces expiring stock with recipe ideas, and planned output counts as future stock.
 
 ## Decisions
-- D1 (user): suggestions appear on the **Plan page** as a "Use soon" card. Not on the Recipes page, not on Stock lines.
+- D1 (user, widened): suggestions appear on the **Plan page and the Stock page**. Plan: the full "Use soon" card. Stock: the same card above the list, and each line that expires soon gets a quiet "Cook with this" link that reloads the page with `?use=<ingredient>` so the card shows only ideas for that ingredient (with a "Show all" link back). Not on the Recipes page.
+- D1b: the code lives in a new small app **`suggestions/`** (queries only, no models), because both `plans` and `inventory` show it and `inventory` must not import `recipes`. The views call `suggestions.queries.use_soon(household, only=None)`; `suggestions` depends on inventory, plans and recipes, never the reverse at module level (the two views import it inside the method, as `households` does for cross-app pages).
 - D2 (user): cooked output uses an **optional output amount on the recipe** ("makes X of ingredient Y"). It is the one deliberate link (recipe -> ingredient, never recipe -> recipe).
 - D3: "expiring soon" = `EXPIRING_SOON_DAYS` (3) or fewer days left and not yet expired. Expired lines are not suggested (the Stock page already flags them; cooking with them is not encouraged).
 - D4: an expiring ingredient is **used by the plan** when the planned need for it (all planned cook/prep items, scaled) is at least what the expiring lines hold. Less than that: "about X would be left over". Nothing planned: "nothing in your plan uses it". Level ingredients count as used when any planned recipe line needs them.
 - D5: recipe ideas = catalog recipes plus the household's own that are **not already planned**, scored by (a) number of expiring, not-fully-used ingredients they use, descending, (b) number of their ingredients missing from stock, ascending, (c) name. Top 5, each using at least one. Amounts are not matched, only presence; "missing" uses the existing balance at the recipe's own servings.
-- D6: expiring prepared dishes not yet planned show as "Eat Lasagne (2 portions, tomorrow)" with a link to the existing "eat from stock" add page.
+- D6: expiring prepared dishes not yet planned show as "Eat Lasagne (2 portions, tomorrow)" with a link to the existing "eat from stock" add page. On the Stock page a dish line that expires soon links to it directly (no `?use` filter for dishes).
 - D7: suggestions are read-only and **never add anything**; the link opens the add form pre-filled (`?kind=cook&recipe=<id>`), the user saves. Nothing is dismissible in this phase.
 - D8 (B): `Recipe.makes_ingredient` / `makes_custom_ingredient` (nullable FKs, same pattern as `RecipeIngredient`) and `makes_amount` (> 0, in the ingredient's unit, for the recipe's stated servings, scaled like lines). Level ingredients cannot be made. A check constraint keeps the three consistent.
 - D9 (B): planned cook or meal prep items **add their output to the balance for every other item** (plan order does not matter: a sauce can be planned after the pasta that needs it); an item never uses its own output. Stock is drawn first, then planned output.
@@ -27,7 +28,7 @@ Expiry is only visible on the Stock page, and a need for a cooked staple is repo
 - **Complexity**: Large (two shippable parts, about 25 files, 2 migrations)
 - **Source PRD**: `.claude/PRPs/prds/kitchenhelper.prd.md`
 - **PRD Phase**: 6 Smart suggestions
-- **Estimated Files**: Part A about 8, Part B about 17
+- **Estimated Files**: Part A about 14, Part B about 17
 
 ## UX Design
 ### Before
@@ -36,7 +37,13 @@ Plan                [Add to the plan]
   Crepes   covered
   Soup     Short: Milk 500 ml
 ```
-### After (Part A)
+### After (Part A, Stock page)
+```
+Stock
+Use soon   (same card as on the Plan page; "Ideas for Milk · Show all" after "Cook with this")
+  Milk 800 ml   expires in 2 days     [Use] [Cook with this] [Edit] [Throw away]
+```
+### After (Part A, Plan page)
 ```
 Plan                [Add to the plan]
 Use soon
@@ -57,6 +64,7 @@ Rice bowl   Short: Chicken 300 g
 | Touchpoint | Before | After | Notes |
 |---|---|---|---|
 | Plan page | list only | "Use soon" card above the list when something expires | hidden when nothing expires |
+| Stock page | list only | same card above the list; "Cook with this" on lines expiring within 3 days | `?use=<key>` limits the card to one ingredient |
 | Recipe form | no output | optional "This recipe makes": ingredient + amount | below the tools section |
 | Cook form | portions only | plus "Makes Cooked rice: 600 g, place, expires" row when the recipe makes something | pre-filled |
 | Plan item | shortages only | adds "from your plan" lines | |
@@ -84,8 +92,9 @@ Rice bowl   Short: Chicken 300 g
 ## Files to Change
 | File | Action | Part |
 |---|---|---|
-| `plans/useup.py` | CREATE: expiring stock, plan usage, recipe ideas, dish ideas | A |
-| `plans/queries.py`, `plans/views.py`, `plans/templates/plans/plan.html`, `_use_soon.html` | UPDATE/CREATE: card on the plan page | A |
+| `suggestions/` (`__init__`, `apps.py`, `queries.py`, `templates/suggestions/_use_soon.html`) | CREATE: expiring stock, plan usage, recipe ideas, dish ideas, shared card; register in settings, `pyproject.toml` (mypy), `tests/test_runtime_imports.py` | A |
+| `plans/queries.py`, `plans/views.py`, `plans/templates/plans/plan.html` | UPDATE: card on the plan page | A |
+| `inventory/views.py`, `inventory/templates/inventory/stock.html` | UPDATE: card, "Cook with this" link, `?use=` | A |
 | `core/static/core/app.css` | UPDATE: `.use-soon` card | A |
 | `recipes/models.py` + `recipes/migrations/0004_recipe_makes.py` | UPDATE/CREATE: fields and constraint | B |
 | `recipes/services.py`, `recipes/forms.py`, recipe form template, `recipes/queries.py` (detail shows it) | UPDATE | B |
@@ -96,7 +105,7 @@ Rice bowl   Short: Chicken 300 g
 | `locale/fr/...`, `docs/development.md`, `README.md`, PRD row, `tests/...`, `tests/e2e/test_plan.py`, `tests/e2e/test_layout.py` | UPDATE | A+B |
 
 ## NOT Building
-- No recipe suggestions on the Recipes page, no "Cook with this" on Stock lines (D1).
+- No suggestions on the Recipes page (D1); no per-line page of its own for ideas (the Stock link only filters the card).
 - No amount-aware matching of ideas, no dismiss/snooze, no notifications or email.
 - No automatic plan changes; no reordering of the plan.
 - No recipe-to-recipe links; no conversion between portions and grams beyond the recipe's own output amount.
@@ -108,8 +117,8 @@ Rice bowl   Short: Chicken 300 g
 ### Part A: Use soon
 
 #### Task A1: Expiring stock and plan usage (pure, tests first)
-- **ACTION**: `plans/useup.py`: `@dataclass(frozen=True) Expiring(key, label, item, amount_text, amount, days_left, status)`; `expiring_stock(household, today)` (one query on `StockItem` ingredient lines with `expiry_date` in `[today, today+3]`, amount lines with amount>0 and level lines not out, grouped by ingredient key, earliest date, summed amount); `planned_needs(entries, lines)` reuses `plans.coverage._needs_of` (make it public as `needs_of`) to total per key; `usage(expiring, needs) -> Usage` classifying each as `unused`, `partly` (leftover amount) or `used` (D4).
-- **TESTS** (`tests/plans/test_useup.py`): window edges (today, +3, +4, yesterday), grouping of two lines, level ingredients, other households' stock ignored, unused/partly/used, always-available ingredients never listed, a fixed query count with 20 stock lines.
+- **ACTION**: create the `suggestions` app and `suggestions/queries.py`: `@dataclass(frozen=True) Expiring(key, label, item, amount_text, amount, days_left, status)`; `expiring_stock(household, today)` (one query on `StockItem` ingredient lines with `expiry_date` in `[today, today+3]`, amount lines with amount>0 and level lines not out, grouped by ingredient key, earliest date, summed amount); `planned_needs(entries, lines)` reuses `plans.coverage._needs_of` (make it public as `needs_of`) to total per key; `usage(expiring, needs) -> Usage` classifying each as `unused`, `partly` (leftover amount) or `used` (D4).
+- **TESTS** (`tests/suggestions/test_queries.py`): window edges (today, +3, +4, yesterday), grouping of two lines, level ingredients, other households' stock ignored, unused/partly/used, always-available ingredients never listed, a fixed query count with 20 stock lines.
 
 #### Task A2: Recipe and dish ideas
 - **ACTION**: `ideas(household, usage, today)`: candidate recipes = visible recipes (`recipes.queries._visible` made public) that have a line for an unused/partly ingredient (one query), not already planned (`PlanEntry.recipe_id` of planned items); load all lines of the candidates in one query; score (D5) with `coverage.balance` on `stock_of(household)` at the recipe's own servings (`missing` count); return the top 5 as `Idea(recipe, label, uses: tuple[str,...], missing: int)`. Dish ideas (D6): `StockItem(kind=DISH)` expiring within the window and not referenced by a planned `STOCK` entry.
@@ -117,12 +126,17 @@ Rice bowl   Short: Chicken 300 g
 - **GOTCHA**: the name shown follows `recipe.name_for(get_language())`; never show a recipe of another household.
 
 #### Task A3: Plan page card
-- **ACTION**: `plans/queries.plan_view` gains `use_soon: UseSoon | None` (None when nothing is expiring); template `_use_soon.html` rendered above the planned list; each idea links to `plans:add?kind=cook&recipe=<id>`; each dish to `plans:add?kind=stock`. Heading `h2`, lines as a plain list, links are `button quiet`, no second filled button.
+- **ACTION**: `plans/views.PlanView` adds `use_soon = suggestions.queries.use_soon(household)` (None when nothing is expiring) to the context; the shared template `suggestions/_use_soon.html` is included above the planned list; each idea links to `plans:add?kind=cook&recipe=<id>`; each dish to `plans:add?kind=stock`. Heading `h2`, lines as a plain list, links are `button quiet`, no second filled button.
 - **TESTS** (`tests/plans/test_views.py`): card absent with nothing expiring; shows unused / partly lines with "expires in N days / tomorrow / today"; idea link opens the add form pre-filled with the recipe; member-only; query count for the page stays bounded (assert max).
 - **VALIDATE**: `uv run pytest tests/plans -q`.
 
+#### Task A3b: Stock page card and "Cook with this"
+- **ACTION**: `StockListView` passes `use_soon(household, only=request.GET.get("use"))` (the value is validated against the expiring ingredient keys, anything else is ignored); `stock.html` includes the same card above the list; a line whose `expiry_status` is `soon` and that is an ingredient gets `<a class="button quiet" href="?use=<key>#use-soon">Cook with this</a>`; a dish line that expires soon links to `plans:add?kind=stock`; when filtered the card says "Ideas for Milk" with a "Show all" link. The existing place filter chips keep working (the `use` parameter is added to, not replacing, `place`).
+- **TESTS** (`tests/inventory/test_stock_views.py`): card absent with nothing expiring; present with the same content as on the Plan page; the link only on lines expiring within 3 days (not expired, not later, not levels at "out"); `?use=` filters ideas and a forged key is ignored; place filter and `use` combine; member-only; the query count stays bounded.
+- **GOTCHA**: one filled button per page rule: the link is `quiet`; keep the stock row actions at 44 px and check the five-action row still wraps at 320 px in French.
+
 #### Task A4: French, docs, e2e, review, commit (checkpoint A)
-- i18n for the new strings (plural-aware "expires in %(n)d days"), `docs/development.md` Plans section, e2e: stock expiring milk, open Plan, see the card, tap "Add to the plan", form pre-filled; 320 px in French; `./scripts/checks.sh`; `django-reviewer` and `a11y-architect` on the diff; commit and push. **A can be merged on its own.**
+- i18n for the new strings (plural-aware "expires in %(n)d days"), `docs/development.md` Plans section, e2e: stock expiring milk, open Stock, see the card and tap "Cook with this", then open Plan, tap "Add to the plan", form pre-filled; 320 px in French for both pages (add the stock page with an expiring line to `test_layout.py`); `./scripts/checks.sh`; `django-reviewer` and `a11y-architect` on the diff; commit and push. **A can be merged on its own.**
 
 ### Part B: Cooked future stock
 
@@ -187,7 +201,7 @@ uv run pytest -m e2e -q
 EXPECT: no pending migrations, all green, coverage at least 80%.
 
 ## Acceptance Criteria
-- [ ] A: the Plan page lists expiring stock the plan does not use, with up to 5 recipe ideas and expiring dishes, nothing added automatically
+- [ ] A: the Plan page and the Stock page list expiring stock the plan does not use, with up to 5 recipe ideas and expiring dishes, nothing added automatically
 - [ ] B: a need covered by another planned cook's output is not short and not on the grocery list; cooking stores the output as stock
 - [ ] Old catalog and recipe data keep working; migrations safe on existing data
 - [ ] French complete, 320 px clean, ruff, mypy, bandit clean, coverage at least 80%
@@ -200,6 +214,7 @@ EXPECT: no pending migrations, all green, coverage at least 80%.
 | Output amount wrong for the recipe | Medium | Wrong coverage | Optional field, shown on the recipe, editable at cooking |
 | Balance change breaks Phase 4/5 behaviour | Low | Wrong shortages | Existing coverage and grocery tests stay green; new tests for the new paths |
 | Two PRs touch `plan.html` and `_item.html` | Low | Conflicts | A merges before B starts |
+| `inventory` importing suggestions breaks its layering | Low | Cycles | Import inside the view method; `suggestions` is queries-only; add a runtime import test |
 
 ## Notes
 - Part A has no migration and no catalog change; ship it first so the friends can judge usefulness (the phase's success signal).
