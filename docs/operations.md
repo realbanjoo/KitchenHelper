@@ -131,8 +131,14 @@ sent one by one, in order, and each is applied once even if the connection drops
 If one can no longer be applied (the item was removed, the list changed, there is not enough
 stock any more) it stays on the **Changes to send** page with the reason until you dismiss it.
 
+**Adding stock works offline.** On **Stock > Add**, the phone searches a small saved list of foods
+(what you have used, your own foods and about a hundred common ones) as you type. A food that is
+not on the list can be added as your own food (the page says the catalog cannot be searched). It
+shows on the Stock page as "Not sent yet" until it is sent. Admins choose the common foods with the
+**essential** box on a catalog food (or the `essential` column of the catalog file).
+
 Good to know: a change is dated when it is sent, not when you made it. Creating or editing things
-(adding stock, plan items, recipes) still needs a connection. Signing out with changes waiting asks
+(plan items, recipes) still needs a connection. Signing out with changes waiting asks
 first, because they would be lost; signing out removes all saved pages and ticks from the phone.
 To stop the background saving (for example to save mobile data on a shared server), set
 `KH_OFFLINE_PREFETCH=false` in `.env`; pages you open are still saved.

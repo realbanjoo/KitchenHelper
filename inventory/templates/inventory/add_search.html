@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block title %}{% trans "Add to stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% if form %}{% for message in form.non_field_errors %}<div class="form-error" role="alert">{{ message }}</div>{% endfor %}{% endif %}
   {% url 'inventory:stock' household_id=household.pk as stock_url %}{% trans "Stock" as stock_label %}
   {% include "core/_crumb.html" with href=stock_url label=stock_label %}
   <h1>{% trans "Add to stock" %}</h1>
@@ -11,6 +12,8 @@
     </label>
     <button type="submit">{% trans "Search" %}</button>
   </form>
+
+  {% include "inventory/_add_picker.html" %}
 
   <div class="search-results">
     {% for choice in choices %}

@@ -34,9 +34,11 @@ FOOD_COLUMNS = (
     "default_pack_size",
     "always_available",
     "aisle",
+    "essential",
 )
+OPTIONAL_FOOD_COLUMNS = ("essential",)
 TOOL_COLUMNS = ("key", "name_en", "name_fr")
-# Every column is required: the catalog is complete (an old-format file is rejected, not read).
+# Every column is required except the optional ones above (a missing one reads as false).
 
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -66,6 +68,7 @@ class FoodRow:
     default_pack_size: Decimal | None
     always_available: bool
     aisle: str
+    essential: bool = False
 
 
 @dataclass(frozen=True)
@@ -185,12 +188,12 @@ def _pack_size(value: str, line: int, errors: list[RowError]) -> Decimal | None:
     return amount
 
 
-def _flag(value: str, line: int, errors: list[RowError]) -> bool:
+def _flag(value: str, line: int, errors: list[RowError], field: str = "always_available") -> bool:
     if value.lower() in ("", "false"):
         return False
     if value.lower() == "true":
         return True
-    errors.append(RowError(line, "always_available", _("Use true or false.")))
+    errors.append(RowError(line, field, _("Use true or false.")))
     return False
 
 
@@ -220,6 +223,11 @@ def _food(line: int, row: dict[str, str], seen: set[str]) -> tuple[FoodRow | Non
     pack_size = _pack_size(row["default_pack_size"], line, errors)
     always_available = _flag(row["always_available"], line, errors)
     aisle = _aisle(row["aisle"], line, errors)
+    essential = _flag(row.get("essential", ""), line, errors, "essential")
+    if essential and always_available:
+        errors.append(
+            RowError(line, "essential", _("An always-available food cannot be essential."))
+        )
     if pack_size is not None and (measure_type == MeasureType.LEVEL or always_available):
         message = _("Level and always-available foods have no pack size.")
         errors.append(RowError(line, "default_pack_size", message))
@@ -237,6 +245,7 @@ def _food(line: int, row: dict[str, str], seen: set[str]) -> tuple[FoodRow | Non
             default_pack_size=pack_size,
             always_available=always_available,
             aisle=aisle,
+            essential=essential,
         ),
         [],
     )
@@ -247,7 +256,8 @@ def parse_foods(text: str) -> ParseResult[FoodRow]:
     rows: list[FoodRow] = []
     errors: list[RowError] = []
     seen: set[str] = set()
-    for line, record in read_records(text, FOOD_COLUMNS):
+    required = [c for c in FOOD_COLUMNS if c not in OPTIONAL_FOOD_COLUMNS]
+    for line, record in read_records(text, required):
         if record is None:
             errors.append(RowError(line, "row", _("This row has the wrong number of fields.")))
             continue
@@ -306,6 +316,7 @@ def export_foods(rows: Iterable[FoodRow]) -> str:
                 else format(row.default_pack_size.normalize(), "f"),
                 "true" if row.always_available else "false",
                 row.aisle,
+                "true" if row.essential else "false",
             )
             for row in rows
         ),

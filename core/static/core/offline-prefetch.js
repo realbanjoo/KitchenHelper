@@ -9,7 +9,7 @@
   var WANTED = new RegExp(
     '^/households/$|^/sync/$|^/h/' + ID + '/(' +
     '(stock|recipes|plan|groceries|tools|more)/|stock/history/|recipes/\\d+/|' +
-    'stock/\\d+/(used|move|discard)/|plan/\\d+/(cook|eat|remove)/)$'
+    'stock/\\d+/(used|move|discard)/|stock/add/|plan/\\d+/(cook|remove)/)$|^/h/' + ID + '/foods\\.json$'
   );
   var MAX_PAGES = 120;
   var FRESH_MS = 15 * 60 * 1000;
@@ -64,7 +64,15 @@
       .then(next);
   }
 
+  // The saved food list (used foods, own foods, essentials): the service worker keeps it, so
+  // adding stock can be done without signal. The server answers 304 when nothing changed.
+  function saveFoods() {
+    var id = location.pathname.split('/')[2];
+    fetch('/h/' + id + '/foods.json', { credentials: 'same-origin' }).catch(function () { /* offline */ });
+  }
+
   function run() {
+    saveFoods();
     var workers = [];
     for (var i = 0; i < PARALLEL; i += 1) { workers.push(next()); }
     Promise.all(workers).then(remember);

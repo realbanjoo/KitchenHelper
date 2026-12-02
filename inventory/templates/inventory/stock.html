@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n inventory_ui %}
+{% load i18n static inventory_ui %}
 {% block title %}{% trans "Stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{{ household.name }}</h1>
@@ -16,7 +16,7 @@
 
   {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
 
-  {% if rows %}<div class="card-grid">{% endif %}
+  <div class="card-grid" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
   {% for row in rows %}
     <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}">
       <div class="stock-row-head">
@@ -43,5 +43,6 @@
       <p><a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add your first item" %}</a></p>
     </div>
   {% endfor %}
-  {% if rows %}</div>{% endif %}
+  </div>
+  <script src="{% static 'core/offline-overlay.js' %}" defer></script>
 {% endblock %}

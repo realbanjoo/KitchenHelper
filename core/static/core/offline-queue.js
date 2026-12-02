@@ -34,7 +34,11 @@
   // ---- Showing what is waiting --------------------------------------------------------------
   function markWaiting(entries) {
     var waiting = {};
-    mine(entries).forEach(function (entry) { if (entry.status === 'pending') { waiting[entry.url] = true; } });
+    mine(entries).forEach(function (entry) {
+      // A change that creates something does not lock its page: you can add another one.
+      var creates = new URLSearchParams(entry.body || '').get('kh_create') === '1';
+      if (entry.status === 'pending' && !creates) { waiting[entry.url] = true; }
+    });
     document.querySelectorAll('form[data-offline-queue], main a[href]:not(.tab)').forEach(function (node) {
       var path = pathOf(node.tagName === 'FORM' ? node.action : node.getAttribute('href'));
       if (!waiting[path] || node.hasAttribute('data-waiting')) { return; }

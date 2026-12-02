@@ -12,6 +12,8 @@ const HOUSEHOLDS = "/households/";
 const MAX_PAGES = 300; // oldest copies go first
 const SAVED_PAGE =
   /^\/(households\/|sync\/|h\/[0-9a-f-]{36}\/(stock|recipes|plan|groceries|tools|more)(\/.*)?)$/;
+// The household's saved food list (see inventory FoodsJsonView): kept like a page, used offline.
+const FOODS_LIST = /^\/h\/[0-9a-f-]{36}\/foods\.json$/;
 // Pages that create or change who is in the household, or hold one-off links, are never saved.
 const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join)(\/|$)/;
 
@@ -48,6 +50,9 @@ function clearPages() {
 }
 
 function isSavedPage(url) {
+  if (url.pathname.endsWith("/stock/add/")) {
+    return [...url.searchParams.keys()].length === 0; // the picker page works offline
+  }
   if (!SAVED_PAGE.test(url.pathname) || NEVER_SAVED.test(url.pathname)) {
     return false;
   }
@@ -121,6 +126,19 @@ async function page(request, url, waitUntil) {
   }
 }
 
+async function foodsList(request, waitUntil) {
+  const cache = await caches.open(PAGES);
+  try {
+    const response = await fetch(request);
+    if (response.status === 200) {
+      waitUntil(cache.put(request.url, response.clone()).catch(() => {}));
+    }
+    return response;
+  } catch (error) {
+    return (await cache.match(request.url)) || Response.error();
+  }
+}
+
 async function staticFile(request, waitUntil) {
   const cache = await caches.open(STATIC);
   const copy = await cache.match(request);
@@ -188,6 +206,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (request.method !== "GET") {
+    return;
+  }
+  if (FOODS_LIST.test(url.pathname)) {
+    event.respondWith(foodsList(request, (work) => event.waitUntil(work)));
     return;
   }
   const prefetch = request.headers.get("X-KH-Prefetch") === "1";
