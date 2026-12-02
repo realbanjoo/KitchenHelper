@@ -106,14 +106,14 @@ def test_the_tools_page_lists_every_catalog_tool_and_how_many_are_owned(
     assert "You own 1 of 2 tools." in page
 
 
-def test_the_toggle_switches_ownership_back_and_forth(
+def test_the_toggle_sets_the_state_the_form_asks_for(
     client: Client, ana: Any, household: Any, pan: Any
 ) -> None:
     client.force_login(ana)
     toggle = url("tool_toggle", household, key="pan")
-    assert client.post(toggle)["Location"] == url("tools", household)
+    assert client.post(toggle, {"owned": "1"})["Location"] == url("tools", household)
     assert OwnedTool.objects.filter(household=household, tool=pan).exists()
-    client.post(toggle)
+    client.post(toggle, {"owned": "0"})
     assert not OwnedTool.objects.exists()
     assert client.get(toggle).status_code == 405
     assert client.post(url("tool_toggle", household, key="nope")).status_code == 404

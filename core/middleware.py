@@ -73,9 +73,10 @@ class ProcessedRequestMiddleware:
     """Apply a change once, however many times the phone sends it.
 
     A form can carry ``kh_request_id``. The first time a signed-in person sends an id, the request
-    runs and the id is kept (only when the request worked: it redirected). A second request with
-    the same id is answered "already done" without running. A request that failed (a refusal, a
-    form with errors, a server error) leaves nothing behind, so it can be sent again.
+    runs and the id is kept, but only when the request worked: it redirected and did not report a
+    refusal through ``core.feedback.refuse``. A second request with the same id is answered
+    "already done" without running. A request that failed (a refusal, a form with errors, a
+    server error) leaves nothing behind, so it can be sent again.
     """
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
@@ -112,7 +113,7 @@ class ProcessedRequestMiddleware:
             if not new:
                 return self._already_done(request)
             response = self.get_response(request)
-            if not 300 <= response.status_code < 400:
+            if getattr(request, "kh_refused", False) or not 300 <= response.status_code < 400:
                 transaction.set_rollback(True)
         if secrets.randbelow(PURGE_ONE_IN) == 0:
             purge_old_requests()

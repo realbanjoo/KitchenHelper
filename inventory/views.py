@@ -17,6 +17,7 @@ from catalog import queries as catalog_queries
 from catalog.measures import MeasureType, StorageLocation
 from catalog.models import Food, visible_foods
 from core.errors import DomainError
+from core.feedback import refuse
 from households.mixins import HouseholdMemberRequiredMixin
 from households.pages import HouseholdPageView
 from inventory import queries, removal, services
@@ -154,7 +155,7 @@ class AddSearchView(StockPageView):
                 target.measure_type if target else request.POST.get("measure_type", "")
             )
         except ValueError:
-            messages.error(request, _("Choose how the food is measured."))
+            refuse(request, _("Choose how the food is measured."))
             return self._page(request, name)
         form = StockEntryForm(request.POST, measure_type=measure)
         if not form.is_valid():

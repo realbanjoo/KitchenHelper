@@ -10,6 +10,7 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
 from core.errors import DomainError
+from core.feedback import refuse
 from groceries import forms, queries, services
 from groceries.errors import StaleListError
 from households.errors import PermissionDeniedError
@@ -56,8 +57,10 @@ class GroceriesView(GroceryPageView):
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         grocery = queries.grocery_list(self.household)
         if request.POST.get("lines") != grocery.signature:
-            messages.warning(
-                request, _("Your list changed while you were shopping. Check it again.")
+            refuse(
+                request,
+                _("Your list changed while you were shopping. Check it again."),
+                warning=True,
             )
             return redirect(request.get_full_path())
         form = forms.ShoppingForm(request.POST, grocery=grocery, group=self.group(request))
@@ -68,7 +71,7 @@ class GroceriesView(GroceryPageView):
                 actor=self.user, household=self.household, data=form.to_input()
             )
         except StaleListError as error:
-            messages.warning(request, str(error))
+            refuse(request, str(error), warning=True)
             return redirect(request.get_full_path())
         except PermissionDeniedError as error:
             raise Http404 from error

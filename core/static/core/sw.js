@@ -182,7 +182,12 @@ function safeNext(next) {
 }
 
 function newId() {
-  return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+  if (crypto.randomUUID) { return crypto.randomUUID(); }
+  // A version 4 id, so the server accepts it (it ignores anything that is not a UUID).
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === "x" ? r : (r % 4) + 8).toString(16);
+  });
 }
 
 async function sendOrKeep(request) {

@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from core.errors import DomainError
+from core.feedback import refuse
 from households.errors import PermissionDeniedError
 from households.pages import HouseholdPageView
 from plans import forms, queries, services
@@ -157,7 +158,7 @@ class AddView(EntryFormView):
         try:
             self.kind()
         except ValueError:
-            messages.error(request, _("Choose what to plan first."))  # a replay sees this
+            refuse(request, _("Choose what to plan first."))  # a replay sees this
             return redirect(self.url("add"))
         return super().post(request, household_id, **kwargs)
 

@@ -11,6 +11,7 @@ from django.utils.formats import localize_input
 from django.utils.translation import gettext as _
 
 from core.errors import DomainError
+from core.feedback import refuse
 from households.errors import PermissionDeniedError
 from inventory.defaults import plain_decimal
 from inventory.queries import stock_for_household
@@ -68,9 +69,10 @@ class CookView(PlanPageView):
             return self.back_to_plan(request, error)
         servings = suggestion.servings
         if request.POST.get("lines") != cook_forms.signature_of(suggestion):
-            messages.warning(
+            refuse(
                 request,
                 _("This recipe changed while you had the form open. Check the amounts again."),
+                warning=True,
             )
             return redirect(f"{self.url('cook', entry_id=entry_id)}?servings={servings}")
         posted_for = request.POST.get("suggested_for", "")

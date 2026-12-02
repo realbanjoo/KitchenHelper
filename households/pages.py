@@ -2,13 +2,13 @@
 
 from typing import Any
 
-from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.views import View
 
 from core.errors import DomainError
+from core.feedback import refuse
 from households.errors import PermissionDeniedError
 from households.mixins import HouseholdMemberRequiredMixin
 
@@ -36,4 +36,4 @@ class HouseholdPageView(HouseholdMemberRequiredMixin, View):
         """A refused permission is a 404 (nothing is revealed); anything else is a message."""
         if isinstance(error, PermissionDeniedError):
             raise Http404 from error
-        messages.error(request, str(error))
+        refuse(request, str(error))
