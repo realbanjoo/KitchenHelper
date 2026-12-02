@@ -167,5 +167,7 @@ EXPECT: green. Manual: browser checks at 390/320/768/1280 px, light and dark, `a
 | Unique constraint collisions in recipes and tools | Medium | Medium | Explicit merge rules and tests |
 
 ## Notes
+- `merge_foods` must also be callable by the system (actor `None`) for the automatic exact-match alignment planned in Phase 9, with the same preview-free path and `CatalogChange` record.
+- The admin list gets a filter "created offline" (foods whose first record came from a replayed request) once Phase 9 exists; the catalog form gets the `essential` flag.
 - This is where household custom foods created offline (see the full-offline plan) end up: they are ordinary custom foods once sent.
 - An external catalog provider later feeds the same `promote_food` path (a provider item is promoted on first use).
