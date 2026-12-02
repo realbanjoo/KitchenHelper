@@ -140,7 +140,8 @@ async function staticFile(request, waitUntil) {
 const QUEUEABLE_POST = /^\/h\/[0-9a-f-]{36}\//;
 
 function safeNext(next) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const ok = next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\");
+  return ok ? next : "/";
 }
 
 function newId() {
@@ -156,9 +157,11 @@ async function sendOrKeep(request) {
     if (fields.get("kh_queue") !== "1") {
       return Response.error();
     }
+    const id = fields.get("kh_request_id") || newId();
+    fields.set("kh_request_id", id); // the id travels with the change, so sending twice is safe
     try {
       await khQueue.add({
-        id: fields.get("kh_request_id") || newId(),
+        id: id,
         userId: fields.get("kh_user") || "",
         url: new URL(request.url).pathname,
         body: fields.toString(),

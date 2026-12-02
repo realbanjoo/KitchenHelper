@@ -124,7 +124,9 @@ def test_a_change_that_no_longer_applies_is_reported_not_lost(
     kitchen.context.close()
 
 
-def test_signing_out_with_changes_waiting_asks_first(browser: Browser, live_server: Any) -> None:
+def test_signing_out_offline_is_refused_and_keeps_the_changes(
+    browser: Browser, live_server: Any
+) -> None:
     kitchen = Kitchen(browser, live_server)
     page = kitchen.page
     used = f"{kitchen.home}/stock/{kitchen.item.pk}/used/"
@@ -143,6 +145,6 @@ def test_signing_out_with_changes_waiting_asks_first(browser: Browser, live_serv
     page.once("dialog", lambda dialog: answer(dialog, False))
     page.locator("summary").first.click()
     page.get_by_role("button", name="Sign out").click()
-    assert asked and "will be lost" in asked[0]
-    assert page.evaluate("khQueue.all().then(q => q.length)") == 1  # kept: the answer was no
+    assert asked and "back online" in asked[0]  # signing out needs the server
+    assert page.evaluate("khQueue.all().then(q => q.length)") == 1  # nothing was wiped
     kitchen.context.close()

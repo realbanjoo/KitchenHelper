@@ -65,8 +65,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.middleware.UserLanguageMiddleware",
     "core.middleware.PrefetchMiddleware",
-    "core.middleware.ProcessedRequestMiddleware",
     "accounts.middleware.ForcePasswordChangeMiddleware",
+    # After every middleware that can turn a request away: only a change that ran is recorded.
+    "core.middleware.ProcessedRequestMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

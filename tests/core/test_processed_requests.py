@@ -114,3 +114,24 @@ def test_old_records_are_removed(ana: Any) -> None:
     fresh = ProcessedRequest.objects.create(user=ana, request_id=uuid.uuid4())
     assert purge_old_requests() == 1
     assert list(ProcessedRequest.objects.all()) == [fresh]
+
+
+def test_a_change_held_back_by_a_forced_password_change_is_not_recorded(
+    client: Client, ana: Any, household: Any, pan: Any
+) -> None:
+    ana.must_change_password = True
+    ana.save()
+    client.force_login(ana)
+    request_id = str(uuid.uuid4())
+    held = client.post(toggle(household), {"kh_request_id": request_id})
+    assert held.status_code == 302 and "password" in held["Location"]
+    assert not ProcessedRequest.objects.exists()  # the view never ran: it can still be sent
+    assert not OwnedTool.objects.exists()
+
+
+def test_the_worker_stores_the_request_id_it_made_up_and_refuses_odd_addresses(
+    client: Client,
+) -> None:
+    script = client.get("/sw.js").content.decode()
+    assert 'fields.set("kh_request_id"' in script
+    assert '"\\\\"' in script  # a backslash in the return address is refused

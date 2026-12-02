@@ -2,6 +2,7 @@
 // this file shows them as "waiting", sends them when the connection is back, and never lets a
 // change be applied twice (every form carries an id the server remembers). Pages work without it.
 (function () {
+  if (typeof khQueue === 'undefined') { return; }  // the saved list is unavailable: pages still work
   var text = document.currentScript ? document.currentScript.dataset : {};
   var user = document.body.getAttribute('data-user') || '';
   var onSyncPage = location.pathname === '/sync/';
@@ -34,7 +35,7 @@
   function markWaiting(entries) {
     var waiting = {};
     mine(entries).forEach(function (entry) { if (entry.status === 'pending') { waiting[entry.url] = true; } });
-    document.querySelectorAll('form[data-offline-queue], a[href]').forEach(function (node) {
+    document.querySelectorAll('form[data-offline-queue], main a[href]:not(.tab)').forEach(function (node) {
       var path = pathOf(node.tagName === 'FORM' ? node.action : node.getAttribute('href'));
       if (!waiting[path] || node.hasAttribute('data-waiting')) { return; }
       node.setAttribute('data-waiting', '');
@@ -90,11 +91,11 @@
       var box = document.createElement('div');
       box.className = 'sync-entry' + (entry.status === 'failed' ? ' failed' : '');
       var title = document.createElement('strong');
-      title.textContent = (entry.label || entry.url).replace(/\?$/, '');
+      var own = String(entry.userId) === user;
+      title.textContent = own ? (entry.label || entry.url).replace(/\?$/, '') : data.someoneElse;
       var detail = document.createElement('p');
       detail.className = 'muted';
-      detail.textContent = String(entry.userId) !== user ? data.someoneElse
-        : entry.status === 'failed' ? entry.message : data.waiting;
+      detail.textContent = !own ? '' : entry.status === 'failed' ? entry.message : data.waiting;
       box.appendChild(title);
       box.appendChild(detail);
       if (entry.status === 'failed' || String(entry.userId) !== user) {
@@ -120,7 +121,13 @@
   // What happened to one sent change: {sent: true}, {failed: 'why'} or {stop: true} (no signal).
   function judge(response) {
     if (response.headers.get('X-KH-Duplicate')) { return Promise.resolve({ sent: true }); }
-    if (pathOf(response.url).indexOf('/accounts/login') === 0) { return Promise.resolve({ stop: true }); }
+    var landed = pathOf(response.url);
+    if (landed.indexOf('/accounts/login') === 0 || landed.indexOf('/accounts/password/change') === 0) {
+      return Promise.resolve({ stop: true });  // sign in or choose a password, then it is sent
+    }
+    if (response.status >= 500 || response.status === 408 || response.status === 429) {
+      return Promise.resolve({ stop: true });  // the server is busy or restarting: try again later
+    }
     if (response.status === 404) { return Promise.resolve({ failed: text.gone }); }
     if (!response.ok) { return Promise.resolve({ failed: text.failed }); }
     return response.text().then(function (html) {
@@ -188,12 +195,22 @@
   // Signing out with changes waiting would lose them: ask first.
   document.querySelectorAll('form[data-logout]').forEach(function (form) {
     form.addEventListener('submit', function (event) {
-      if (!window.khPending) { return; }
-      event.preventDefault();
-      if (!window.confirm(text.confirmLogout)) { return; }
+      if (!navigator.onLine) {  // signing out needs the server: do not wipe the phone first
+        event.preventDefault();
+        window.alert(text.offlineLogout);
+        return;
+      }
+      var ask = window.khPending > 0;
+      if (ask) {
+        event.preventDefault();
+        if (!window.confirm(text.confirmLogout)) { return; }
+      }
+      // Whatever is left (failed changes, another account's) is not for the next person.
       khQueue.clear().catch(function () {}).then(function () {
-        if (window.khForget) { window.khForget(); }
-        form.submit();
+        if (ask) {
+          if (window.khForget) { window.khForget(); }
+          form.submit();
+        }
       });
     });
   });

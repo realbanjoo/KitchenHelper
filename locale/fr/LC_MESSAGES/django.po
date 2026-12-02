@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 13:25+0000\n"
+"POT-Creation-Date: 2026-12-02 13:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -517,9 +517,6 @@ msgstr "@n@ modifications en attente d'envoi · Voir"
 msgid "Waiting to be sent"
 msgstr "En attente d'envoi"
 
-#| msgid ""
-#| "You are offline. Your ticks are kept on this phone. Save when you are back "
-#| "online."
 msgid "Saved on your phone. It will be sent when you are back online."
 msgstr ""
 "Enregistré sur votre téléphone. Il sera envoyé au retour de la connexion."
@@ -527,9 +524,15 @@ msgstr ""
 msgid "This change could not be applied."
 msgstr "Cette modification n'a pas pu être appliquée."
 
-#| msgid "This link no longer works"
 msgid "This item no longer exists."
 msgstr "Cet élément n'existe plus."
+
+msgid ""
+"You are offline. Sign out when you are back online, so nothing saved on this"
+" phone is lost."
+msgstr ""
+"Vous êtes hors ligne. Déconnectez-vous au retour de la connexion, pour ne "
+"rien perdre de ce qui est enregistré sur ce téléphone."
 
 msgid ""
 "Changes you made offline have not been sent yet and will be lost. Sign out "
@@ -553,13 +556,9 @@ msgstr ""
 msgid "Try again"
 msgstr "Réessayer"
 
-#| msgid "Change this item"
 msgid "Changes to send"
 msgstr "Modifications à envoyer"
 
-#| msgid ""
-#| "You are offline. Your ticks are kept on this phone. Save when you are back "
-#| "online."
 msgid ""
 "Changes you made without a connection are kept on this phone and sent when "
 "you are back online."
@@ -1312,7 +1311,6 @@ msgid "Missing"
 msgstr "Manquant"
 
 #, python-format
-#| msgid "Remove %(name)s?"
 msgid "Remove the tool %(name)s"
 msgstr "Retirer l'outil %(name)s"
 
@@ -1320,12 +1318,10 @@ msgid "Remove tool"
 msgstr "Retirer l'outil"
 
 #, python-format
-#| msgid "Mark as missing"
 msgid "Mark %(name)s as missing"
 msgstr "Marquer %(name)s comme manquant"
 
 #, python-format
-#| msgid "Mark as owned"
 msgid "Mark %(name)s as owned"
 msgstr "Marquer %(name)s comme possédé"
 
@@ -1641,7 +1637,6 @@ msgid "Remove"
 msgstr "Retirer"
 
 #, python-format
-#| msgid "Join %(name)s"
 msgid "Done: %(name)s"
 msgstr "Terminé : %(name)s"
 

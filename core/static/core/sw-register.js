@@ -52,7 +52,8 @@
   window.khForget = forget;
   document.querySelectorAll('form[data-logout]').forEach(function (form) {
     form.addEventListener('submit', function () {
-      if (!window.khPending) { forget(); }  // with changes waiting, offline-queue.js asks first
+      // Offline, signing out cannot work, and with changes waiting offline-queue.js asks first.
+      if (navigator.onLine && !window.khPending) { forget(); }
     });
   });
   if (document.body.hasAttribute('data-anonymous')) { forget(); }
