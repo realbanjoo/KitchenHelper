@@ -148,6 +148,46 @@ Replay goes through the normal view, so every rule in `services.py` still applie
 is refused, shows a warning or re-shows the form is kept as failed. `tests/core/test_offline_forms.py`
 lists which pages carry the fields, so a new one is a deliberate choice.
 
+### The saved food list and adding stock offline
+
+`GET /h/<id>/foods.json` (`inventory.views.FoodsJsonView`, members only, ETag, `private`) holds the
+household's *working set* from `catalog.queries.working_set`: foods it has used (stock, history,
+recipes it owns or planned), its own foods, and catalog foods flagged `Food.essential` (set in the
+catalog admin or the required `essential` CSV column; no other food is ever added). The cap is 600;
+used and own foods are never cut. The worker keeps it like a page (`FOODS_LIST` in `sw.js`) and
+`offline-prefetch.js` refreshes it. `core/static/core/foods.js` searches it with the server's name
+rule (no case, no accents) on the `stock/add/` page (`_add_picker.html`); the page is saved so it
+opens offline. `POST stock/add/` takes `food` (an id) or `food_name` + `measure_type` (a food made
+on the phone: `inventory.services.food_by_name` finds the catalog or own food first, otherwise the
+view creates an own food), so one rule set serves online and offline. A form that **creates**
+something carries `kh_create=1` (it must not lock its own page while waiting) and `kh_kind` (the
+`offline-overlay.js` card "Not sent yet" on the list marked `data-overlay`).
+
+Plan items and stock edits work the same way (stage E2). `SAVED_FORMS` in `sw.js` lists the
+creating or editing pages that are kept anyway (`stock/add/`, `stock/<id>/edit/`, `plan/add/`
+with `?kind=cook|prep`, `plan/<id>/edit/`). The queue sends to the bare path, so anything that
+the address carried must also be in the body: the plan add form posts `kind` as a field.
+
+Recipes (stage E3): the recipe form, copy, delete and the "food of your own" form are queued too.
+Ingredient, tool and recipe references are **names**, so a food, a recipe using it and a plan
+item made offline are sent oldest first and resolve each other. Forms that make something carry
+`kh_create` (not locked while waiting) and `kh_kind` (overlay card); `data-label-from="name"`
+adds what was typed to the waiting label ("New recipe: Milk rice"); `data-online-only` buttons
+rest while offline (they open pages that are not saved).
+
+Dating (stage E4): every queueable form carries `kh_occurred_at` (milliseconds, set at submit).
+`ProcessedRequestMiddleware` reads it through `core.clock.parse_occurred_at` (only the last 14
+days, never the future) and keeps it for the request, so `inventory.services.log_event` and
+`plans.services.finish` use `core.clock.action_time()` instead of `timezone.now()`: a replayed
+change is dated when it was made. Use `action_time()` for any new timestamp a queued action sets.
+
+"Did you mean …?" (E4): `catalog.matching.suggestions(household)` proposes at most three catalog
+foods for each own food (same name in either language first, then prefix, contains, shared words;
+level and amount foods never match each other; `Food.match_dismissed` hides a food).
+`inventory/review_views.py` (`stock/foods/review/`) turns a member's answer into
+`catalog.curation.merge_own_food`, the Phase 8 merge core limited to the member's household, and
+records it as `merge_own_food` in `CatalogChange`. Never merge without an explicit answer.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

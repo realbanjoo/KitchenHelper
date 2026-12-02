@@ -131,8 +131,29 @@ sent one by one, in order, and each is applied once even if the connection drops
 If one can no longer be applied (the item was removed, the list changed, there is not enough
 stock any more) it stays on the **Changes to send** page with the reason until you dismiss it.
 
-Good to know: a change is dated when it is sent, not when you made it. Creating or editing things
-(adding stock, plan items, recipes) still needs a connection. Signing out with changes waiting asks
+**Matching your own foods with the catalog.** A food you added yourself (offline or not) may exist
+in the shared catalog. On **Stock**, a line "N foods you added may be in the catalog. Review" opens
+**Did you mean …?**. For each food it proposes up to three catalog foods (accents and language
+ignored). "Yes" moves your stock, history and recipe lines to the catalog food and keeps their
+amounts; when the unit differs you enter the conversion ("1 item is how many g?"). "Accept all
+exact matches" does it for every food with the same name and unit. "No, keep mine" is
+remembered. Nothing is merged without your answer, and each merge is recorded in the catalog
+change log (admin). This page needs a connection. Admins still curate what no household matched.
+
+**Recipes work offline too.** Write, change, copy or delete a recipe, or add a food of your own;
+a recipe can use a food you added offline and be planned, all in one go. They show as "Not sent
+yet" and are sent in the order you made them.
+
+**Planning and editing stock work offline too.** Add a recipe to the plan, change or remove a
+plan item, or edit a stock line; each is kept and sent when the signal is back.
+
+**Adding stock works offline.** On **Stock > Add**, the phone searches a small saved list of foods
+(what you have used, your own foods and about a hundred common ones) as you type. A food that is
+not on the list can be added as your own food (the page says the catalog cannot be searched). It
+shows on the Stock page as "Not sent yet" until it is sent. Admins choose the common foods with the
+**essential** box on a catalog food (or the `essential` column of the catalog file).
+
+Good to know: a change is dated when you made it (up to 14 days back), not when it is sent. Anything about accounts, households or the catalog still needs a connection. Signing out with changes waiting asks
 first, because they would be lost; signing out removes all saved pages and ticks from the phone.
 To stop the background saving (for example to save mobile data on a shared server), set
 `KH_OFFLINE_PREFETCH=false` in `.env`; pages you open are still saved.

@@ -18,6 +18,8 @@ from catalog.measures import UNIT_FOR, MeasureType
 from catalog.models import KEY_VALIDATOR, CatalogChange, Food, Tool
 from core.errors import DomainError
 from core.i18n import normalize
+from households import services as household_services
+from households.errors import PermissionDeniedError
 from inventory.models import OwnedTool, StockEvent, StockItem
 from recipes.models import Recipe, RecipeIngredient, RecipeTool
 
@@ -325,6 +327,18 @@ def merge_foods(
 ) -> Food:
     """Move several households' own foods into one catalog food, then delete the sources."""
     _require_admin(actor)
+    return _merge_locked(actor, sources, target, factors, expected, "merge_foods")
+
+
+def _merge_locked(
+    actor: Any,
+    sources: Sequence[Food],
+    target: Food,
+    factors: Mapping[int, Decimal] | None,
+    expected: CurationPreview | None,
+    kind: str,
+) -> Food:
+    """The merge itself, inside the caller's transaction, once the caller has checked who may."""
     target = Food.objects.select_for_update().get(pk=target.pk)
     locked = {
         food.pk: food
@@ -343,8 +357,31 @@ def merge_foods(
         source.delete()
     _sum_duplicate_lines(target, touched)
     only = next(iter((factors or {}).values()), None) if len(sources) == 1 else None
-    _record(actor, "merge_foods", names, target.key or str(target), only, preview)
+    _record(actor, kind, names, target.key or str(target), only, preview)
     return target
+
+
+@transaction.atomic
+def merge_own_food(
+    *,
+    actor: Any,
+    household: Any,
+    source: Food,
+    target: Food,
+    factor: Decimal | None = None,
+) -> Food:
+    """A member answers "yes, my food is this catalog food": same merge as the admin's, but only
+    for a food that belongs to the member's own household, so only its data moves."""
+    household_services.require_member_or_admin(actor=actor, household=household)
+    if source.household_id != household.pk:
+        raise PermissionDeniedError(_("This food does not belong to your household."))
+    if not target.is_catalog or target.always_available:
+        raise CurationError(_("Choose a food from the shared catalog."))
+    factors = None if factor is None else {source.pk: factor}
+    preview = preview_merge_foods(sources=[source], target=target, factors=factors)
+    if preview.households > 1:  # a own food is used by its household only: refuse anything else
+        raise CurationError(_("This food is used by another household and cannot be merged here."))
+    return _merge_locked(actor, [source], target, factors, None, "merge_own_food")
 
 
 # --- Recipes and tools ---

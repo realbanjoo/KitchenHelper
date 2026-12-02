@@ -69,7 +69,7 @@ class Kitchen:
         paths = [f"{self.home}/stock/", *action_pages]
         for path in paths:
             page.goto(f"{self.base}{path}")
-        wait_until_saved(page, paths)
+        wait_until_saved(page, [path.split("?")[0] for path in paths])
         page.goto(f"{self.base}{self.home}/stock/")
         self.context.set_offline(True)
 
@@ -92,6 +92,7 @@ def test_using_stock_without_signal_is_sent_once_when_back_online(
     expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
     expect(page.get_by_text("Waiting to be sent").first).to_be_visible()
     assert kitchen.amount() == Decimal(800)  # nothing reached the server yet
+    assert "kh_occurred_at=17" in page.evaluate("khQueue.all().then(q => q[0].body)")
 
     kitchen.context.set_offline(False)
     page.wait_for_function("window.khPending === 0")
@@ -147,4 +148,158 @@ def test_signing_out_offline_is_refused_and_keeps_the_changes(
     page.get_by_role("button", name="Sign out").click()
     assert asked and "back online" in asked[0]  # signing out needs the server
     assert page.evaluate("khQueue.all().then(q => q.length)") == 1  # nothing was wiped
+    kitchen.context.close()
+
+
+def test_adding_stock_offline_from_the_saved_foods_is_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    add = f"{kitchen.home}/stock/add/"
+    kitchen.save_pages_then_go_offline(add, f"{kitchen.home}/foods.json")
+
+    page.goto(f"{kitchen.base}{add}")
+    page.locator('input[name="q"]').fill("lait")  # the French name finds the milk
+    page.get_by_role("button", name="Milk").click()
+    page.locator('[data-add-form] input[name="amount"]').fill("500")
+    page.locator("[data-add-form]").get_by_role("button", name="Add to stock").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+    expect(page.locator(".overlay-card").get_by_text("Not sent yet")).to_be_visible()
+
+    page.goto(f"{kitchen.base}{add}")
+    page.locator('input[name="q"]').fill("grandma jam")
+    expect(page.get_by_text("You are offline, so the catalog cannot be searched.")).to_be_visible()
+    page.get_by_role("button", name="Add as my own food").click()
+    page.locator('[data-add-form] select[name="measure_type"]').select_option("weight")
+    page.locator('[data-add-form] input[name="amount"]').fill("300")
+    page.locator("[data-add-form]").get_by_role("button", name="Add to stock").click()
+    expect(page.get_by_text("2 changes waiting to be sent")).to_be_visible()
+    assert StockItem.objects.count() == 1
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert StockItem.objects.count() == 3  # the milk, 500 ml more milk, the jam: each once
+    assert Food.objects.filter(name_en__iexact="Grandma jam").count() == 1
+    kitchen.context.close()
+
+
+def test_planning_and_editing_stock_offline_are_each_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    from plans.models import PlanEntry
+    from recipes.models import Recipe
+    from tests.helpers import recipe_output
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    Recipe.objects.create(household=kitchen.household, name_en="Pancakes", **recipe_output())
+    plan_add = f"{kitchen.home}/plan/add/"
+    edit = f"{kitchen.home}/stock/{kitchen.item.pk}/edit/"
+    kitchen.save_pages_then_go_offline(f"{kitchen.home}/plan/", f"{plan_add}?kind=cook", edit)
+
+    page.goto(f"{kitchen.base}{plan_add}?kind=cook")
+    page.locator('input[name="recipe_name"]').fill("pancakes")
+    page.get_by_role("button", name="Add to the plan").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+
+    page.goto(f"{kitchen.base}{edit}")
+    page.locator('input[name="amount"]').fill("700")
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("2 changes waiting to be sent")).to_be_visible()
+    assert PlanEntry.objects.count() == 0 and kitchen.amount() == Decimal(800)
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert PlanEntry.objects.filter(household=kitchen.household).count() == 1
+    assert kitchen.amount() == Decimal(700)
+    kitchen.context.close()
+
+
+def test_a_recipe_written_offline_shows_as_not_sent_and_is_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    from recipes.models import Recipe
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    new = f"{kitchen.home}/recipes/new/"
+    kitchen.save_pages_then_go_offline(f"{kitchen.home}/recipes/", new)
+
+    page.goto(f"{kitchen.base}{new}")
+    page.locator('input[name="name"]').fill("Milk rice")
+    page.locator('input[name="ing-0-food"]').fill("Milk")
+    page.locator('input[name="ing-0-amount"]').fill("500")
+    assert page.get_by_role("button", name="Save and add more rows").is_disabled()
+    page.get_by_role("button", name="Save recipe").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+    expect(page.locator(".overlay-card").get_by_text("New recipe: Milk rice")).to_be_visible()
+    assert not Recipe.objects.filter(name_en="Milk rice").exists()
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert Recipe.objects.filter(name_en="Milk rice").count() == 1
+    kitchen.context.close()
+
+
+def test_a_food_a_recipe_and_a_plan_item_made_offline_are_sent_in_order(
+    browser: Browser, live_server: Any
+) -> None:
+    from plans.models import PlanEntry
+    from recipes.models import Recipe, RecipeIngredient
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    home = kitchen.home
+    food_new, recipe_new = f"{home}/stock/food/new/", f"{home}/recipes/new/"
+    plan_add = f"{home}/plan/add/"
+    kitchen.save_pages_then_go_offline(
+        f"{home}/plan/", f"{home}/recipes/", food_new, recipe_new, f"{plan_add}?kind=cook"
+    )
+
+    page.goto(f"{kitchen.base}{food_new}")
+    page.locator('input[name="name"]').fill("Saffron mix")
+    page.locator('select[name="measure_type"]').select_option("weight")
+    page.get_by_role("button", name="Create and add to stock").click()
+    page.goto(f"{kitchen.base}{recipe_new}")
+    page.locator('input[name="name"]').fill("Saffron rice")
+    page.locator('input[name="ing-0-food"]').fill("Saffron mix")
+    page.locator('input[name="ing-0-amount"]').fill("5")
+    page.get_by_role("button", name="Save recipe").click()
+    page.goto(f"{kitchen.base}{plan_add}?kind=cook")
+    page.locator('input[name="recipe_name"]').fill("Saffron rice")
+    page.get_by_role("button", name="Add to the plan").click()
+    expect(page.get_by_text("3 changes waiting to be sent")).to_be_visible()
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    recipe = Recipe.objects.get(name_en="Saffron rice")
+    assert RecipeIngredient.objects.filter(recipe=recipe, food__name_en="Saffron mix").count() == 1
+    assert PlanEntry.objects.filter(household=kitchen.household, recipe=recipe).count() == 1
+    kitchen.context.close()
+
+
+def test_a_tool_added_offline_shows_as_not_sent_and_is_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    from inventory.models import OwnedTool
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    tools = f"{kitchen.home}/tools/"
+    kitchen.save_pages_then_go_offline(tools)
+
+    page.goto(f"{kitchen.base}{tools}")
+    page.locator('form[data-label-from] input[name="name"]').fill("Whisk")
+    page.get_by_role("button", name="Add tool").click()
+    expect(page.locator(".overlay-card").get_by_text("New tool: Whisk")).to_be_visible()
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert OwnedTool.objects.filter(household=kitchen.household, custom_name="Whisk").count() == 1
     kitchen.context.close()

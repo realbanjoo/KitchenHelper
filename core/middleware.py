@@ -3,12 +3,15 @@
 import secrets
 import uuid
 from collections.abc import Callable
+from typing import Any
 
 from django.conf import settings
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.utils import translation
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from core import clock
 
 HTTP_PAYLOAD_TOO_LARGE = 413
 PURGE_ONE_IN = 50
@@ -86,11 +89,21 @@ class ProcessedRequestMiddleware:
             return None
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        from core.models import ProcessedRequest, purge_old_requests
-
         user = getattr(request, "user", None)
         if request.method != "POST" or user is None or not user.is_authenticated:
             return self.get_response(request)
+        # Only a change the phone sends later (a replay) is dated from the phone's clock.
+        replay = bool(request.headers.get("X-KH-Replay"))
+        raw = request.POST.get("kh_occurred_at", "") if replay else ""
+        token = clock.set_occurred_at(clock.parse_occurred_at(raw))
+        try:
+            return self._run(request, user)
+        finally:
+            clock.reset_occurred_at(token)
+
+    def _run(self, request: HttpRequest, user: Any) -> HttpResponse:
+        from core.models import ProcessedRequest, purge_old_requests
+
         request_id = self._request_id(request)
         if request_id is None:
             return self.get_response(request)

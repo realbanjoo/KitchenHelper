@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from inventory import entry_views, tool_views, views
+from inventory import entry_views, review_views, tool_views, views
 
 app_name = "inventory"
 
@@ -11,6 +11,7 @@ _H = "h/<uuid:household_id>"
 urlpatterns = [
     path(f"{_H}/stock/", views.StockListView.as_view(), name="stock"),
     path(f"{_H}/stock/add/", views.AddSearchView.as_view(), name="add"),
+    path(f"{_H}/foods.json", views.FoodsJsonView.as_view(), name="foods_json"),
     path(f"{_H}/stock/add/f/<int:food_id>/", views.AddStockView.as_view(), name="add_food"),
     path(f"{_H}/stock/<int:item_id>/edit/", views.StockEditView.as_view(), name="edit"),
     path(f"{_H}/stock/<int:item_id>/used/", views.StockUseView.as_view(), name="used"),
@@ -22,6 +23,7 @@ urlpatterns = [
         name="food_new",
     ),
     path(f"{_H}/stock/dish/new/", entry_views.DishAddView.as_view(), name="add_dish"),
+    path(f"{_H}/stock/foods/review/", review_views.FoodReviewView.as_view(), name="food_review"),
     path(f"{_H}/stock/history/", views.HistoryView.as_view(), name="history"),
     path(f"{_H}/tools/", tool_views.ToolsView.as_view(), name="tools"),
     path(f"{_H}/tools/custom/add/", tool_views.ToolAddView.as_view(), name="tool_add"),

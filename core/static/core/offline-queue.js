@@ -17,11 +17,31 @@
     });
   }
 
+  // Buttons that need the server (they open a page that is not saved) rest while offline.
+  function restOnlineOnly() {
+    document.querySelectorAll('[data-online-only]').forEach(function (button) {
+      button.disabled = !navigator.onLine;
+    });
+  }
+  restOnlineOnly();
+  window.addEventListener('online', restOnlineOnly);
+  window.addEventListener('offline', restOnlineOnly);
+
   // Every quick action carries an id, so a change sent twice is applied once.
   document.querySelectorAll('form[data-offline-queue]').forEach(function (form) {
     form.addEventListener('submit', function () {
       var field = form.querySelector('input[name="kh_request_id"]');
       if (field && !field.value) { field.value = uuid(); }
+      // When it was done: a change sent later is dated from this, not from when it is sent.
+      var when = form.querySelector('input[name="kh_occurred_at"]');
+      if (when) { when.value = String(Date.now()); }
+      // A form can name what it made in its waiting label: "New recipe: Pancakes".
+      var from = form.getAttribute('data-label-from');
+      var named = from && form.querySelector('[name="' + from + '"]');
+      var label = form.querySelector('input[name="kh_label"]');
+      if (named && named.value.trim() && label && label.value.indexOf(':') < 0) {
+        label.value = label.value + ': ' + named.value.trim();
+      }
     });
   });
 
@@ -34,7 +54,11 @@
   // ---- Showing what is waiting --------------------------------------------------------------
   function markWaiting(entries) {
     var waiting = {};
-    mine(entries).forEach(function (entry) { if (entry.status === 'pending') { waiting[entry.url] = true; } });
+    mine(entries).forEach(function (entry) {
+      // A change that creates something does not lock its page: you can add another one.
+      var creates = new URLSearchParams(entry.body || '').get('kh_create') === '1';
+      if (entry.status === 'pending' && !creates) { waiting[entry.url] = true; }
+    });
     document.querySelectorAll('form[data-offline-queue], main a[href]:not(.tab)').forEach(function (node) {
       var path = pathOf(node.tagName === 'FORM' ? node.action : node.getAttribute('href'));
       if (!waiting[path] || node.hasAttribute('data-waiting')) { return; }

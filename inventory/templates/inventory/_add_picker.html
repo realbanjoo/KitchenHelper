@@ -1,0 +1,54 @@
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}
+{% comment %}
+The saved food list picker. Without JavaScript this block stays hidden and the server search above
+and below is used. With JavaScript, foods.js searches the list saved on the phone as you type, then
+shows the form below for the chosen food. It works with no signal: the form is queued.
+{% endcomment %}
+<section class="stack" data-add-picker hidden
+         data-foods-url="{% url 'inventory:foods_json' household_id=household.pk %}"
+         data-household="{{ household.pk }}"
+         data-language="{{ LANGUAGE_CODE }}"
+         data-offline-message="{% trans 'You are offline, so the catalog cannot be searched. Foods you have used are listed. You can add this as your own food; it will be matched with the catalog when you are back online.' %}"
+         data-custom-label="{% trans 'your food' %}">
+  <h2 class="visually-hidden">{% trans "Saved foods" %}</h2>
+  <ul class="search-results" data-picker-results role="list"></ul>
+  <p class="muted" data-picker-message role="status" hidden></p>
+  <button type="button" class="secondary" data-picker-own hidden>{% trans "Add as my own food" %}</button>
+
+  <form method="post" action="{% url 'inventory:add' household_id=household.pk %}" class="stack" data-offline-queue data-add-form aria-labelledby="add-title" hidden>
+    {% csrf_token %}
+    {% trans "Add to stock" as add_label %}{% url 'inventory:stock' household_id=household.pk as stock_url %}
+    {% include "core/_offline_fields.html" with offline_label=add_label offline_next=stock_url %}
+    <input type="hidden" name="kh_create" value="1">
+    <input type="hidden" name="kh_kind" value="stock">
+    <input type="hidden" name="food" value="">
+    <input type="hidden" name="food_name" value="">
+    <h2 id="add-title" data-add-title></h2>
+    <label data-measure-row hidden>{% trans "How is it measured?" %}
+      <select name="measure_type" disabled>
+        <option value="weight">{% trans "By weight (grams)" %}</option>
+        <option value="volume">{% trans "By volume (millilitres)" %}</option>
+        <option value="count">{% trans "Whole items" %}</option>
+        <option value="level">{% trans "By feel: full, a bit left, out" %}</option>
+      </select>
+    </label>
+    <label data-amount-row>{% trans "Amount" %} <span data-unit></span>
+      <input type="text" name="amount" inputmode="decimal" autocomplete="off">
+    </label>
+    <label data-level-row hidden>{% trans "How much is left" %}
+      <select name="level" disabled>
+        {% for value, label in levels %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% trans "Where" %}
+      <select name="location">
+        {% for value, label in places %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% trans "Expires" %} <input type="date" name="expiry_date"></label>
+    <div class="actions">
+      <button type="submit">{% trans "Add to stock" %}</button>
+    </div>
+  </form>
+</section>
+<script src="{% static 'core/foods.js' %}" defer></script>

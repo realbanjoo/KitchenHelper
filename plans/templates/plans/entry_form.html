@@ -4,15 +4,14 @@
 {% block content %}
   {% include "core/_crumb.html" with href=back_url label=back_label %}
   <h1>{{ heading }}</h1>
-  <form method="post" class="stack">
+  <form method="post" class="stack" data-offline-queue>
     {% csrf_token %}
+    {% include "core/_offline_fields.html" %}
+    {% if creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="plan"><input type="hidden" name="kind" value="{{ kind }}">{% endif %}
     {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
     {% for field in form %}
       <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
     {% endfor %}
-    {% if kind == 'stock' and not form.fields.stock_item.choices %}
-      <p class="muted">{% trans "You have no prepared dishes in your stock yet." %}</p>
-    {% endif %}
     {% if recipe_names %}
       <datalist id="recipe-names">{% for name in recipe_names %}<option value="{{ name }}">{% endfor %}</datalist>
     {% endif %}

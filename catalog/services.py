@@ -29,6 +29,7 @@ def _food_fields(row: FoodRow) -> dict[str, object]:
         "default_pack_size": row.default_pack_size,
         "always_available": row.always_available,
         "aisle": row.aisle,
+        "essential": row.essential,
     }
     return fields
 
@@ -46,6 +47,7 @@ def food_to_row(food: Food) -> FoodRow:
         default_pack_size=food.default_pack_size,
         always_available=food.always_available,
         aisle=food.aisle,
+        essential=food.essential,
     )
 
 

@@ -17,9 +17,9 @@ pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
 HEADER = ",".join(FOOD_COLUMNS)
-FLOUR = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry"
-RICE = "rice,Rice,Riz,weight,g,pantry,730,1000,false,pantry"
-BAD = "oats,Oats,Avoine,weight,g,attic,365,500,false,pantry"
+FLOUR = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry,false"
+RICE = "rice,Rice,Riz,weight,g,pantry,730,1000,false,pantry,false"
+BAD = "oats,Oats,Avoine,weight,g,attic,365,500,false,pantry,false"
 
 
 @pytest.fixture
@@ -127,7 +127,7 @@ def test_a_file_with_missing_columns_is_refused_with_a_message(admin_client: Cli
 
 def test_existing_rows_are_kept_unless_the_update_box_is_ticked(admin_client: Client) -> None:
     make_flour()
-    edited = "flour,Wheat flour,Farine,weight,g,pantry,7,1000,false,pantry"
+    edited = "flour,Wheat flour,Farine,weight,g,pantry,7,1000,false,pantry,false"
     upload(admin_client, csv_file(edited))
     assert Food.objects.get(key="flour").default_shelf_life_days == 365
     upload(admin_client, csv_file(edited), update_existing="on")
@@ -211,7 +211,7 @@ def test_a_food_in_use_keeps_its_measure_in_the_admin_and_in_imports(
     )  # fmt: skip
     page = admin_client.get(reverse("admin:catalog_food_change", args=[flour.pk])).content.decode()
     assert 'name="measure_type"' not in page  # read-only while stock uses it
-    changed = "flour,Flour,Farine,level,level,pantry,,,false,pantry"
+    changed = "flour,Flour,Farine,level,level,pantry,,,false,pantry,false"
     apply_foods(parse_foods(f"{HEADER}\n{changed}\n").rows, update_existing=True)
     again = Food.objects.get(pk=flour.pk)
     assert (again.measure_type, again.unit, again.name_en) == ("weight", "g", "Flour")

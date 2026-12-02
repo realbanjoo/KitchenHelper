@@ -12,8 +12,10 @@ const HOUSEHOLDS = "/households/";
 const MAX_PAGES = 300; // oldest copies go first
 const SAVED_PAGE =
   /^\/(households\/|sync\/|h\/[0-9a-f-]{36}\/(stock|recipes|plan|groceries|tools|more)(\/.*)?)$/;
+// The household's saved food list (see inventory FoodsJsonView): kept like a page, used offline.
+const FOODS_LIST = /^\/h\/[0-9a-f-]{36}\/foods\.json$/;
 // Pages that create or change who is in the household, or hold one-off links, are never saved.
-const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join)(\/|$)/;
+const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join|review)(\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -47,7 +49,20 @@ function clearPages() {
   );
 }
 
+// Pages that create or change things, kept because the change can be saved offline. Plan "add"
+// is one page per kind (?kind=cook or ?kind=prep).
+const SAVED_FORMS =
+  /^\/h\/[0-9a-f-]{36}\/(stock\/add\/|stock\/food\/new\/|stock\/dish\/new\/|stock\/\d+\/edit\/|plan\/add\/|plan\/\d+\/edit\/|recipes\/new\/|recipes\/\d+\/(edit|delete)\/)$/;
+const PLAN_KINDS = ["cook", "prep"];
+
 function isSavedPage(url) {
+  if (SAVED_FORMS.test(url.pathname)) {
+    const names = [...url.searchParams.keys()];
+    if (!url.pathname.endsWith("/plan/add/")) {
+      return names.length === 0;
+    }
+    return names.length === 0 || (names.length === 1 && PLAN_KINDS.includes(url.searchParams.get("kind")));
+  }
   if (!SAVED_PAGE.test(url.pathname) || NEVER_SAVED.test(url.pathname)) {
     return false;
   }
@@ -58,7 +73,13 @@ function isSavedPage(url) {
 function pageKey(url) {
   // The grouping choice is part of the page; nothing else in the address matters.
   const group = url.searchParams.get("group");
-  return url.origin + url.pathname + (group ? "?group=" + encodeURIComponent(group) : "");
+  const kind = url.pathname.endsWith("/plan/add/") ? url.searchParams.get("kind") : null;
+  return (
+    url.origin +
+    url.pathname +
+    (group ? "?group=" + encodeURIComponent(group) : "") +
+    (kind ? "?kind=" + encodeURIComponent(kind) : "")
+  );
 }
 
 function isHtml(response) {
@@ -118,6 +139,22 @@ async function page(request, url, waitUntil) {
     return response;
   } catch (error) {
     return fallback(cache, url);
+  }
+}
+
+async function foodsList(request, waitUntil) {
+  const cache = await caches.open(PAGES);
+  try {
+    const response = await fetch(request);
+    const json = (response.headers.get("content-type") || "").includes("application/json");
+    if (response.status === 200 && !response.redirected && json) {
+      // Only a real list is kept (never a sign-in page), as the newest copy.
+      const copy = response.clone(); // cloned now, before the page reads it
+      waitUntil(cache.delete(request.url).then(() => cache.put(request.url, copy)).catch(() => {}));
+    }
+    return response;
+  } catch (error) {
+    return (await cache.match(request.url)) || Response.error();
   }
 }
 
@@ -188,6 +225,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (request.method !== "GET") {
+    return;
+  }
+  if (FOODS_LIST.test(url.pathname)) {
+    event.respondWith(foodsList(request, (work) => event.waitUntil(work)));
     return;
   }
   const prefetch = request.headers.get("X-KH-Prefetch") === "1";

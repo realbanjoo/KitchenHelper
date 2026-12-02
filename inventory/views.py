@@ -5,7 +5,7 @@ from typing import Any
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseNotModified, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -13,6 +13,8 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
 
+from catalog import matching
+from catalog import queries as catalog_queries
 from catalog.measures import MeasureType, StorageLocation
 from catalog.models import Food, visible_foods
 from core.errors import DomainError
@@ -26,7 +28,7 @@ from inventory.defaults import (
     plain_decimal,
     suggest_shopped,
 )
-from inventory.forms import DiscardForm, MoveForm, StockEntryForm, UseForm
+from inventory.forms import LEVEL_CHOICES, DiscardForm, MoveForm, StockEntryForm, UseForm
 from inventory.models import DiscardReason, StockItem
 from inventory.search import Candidate, search_choices
 
@@ -79,6 +81,7 @@ class StockListView(StockPageView):
             where=where,
             places=places,
             use_soon=suggestions.use_soon(self.household, only=request.GET.get("use")),
+            to_review=len(matching.suggestions(self.household)),
             show_all_url=f"{request.path}?where={where}" if where else request.path,
         )
 
@@ -101,15 +104,90 @@ def _candidates(household: Any) -> list[Candidate]:
     ]
 
 
-class AddSearchView(StockPageView):
+class FoodsJsonView(HouseholdMemberRequiredMixin, View):
+    """The household's saved food list for the phone: used foods, own foods and the essentials."""
+
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        query = request.GET.get("q", "").strip()[:MAX_SEARCH_LENGTH]
+        foods = catalog_queries.working_set(self.household)
+        etag = f'"{catalog_queries.working_set_digest(foods)}"'
+        if request.headers.get("If-None-Match") == etag:
+            response: HttpResponse = HttpResponseNotModified()
+        else:
+            response = JsonResponse({"foods": foods})
+        response["ETag"] = etag
+        response["Cache-Control"] = "private, no-cache"
+        return response
+
+
+class AddSearchView(StockPageView):
+    """Search the foods, or (with JavaScript) pick from the saved list, then add."""
+
+    def _page(self, request: HttpRequest, query: str, form: Any = None) -> HttpResponse:
         choices = search_choices(
             query=query,
             language=translation.get_language(),
             candidates=_candidates(self.household),
         )
-        return self.page(request, "inventory/add_search.html", q=query, choices=choices)
+        return self.page(
+            request,
+            "inventory/add_search.html",
+            q=query,
+            choices=choices,
+            form=form,
+            levels=LEVEL_CHOICES,
+            places=[(place.value, LOCATION_LABELS[place]) for place in StorageLocation],
+        )
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        return self._page(request, request.GET.get("q", "").strip()[:MAX_SEARCH_LENGTH])
+
+    def _known_food(self, request: HttpRequest) -> Food | None:
+        """The food chosen by id (404 if it is not this household's to use), or None."""
+        wanted = request.POST.get("food", "")
+        if not wanted:
+            return None
+        found = Food.objects.filter(visible_foods(self.household), always_available=False)
+        return get_object_or_404(
+            found, pk=int(wanted) if wanted.isascii() and wanted.isdigit() else 0
+        )
+
+    def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        """Add stock by food id or, for foods made on the phone, by name."""
+        target = self._known_food(request)
+        name = request.POST.get("food_name", "").strip()
+        if target is None and not request.POST.get("measure_type"):
+            # No measure sent: the name must mean a food that already exists.
+            target = services.food_by_name(actor=self.user, household=self.household, name=name)
+        try:
+            measure = MeasureType(
+                target.measure_type if target else request.POST.get("measure_type", "")
+            )
+        except ValueError:
+            messages.error(request, _("Choose how the food is measured."))
+            return self._page(request, name)
+        form = StockEntryForm(request.POST, measure_type=measure)
+        if not form.is_valid():
+            return self._page(request, name, form)
+        data = form.cleaned_data
+        details = {
+            "actor": self.user,
+            "household": self.household,
+            "amount": data["amount"],
+            "level": data["level"],
+            "location": data["location"],
+            "expiry_date": data["expiry_date"],
+        }
+        try:
+            if target is not None:
+                item = services.add_stock(food=target, **details)
+            else:
+                item = services.add_stock_by_name(name=name, measure_type=measure, **details)
+        except DomainError as error:
+            self.fail(request, error)
+            return self._page(request, name, form)
+        what = f"{format_quantity(measure, item.amount, data['level'])} {item.food.display_name}"
+        messages.success(request, _("Added %(what)s.") % {"what": what.strip()})
+        return self.to_stock()
 
 
 class AddStockView(StockPageView):
@@ -211,6 +289,8 @@ class ItemView(StockPageView):
 
 
 class StockEditView(ItemView):
+    offline_queue = True
+
     def _form(self, item: StockItem, data: Any = None) -> StockEntryForm:
         initial = {
             "amount": plain_decimal(item.amount) if item.amount is not None else None,

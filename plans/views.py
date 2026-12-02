@@ -78,6 +78,7 @@ class EntryFormView(PlanPageView):
 
     heading = ""
     submit_label = ""
+    creates = False  # True when saving makes a new item (the page must not lock while it waits)
 
     def kind(self) -> str:
         raise NotImplementedError
@@ -108,6 +109,9 @@ class EntryFormView(PlanPageView):
             submit_label=self.submit_label,
             back_url=self.url("plan"),
             back_label=_("Plan"),
+            offline_label=self.heading_for(form.kind),
+            offline_next=self.url("plan"),
+            creates=self.creates,
         )
 
     def build(self, data: Any = None, initial: dict[str, Any] | None = None) -> forms.EntryForm:
@@ -131,9 +135,11 @@ class EntryFormView(PlanPageView):
 class AddView(EntryFormView):
     heading = _("Add to the plan")
     submit_label = _("Add to the plan")
+    creates = True
 
     def kind(self) -> str:
-        chosen = self.request.GET.get("kind", "")
+        # A change sent from the phone's queue arrives without the query: the kind is in the body.
+        chosen = self.request.GET.get("kind", "") or self.request.POST.get("kind", "")
         if chosen not in Kind.values:
             raise ValueError("no kind chosen")
         return chosen
@@ -164,6 +170,7 @@ class AddView(EntryFormView):
         try:
             self.kind()
         except ValueError:
+            messages.error(request, _("Choose what to plan first."))  # a replay sees this
             return redirect(self.url("add"))
         return super().post(request, household_id, **kwargs)
 

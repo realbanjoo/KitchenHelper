@@ -8,13 +8,14 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
-from django.utils import timezone
+from django.db.models import F, Q
 from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
 from catalog.models import Aisle, Food
+from core import clock
+from core.i18n import normalize
 from households import services as household_services
 from households.models import Household
 from inventory.errors import (
@@ -76,7 +77,7 @@ def log_event(
         reason=reason,
         accepted_default=accepted_default,
         actor=actor,
-        created_at=timezone.now(),
+        created_at=clock.action_time(),
     )
 
 
@@ -349,6 +350,61 @@ def create_food(
         default_location=default_location,
         default_shelf_life_days=default_shelf_life_days,
         aisle=aisle,
+    )
+
+
+def food_by_name(*, actor: User, household: Household, name: str) -> Food | None:
+    """The food this household would mean by ``name``: the catalog's or its own, accents and
+    case ignored, in either language. None when there is no such food."""
+    check_access(actor=actor, household=household)
+    wanted = normalize(name)
+    if not wanted:
+        return None
+    rows = Food.objects.filter(Q(household__isnull=True) | Q(household=household)).order_by(
+        F("household").asc(nulls_first=True), "pk"
+    )
+    for food in rows:  # catalog foods first: a custom food named like one is the catalog's
+        if wanted in (normalize(food.name_en), normalize(food.name_fr)):
+            return food
+    return None
+
+
+@transaction.atomic
+def add_stock_by_name(
+    *,
+    actor: User,
+    household: Household,
+    name: str,
+    measure_type: MeasureType,
+    amount: Decimal | None,
+    level: Level | None,
+    location: str,
+    expiry_date: date | None,
+) -> StockItem:
+    """Add stock for a food named on the phone: the catalog's or the household's own food of that
+    name, or a new own food when there is none. A name that means a food measured another way is
+    refused (the amount would be read in the wrong unit)."""
+    food = food_by_name(actor=actor, household=household, name=name)
+    if food is None:
+        food = create_food(
+            actor=actor,
+            household=household,
+            name=name,
+            measure_type=measure_type,
+            default_location=location,
+        )
+    elif food.measure_type != measure_type.value:
+        raise InvalidQuantityError(
+            _("%(name)s is measured differently from what you entered.") % {"name": food.name_en}
+        )
+    return add_stock(
+        actor=actor,
+        household=household,
+        food=food,
+        amount=amount,
+        level=level,
+        location=location,
+        expiry_date=expiry_date,
     )
 
 

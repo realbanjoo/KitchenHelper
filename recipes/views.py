@@ -110,6 +110,7 @@ class RecipeDeleteView(RecipePageView):
                 "action_url": request.path,
                 "back_url": self.url("detail", recipe_id=recipe.pk),
                 "back_label": recipe.display_name,
+                "offline_queue": True,  # it can be saved without signal
             },
         )
 
@@ -167,6 +168,8 @@ class RecipeFormView(RecipePageView):
             custom_url=f"{custom}?next={quote(request.path)}" if unknown else "",
             back_url=self.back_url(),
             back_label=self.back_label(),
+            back_to_list=self.url("list"),
+            creates=self.recipe() is None,
         )
 
     def post(self, request: HttpRequest, household_id: Any, **kwargs: Any) -> HttpResponse:

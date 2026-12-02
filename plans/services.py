@@ -11,10 +11,11 @@ from dataclasses import dataclass
 
 from django.db import transaction
 from django.db.models import Q
-from django.utils import timezone, translation
+from django.utils import translation
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from core import clock
 from core.i18n import normalize
 from households.models import Household
 from inventory.services import check_access
@@ -148,7 +149,7 @@ def delete_entry(*, actor: User, household: Household, entry: PlanEntry) -> None
 def finish(household: Household, entry: PlanEntry) -> PlanEntry:
     """Mark a locked, planned entry done and keep the done list short (same transaction)."""
     entry.status = Status.DONE
-    entry.done_at = timezone.now()
+    entry.done_at = clock.action_time()
     entry.save(update_fields=["status", "done_at"])
     prune_done(household, keep=KEEP_DONE)
     return entry
