@@ -13,6 +13,7 @@ from playwright.sync_api import Browser, Page, expect
 from catalog.models import Food, Tool
 from households import services as household_services
 from recipes.models import Recipe, RecipeIngredient
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
@@ -43,7 +44,7 @@ def test_the_recipe_journey_works_in_a_real_browser(browser: Browser, live_serve
     )
     Tool.objects.create(key="pan", name_en="Pan", name_fr="Poêle")
     pancakes = Recipe.objects.create(
-        key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
+        **recipe_output(), key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
     )
     RecipeIngredient.objects.create(
         recipe=pancakes, position=1, food=flour, quantity=Decimal("200")

@@ -30,6 +30,8 @@
     <a class="button secondary" href="{% url 'plans:add' household_id=household.pk %}?kind=cook&amp;recipe={{ detail.recipe.pk }}&amp;servings={{ detail.servings }}">{% trans "Plan this" %}</a>
   </div>
 
+  <p class="muted">{% blocktrans with makes=detail.makes %}Makes {{ makes }}{% endblocktrans %}</p>
+
   <div class="recipe-layout">
     <div class="recipe-aside">
       <section class="section">

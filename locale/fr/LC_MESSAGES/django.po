@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:09+0000\n"
+"POT-Creation-Date: 2026-12-02 10:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -119,8 +119,7 @@ msgid "Password changed"
 msgstr "Mot de passe modifié"
 
 msgid "Your new password is saved. You can sign in now."
-msgstr ""
-"Votre nouveau mot de passe est enregistré. Vous pouvez vous connecter."
+msgstr "Votre nouveau mot de passe est enregistré. Vous pouvez vous connecter."
 
 msgid "Choose a new password"
 msgstr "Choisissez un nouveau mot de passe"
@@ -141,8 +140,8 @@ msgid "Check your email"
 msgstr "Vérifiez vos e-mails"
 
 msgid ""
-"If an account exists for that address, a link to choose a new password is on"
-" its way."
+"If an account exists for that address, a link to choose a new password is on "
+"its way."
 msgstr ""
 "Si un compte existe pour cette adresse, un lien pour choisir un nouveau mot "
 "de passe vous est envoyé."
@@ -158,8 +157,8 @@ msgid ""
 "Open this link to choose a new password (it works once and expires after 24 "
 "hours):"
 msgstr ""
-"Ouvrez ce lien pour choisir un nouveau mot de passe (il ne fonctionne qu’une"
-" fois et expire après 24 heures) :"
+"Ouvrez ce lien pour choisir un nouveau mot de passe (il ne fonctionne qu’une "
+"fois et expire après 24 heures) :"
 
 msgid "If you did not ask for this, you can ignore this message."
 msgstr "Si vous n’êtes pas à l’origine de cette demande, ignorez ce message."
@@ -291,8 +290,7 @@ msgid "Could not reach GitHub."
 msgstr "Impossible de joindre GitHub."
 
 msgid ""
-"GitHub refused the access token (expired, or no read access to the "
-"contents)."
+"GitHub refused the access token (expired, or no read access to the contents)."
 msgstr ""
 "GitHub a refusé le jeton d’accès (expiré, ou sans accès en lecture au "
 "contenu)."
@@ -342,8 +340,8 @@ msgstr "clé"
 
 msgid "Stable identifier used by recipes and catalog files. Never change it."
 msgstr ""
-"Identifiant stable utilisé par les recettes et les fichiers du catalogue. Ne"
-" le changez jamais."
+"Identifiant stable utilisé par les recettes et les fichiers du catalogue. Ne "
+"le changez jamais."
 
 msgid "English name"
 msgstr "Nom en anglais"
@@ -382,8 +380,8 @@ msgid ""
 "%(name)s: %(added)d added, %(existing)d already there, %(invalid)d invalid "
 "rows"
 msgstr ""
-"%(name)s : %(added)d ajoutés, %(existing)d déjà présents, %(invalid)d lignes"
-" invalides"
+"%(name)s : %(added)d ajoutés, %(existing)d déjà présents, %(invalid)d lignes "
+"invalides"
 
 #, python-format
 msgid "  line %(line)d, %(field)s: %(message)s"
@@ -443,8 +441,7 @@ msgid "Not allowed"
 msgstr "Accès refusé"
 
 msgid ""
-"You cannot do that, or you tried too many times. Wait a little and try "
-"again."
+"You cannot do that, or you tried too many times. Wait a little and try again."
 msgstr ""
 "Vous ne pouvez pas faire cela, ou vous avez essayé trop de fois. Patientez "
 "un peu puis réessayez."
@@ -774,8 +771,8 @@ msgstr "Partager"
 msgid ""
 "Valid for 24 hours and works once. Copy it now: it will not be shown again."
 msgstr ""
-"Valable 24 heures et utilisable une seule fois. Copiez-le maintenant : il ne"
-" sera plus affiché."
+"Valable 24 heures et utilisable une seule fois. Copiez-le maintenant : il ne "
+"sera plus affiché."
 
 msgid "Create invite link"
 msgstr "Créer un lien d’invitation"
@@ -800,8 +797,8 @@ msgid "Join this household"
 msgstr "Rejoindre ce foyer"
 
 msgid ""
-"Create your account to join. Already have one? Sign in first, then open this"
-" link again."
+"Create your account to join. Already have one? Sign in first, then open this "
+"link again."
 msgstr ""
 "Créez votre compte pour rejoindre. Vous en avez déjà un ? Connectez-vous "
 "d’abord, puis rouvrez ce lien."
@@ -862,8 +859,8 @@ msgid ""
 "%(name)s will lose access to %(household)s. They can only come back with a "
 "new invitation link."
 msgstr ""
-"%(name)s n'aura plus accès à %(household)s. Cette personne ne pourra revenir"
-" qu'avec un nouveau lien d'invitation."
+"%(name)s n'aura plus accès à %(household)s. Cette personne ne pourra revenir "
+"qu'avec un nouveau lien d'invitation."
 
 msgid "Yes, remove"
 msgstr "Oui, retirer"
@@ -903,8 +900,11 @@ msgid "That item does not exist in this household."
 msgstr "Cet article n'existe pas dans ce foyer."
 
 msgid "Something measured by level is stepped down, not subtracted."
-msgstr ""
-"Ce qui se mesure par niveau descend d'un cran, il ne se soustrait pas."
+msgstr "Ce qui se mesure par niveau descend d'un cran, il ne se soustrait pas."
+
+#, python-format
+msgid "%(name)s cannot be kept this way."
+msgstr "%(name)s ne peut pas être rangé ainsi."
 
 msgid "Full"
 msgstr "Plein"
@@ -1127,7 +1127,6 @@ msgstr "Donnez-lui un nom."
 msgid "You have as many foods of your own as are allowed."
 msgstr "Vous avez autant d'aliments à vous que permis."
 
-#| msgid "That tool is already in the list: tick it there."
 msgid "That food is already in the shared list: search for it."
 msgstr "Cet aliment est déjà dans la liste commune : cherchez-le."
 
@@ -1211,8 +1210,8 @@ msgid ""
 "Mark what you have in your kitchen. Recipes will warn you when a tool is "
 "missing."
 msgstr ""
-"Indiquez ce que vous avez dans votre cuisine. Les recettes vous préviendront"
-" quand un outil manque."
+"Indiquez ce que vous avez dans votre cuisine. Les recettes vous préviendront "
+"quand un outil manque."
 
 msgid "Owned"
 msgstr "Possédé"
@@ -1272,8 +1271,8 @@ msgstr "Ajouter %(name)s"
 
 msgid "Filled in with the usual values. Change anything, or just tap Add."
 msgstr ""
-"Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez"
-" simplement Ajouter."
+"Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez "
+"simplement Ajouter."
 
 #, python-format
 msgid "Edit %(name)s"
@@ -1327,6 +1326,9 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 msgid "Thrown away."
 msgstr "Jeté."
 
+msgid "pieces"
+msgstr "pièces"
+
 msgid "Portions cooked"
 msgstr "Portions cuisinées"
 
@@ -1354,8 +1356,8 @@ msgstr ""
 #, python-format
 msgid "Amounts updated for %(n)d portions. Check them, then mark as cooked."
 msgstr ""
-"Quantités mises à jour pour %(n)d portions. Vérifiez-les, puis marquez comme"
-" cuisiné."
+"Quantités mises à jour pour %(n)d portions. Vérifiez-les, puis marquez comme "
+"cuisiné."
 
 #, python-format
 msgid "Cooked %(name)s."
@@ -1408,8 +1410,8 @@ msgstr "Une des quantités est inutilisable."
 msgid "There are too many lines."
 msgstr "Il y a trop de lignes."
 
-msgid "Choose where the portions are kept."
-msgstr "Choisissez où ranger les portions."
+msgid "Choose where the food is kept."
+msgstr "Indiquez où l’aliment est rangé."
 
 msgid "An item"
 msgstr "Un élément"
@@ -1477,8 +1479,7 @@ msgid "Only a dish from stock can be eaten this way."
 msgstr "Seul un plat du stock peut être mangé ainsi."
 
 msgid "The recipe was removed, so this cannot be cooked."
-msgstr ""
-"La recette a été supprimée, cet élément ne peut donc pas être cuisiné."
+msgstr "La recette a été supprimée, cet élément ne peut donc pas être cuisiné."
 
 msgid "Short:"
 msgstr "Il manque :"
@@ -1544,22 +1545,19 @@ msgstr "Par exemple du riz restant qui n'est pas dans la recette."
 msgid "Other stock %(n)s"
 msgstr "Autre stock %(n)s"
 
-msgid "Portions to store"
-msgstr "Portions à ranger"
+msgid "What you made"
+msgstr "Ce que vous avez préparé"
 
-msgid ""
-"Prepared portions go to your stock with an expiry date. Split them between "
-"places if you like."
-msgstr ""
-"Les portions préparées vont dans votre stock avec une date de péremption. "
-"Répartissez-les entre plusieurs endroits si vous voulez."
+#, python-format
+msgid "This recipe makes %(food)s. What you keep goes to your stock with an expiry date. Split it between places if you like."
+msgstr "Cette recette produit : %(food)s. Ce que vous gardez va dans votre stock avec une date de péremption. Répartissez-le entre plusieurs endroits si vous voulez."
 
 msgid "Split between places"
 msgstr "Répartir entre plusieurs endroits"
 
 #, python-format
-msgid "Portions to store, place %(n)s"
-msgstr "Portions à ranger, endroit %(n)s"
+msgid "Food to store, place %(n)s"
+msgstr "Aliment à ranger, endroit %(n)s"
 
 msgid "Mark as cooked"
 msgstr "Marquer comme cuisiné"
@@ -1634,11 +1632,9 @@ msgstr "Indiquez une quantité supérieure à zéro."
 msgid "The measure amount must be greater than zero."
 msgstr "La quantité de la mesure doit être supérieure à zéro."
 
-msgid ""
-"A display measure needs both an amount and a name (for example 3 pots)."
+msgid "A display measure needs both an amount and a name (for example 3 pots)."
 msgstr ""
-"Une mesure affichée a besoin d'une quantité et d'un nom (par exemple 3 "
-"pots)."
+"Une mesure affichée a besoin d'une quantité et d'un nom (par exemple 3 pots)."
 
 msgid "Use lowercase letters, digits and underscores."
 msgstr "Utilisez des minuscules, des chiffres et des tirets bas."
@@ -1657,6 +1653,12 @@ msgstr "Le nombre de portions doit être un entier de 1 à %(max)d."
 #, python-format
 msgid "Use a whole number from 0 to %(max)d, or leave it empty."
 msgstr "Utilisez un entier de 0 à %(max)d, ou laissez vide."
+
+msgid "Use the key of the food this recipe makes."
+msgstr "Indiquez la clé de l’aliment que cette recette produit."
+
+msgid "Give the amount made, above zero, in the unit of that food."
+msgstr "Indiquez la quantité produite, supérieure à zéro, dans l’unité de cet aliment."
 
 #, python-format
 msgid "This recipe is not in %(file)s."
@@ -1703,6 +1705,15 @@ msgstr "Cuisson (minutes)"
 msgid "Keeps (days)"
 msgstr "Se conserve (jours)"
 
+msgid "Makes (a food)"
+msgstr "Produit (un aliment)"
+
+msgid "Leave empty for a dish named like the recipe."
+msgstr "Laissez vide pour un plat portant le nom de la recette."
+
+msgid "Amount made (in the unit of that food)"
+msgstr "Quantité produite (dans l’unité de cet aliment)"
+
 msgid "Food"
 msgstr "Aliment"
 
@@ -1742,13 +1753,16 @@ msgstr "se conserve (jours)"
 msgid "How many days the prepared dish keeps in the fridge."
 msgstr "Nombre de jours de conservation du plat préparé au réfrigérateur."
 
+msgid "amount made"
+msgstr "quantité produite"
+
 msgid "required"
 msgstr "obligatoire"
 
 msgid "Off when the tool only helps; a missing tool never blocks a recipe."
 msgstr ""
-"Décoché si l'outil ne fait qu'aider ; un outil manquant ne bloque jamais une"
-" recette."
+"Décoché si l'outil ne fait qu'aider ; un outil manquant ne bloque jamais une "
+"recette."
 
 #, python-format
 msgid "Unknown food: %(key)s"
@@ -1763,16 +1777,20 @@ msgid "%(key)s needs an amount in %(unit)s."
 msgstr "%(key)s a besoin d'une quantité en %(unit)s."
 
 #, python-format
+msgid "%(key)s cannot be made by a recipe (by level, or always at hand)."
+msgstr "%(key)s ne peut pas être produit par une recette (mesuré par niveau, ou toujours disponible)."
+
+#, python-format
 msgid "Unknown tool: %(key)s"
 msgstr "Outil inconnu : %(key)s"
 
 #, python-format
 msgid ""
-"“%(name)s” is not in the food list. Pick one from the suggestions, or add it"
-" as a food of your own first."
+"“%(name)s” is not in the food list. Pick one from the suggestions, or add it "
+"as a food of your own first."
 msgstr ""
-"« %(name)s » n'est pas dans la liste des aliments. Choisissez-en un dans les"
-" suggestions, ou ajoutez-le d'abord comme aliment à vous."
+"« %(name)s » n'est pas dans la liste des aliments. Choisissez-en un dans les "
+"suggestions, ou ajoutez-le d'abord comme aliment à vous."
 
 #, python-format
 msgid "%(name)s is measured by feel, so it has no amount."
@@ -1826,6 +1844,16 @@ msgstr "Le nombre de portions doit être compris entre 1 et %(max)d."
 msgid "Times and days must be between 0 and %(max)d."
 msgstr "Les durées et les jours doivent être compris entre 0 et %(max)d."
 
+msgid "Makes: "
+msgstr "Produit : "
+
+#, python-format
+msgid "%(name)s cannot be made by a recipe."
+msgstr "%(name)s ne peut pas être produit par une recette."
+
+msgid "Give the amount made, above zero."
+msgstr "Indiquez la quantité produite, supérieure à zéro."
+
 msgid "You already have a recipe with this name."
 msgstr "Vous avez déjà une recette avec ce nom."
 
@@ -1877,7 +1905,10 @@ msgstr ""
 msgid "Plan this"
 msgstr "Planifier"
 
-#| msgid "Food"
+#, python-format
+msgid "Makes %(makes)s"
+msgstr "Produit %(makes)s"
+
 msgid "Foods"
 msgstr "Aliments"
 
@@ -1965,8 +1996,7 @@ msgid "No recipes here yet"
 msgstr "Pas encore de recettes ici"
 
 msgid "Recipes from the catalog and the ones you write will show up here."
-msgstr ""
-"Les recettes du catalogue et celles que vous écrivez apparaîtront ici."
+msgstr "Les recettes du catalogue et celles que vous écrivez apparaîtront ici."
 
 msgid "Copied to your recipes. You can change it now."
 msgstr "Copiée dans vos recettes. Vous pouvez la modifier maintenant."

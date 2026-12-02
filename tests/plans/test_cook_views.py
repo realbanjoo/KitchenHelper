@@ -136,11 +136,11 @@ def test_a_meal_prep_suggests_storing_every_portion_a_plain_cook_none(
     client.force_login(ana)
     prep = planned(household, pancakes, kind=Kind.PREP, servings=8)
     page = client.get(url("cook", household, prep)).content.decode()
-    assert 'name="stored_portions_0"' in page and 'value="8"' in page
+    assert 'name="stored_amount_0"' in page and 'value="8"' in page
     assert f'value="{TODAY + timedelta(days=3)}"' in page
     plain = client.get(url("cook", household, planned(household, pancakes))).content.decode()
     assert re.search(
-        r'name="stored_portions_0"[^>]*value="0"|value="0"[^>]*name="stored_portions_0"', plain
+        r'name="stored_amount_0"[^>]*value="0"|value="0"[^>]*name="stored_amount_0"', plain
     )
 
 
@@ -247,10 +247,10 @@ def test_level_extra_and_stored_rows_are_applied(
             f"level_{ids(pancakes)['Salt']}": "on",
             "extra_item_0": str(leftovers.pk),
             "extra_amount_0": "1",
-            "stored_portions_0": "5",
+            "stored_amount_0": "5",
             "stored_location_0": "fridge",
             "stored_expiry_0": "2026-12-04",
-            "stored_portions_1": "3",
+            "stored_amount_1": "3",
             "stored_location_1": "freezer",
             "stored_expiry_1": "2027-03-01",
         },
@@ -272,7 +272,7 @@ def test_a_mistake_keeps_what_was_typed_and_changes_nothing(
     put(ana, household, flour, "800")
     entry = planned(household, pancakes, kind=Kind.PREP)
     client.force_login(ana)
-    data = post_data(pancakes, stored_portions_0="4", stored_location_0="attic")
+    data = post_data(pancakes, stored_amount_0="4", stored_location_0="attic")
     response = client.post(url("cook", household, entry), data)
     page = response.content.decode()
     assert response.status_code == 200 and 'value="4"' in page
@@ -513,7 +513,7 @@ def test_the_update_button_recalculates_and_keeps_the_other_edits(
         update="1",
         extra_item_0=str(dish.pk),
         extra_amount_0="2",
-        stored_portions_0="4",
+        stored_amount_0="4",
         **{f"level_{ids(pancakes)['Salt']}": "on"},
     )
     page = client.post(url("cook", household, entry), data).content.decode()
@@ -523,17 +523,17 @@ def test_the_update_button_recalculates_and_keeps_the_other_edits(
     assert entry.status == Status.PLANNED
 
 
-def test_for_a_meal_prep_the_stored_portions_follow_the_portions_unless_the_cook_changed_them(
+def test_for_a_meal_prep_the_stored_amount_follow_the_portions_unless_the_cook_changed_them(
     client: Client, ana: Any, household: Any, pancakes: Recipe
 ) -> None:
     entry = planned(household, pancakes, kind=Kind.PREP, servings=4)
     client.force_login(ana)
-    follow = post_data(pancakes, servings_cooked="6", suggested_for="4", stored_portions_0="4")
+    follow = post_data(pancakes, servings_cooked="6", suggested_for="4", stored_amount_0="4")
     page = client.post(url("cook", household, entry), follow).content.decode()
-    assert re.search(r'name="stored_portions_0"[^>]*value="6"', page)
-    edited = post_data(pancakes, servings_cooked="6", suggested_for="4", stored_portions_0="2")
+    assert re.search(r'name="stored_amount_0"[^>]*value="6"', page)
+    edited = post_data(pancakes, servings_cooked="6", suggested_for="4", stored_amount_0="2")
     page = client.post(url("cook", household, entry), edited).content.decode()
-    assert re.search(r'name="stored_portions_0"[^>]*value="2"', page)
+    assert re.search(r'name="stored_amount_0"[^>]*value="2"', page)
 
 
 def test_errors_open_the_hidden_sections_and_a_summary_says_what_to_do(
@@ -550,7 +550,7 @@ def test_errors_open_the_hidden_sections_and_a_summary_says_what_to_do(
     entry = planned(household, pancakes)
     client.force_login(ana)
     data = post_data(
-        pancakes, extra_item_2=str(dish.pk), stored_portions_2="5", stored_location_2="attic"
+        pancakes, extra_item_2=str(dish.pk), stored_amount_2="5", stored_location_2="attic"
     )
     page = client.post(url("cook", household, entry), data).content.decode()
     assert "Please fix the highlighted fields" in page
@@ -643,8 +643,55 @@ def test_the_split_rows_and_other_stock_start_closed_and_open_when_used(
     closed = client.get(url("cook", household, entry)).content.decode()
     assert '<details class="split-rows">' in closed
     assert '<details class="section other-stock">' in closed
-    data = post_data(pancakes, stored_portions_1="2", stored_location_1="freezer")
+    data = post_data(pancakes, stored_amount_1="2", stored_location_1="freezer")
     opened = client.post(
         url("cook", household, entry), {**data, "stored_expiry_1": "not a date"}
     ).content.decode()
     assert re.search(r'<details class="split-rows"[^>]* open', opened)
+
+
+# --- A recipe that makes a food measured in grams (food-model plan, F2) ----------------------
+
+
+@pytest.fixture
+def rice_batch(ana: Any, household: Any, flour: Any) -> Recipe:
+    from catalog.models import Food
+
+    Food.objects.create(
+        key="cooked_rice", name_en="Cooked rice", name_fr="Riz cuit", measure_type="weight",
+        unit="g", default_location="fridge", default_shelf_life_days=3,
+    )  # fmt: skip
+    data = RecipeInput(
+        "Rice batch", 4, None, None, None, (IngredientInput("Wheat flour", D(200)),), (), (),
+        output_food="Cooked rice", output_amount=D(600),
+    )  # fmt: skip
+    return recipe_services.create_recipe(actor=ana, household=household, data=data)
+
+
+def test_a_meal_prep_of_a_weight_food_prefills_the_scaled_grams(
+    client: Client, ana: Any, household: Any, rice_batch: Recipe
+) -> None:
+    client.force_login(ana)
+    entry = planned(household, rice_batch, kind=Kind.PREP, servings=8)
+    page = client.get(url("cook", household, entry)).content.decode()
+    assert "Amount (g)" in page and 'value="1200"' in page
+    again = client.get(url("cook", household, entry) + "?servings=2").content.decode()
+    assert 'value="300"' in again
+
+
+def test_a_weight_output_is_stored_in_grams_from_the_cook_page(
+    client: Client, ana: Any, household: Any, rice_batch: Recipe
+) -> None:
+    client.force_login(ana)
+    entry = planned(household, rice_batch, kind=Kind.PREP, servings=4)
+    line = ids(rice_batch)["Wheat flour"]
+    data = {
+        "servings_cooked": "4",
+        "lines": signature(rice_batch),
+        f"amount_{line}": "0",
+        "stored_amount_0": "450",
+        "stored_location_0": "fridge",
+    }
+    client.post(url("cook", household, entry), data)
+    lot = StockItem.objects.get(household=household, food__key="cooked_rice")
+    assert (lot.amount, lot.location) == (D(450), "fridge")

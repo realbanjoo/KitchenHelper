@@ -213,7 +213,7 @@ def test_an_unknown_or_empty_aisle_is_reported_with_its_line() -> None:
         assert [(error.line, error.field) for error in result.errors] == [(2, "aisle")]
 
 
-def test_every_starter_food_has_an_aisle_but_a_few() -> None:
+def test_every_starter_food_has_an_aisle_but_water_cooked_staples_and_dishes() -> None:
     result = parse_foods((STARTER / "foods.csv").read_text(encoding="utf-8"))
-    unplaced = {row.key for row in result.rows if row.aisle == "other"}
+    unplaced = {row.key for row in result.rows if row.aisle == "other" and row.unit != "portion"}
     assert unplaced == {"water", "cooked_rice", "cooked_pasta"}

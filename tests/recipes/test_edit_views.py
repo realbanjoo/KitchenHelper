@@ -255,3 +255,43 @@ def test_creating_an_ingredient_from_a_recipe_says_so_and_goes_back_to_the_recip
     assert f'<a href="{target}"><span aria-hidden="true">‹</span> Your recipe</a>' in page
     plain = client.get(custom_url(household)).content.decode()
     assert "Create and add to stock" in plain and "</span> Add to stock</a>" in plain
+
+
+# --- What a recipe makes ---
+
+
+def test_the_form_asks_what_the_recipe_makes_and_leaving_it_empty_is_fine(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("create", household)).content.decode()
+    assert 'name="output_food"' in page and 'name="output_amount"' in page
+    client.post(url("create", household), post_data())
+    recipe = Recipe.objects.get(household=household, name_en="Crumble")
+    assert recipe.output_food.name_en == "Crumble" and recipe.output_amount == 4
+
+
+def test_a_chosen_output_food_and_amount_are_saved_and_shown_again_when_editing(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    client.force_login(ana)
+    client.post(
+        url("create", household),
+        post_data(output_food="Wheat flour", output_amount="600"),
+    )
+    recipe = Recipe.objects.get(household=household, name_en="Crumble")
+    assert (recipe.output_food, recipe.output_amount) == (flour, 600)
+    page = client.get(url("edit", household, recipe_id=recipe.pk)).content.decode()
+    assert 'value="Wheat flour"' in page and 'value="600"' in page
+
+
+def test_a_bad_output_keeps_what_was_typed_and_says_what_is_wrong(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    response = client.post(
+        url("create", household), post_data(output_food="Salt", output_amount="1")
+    )
+    page = response.content.decode()
+    assert response.status_code == 200 and "cannot be made" in page
+    assert not Recipe.objects.filter(household=household).exists()

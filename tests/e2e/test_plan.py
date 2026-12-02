@@ -137,7 +137,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     page.fill('input[name="servings"]', "6")
     page.click('main button[type="submit"]')
     page.get_by_role("link", name="Cooked").click()
-    assert page.locator('input[name="stored_portions_0"]').input_value() == "6"
+    assert page.locator('input[name="stored_amount_0"]').input_value() == "6"
     page.set_viewport_size({"width": 320, "height": 640})
     no_sideways_scroll(page, "cook form at 320")
     page.get_by_role("button", name="Mark as cooked").click()

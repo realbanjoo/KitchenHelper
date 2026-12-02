@@ -8,6 +8,7 @@ from django.test import Client
 from django.urls import reverse
 
 from recipes.models import Recipe
+from tests.helpers import recipe_output
 from tests.recipes.test_views import make
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -25,7 +26,9 @@ def admin_client(client: Client, make_admin: Callable[..., Any]) -> Client:
 
 
 def test_only_shared_recipes_are_listed(admin_client: Client, ana: Any, household: Any) -> None:
-    Recipe.objects.create(key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    Recipe.objects.create(
+        **recipe_output(), key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     make(ana, household, "Private cake")
     page = admin_client.get(reverse("admin:recipes_recipe_changelist")).content.decode()
     assert "Pancakes" in page and "Private cake" not in page
@@ -41,7 +44,9 @@ def test_a_household_recipe_cannot_be_opened_in_the_admin(
 
 
 def test_the_edit_page_does_not_offer_household_only_fields(admin_client: Client) -> None:
-    recipe = Recipe.objects.create(key="pancakes", name_en="P", name_fr="C", servings=4)
+    recipe = Recipe.objects.create(
+        **recipe_output(), key="pancakes", name_en="P", name_fr="C", servings=4
+    )
     page = admin_client.get(
         reverse("admin:recipes_recipe_change", args=[recipe.pk])
     ).content.decode()
@@ -54,6 +59,8 @@ def admin_data(flour: Any, **overrides: str) -> dict[str, str]:
         "name_en": "Porridge",
         "name_fr": "Porridge",
         "servings": "2",
+        "output_food": str(flour.pk),
+        "output_amount": "200",
         "ingredients-TOTAL_FORMS": "1",
         "ingredients-INITIAL_FORMS": "0",
         "ingredients-0-position": "1",

@@ -1,13 +1,15 @@
-key,name_en,name_fr,servings,prep_minutes,cook_minutes,keeps_days
-spaghetti_bolognese,Spaghetti Bolognese,Spaghetti bolognaise,4,15,40,3
-cheese_omelette,Cheese omelette,Omelette au fromage,2,5,5,1
-ratatouille,Ratatouille,Ratatouille,4,20,45,4
-lentil_soup,Lentil soup,Soupe de lentilles,4,15,35,4
-chicken_curry,Chicken coconut curry,Curry de poulet au lait de coco,4,15,25,3
-leek_potato_soup,Leek and potato soup,Soupe poireaux-pommes de terre,4,15,30,4
-quiche_lorraine,Quiche Lorraine,Quiche lorraine,6,15,35,3
-crepes,Crêpes,Crêpes,4,10,20,2
-chili_con_carne,Chili con carne,Chili con carne,4,15,40,4
-tomato_mozzarella_salad,Tomato and mozzarella salad,Salade tomate-mozzarella,2,10,0,1
-yogurt_cake,Yogurt cake,Gâteau au yaourt,8,10,35,4
-potato_gratin,Potato gratin,Gratin dauphinois,4,20,60,3
+key,name_en,name_fr,servings,prep_minutes,cook_minutes,keeps_days,output_food_key,output_amount
+spaghetti_bolognese,Spaghetti Bolognese,Spaghetti bolognaise,4,15,40,3,spaghetti_bolognese,4
+cheese_omelette,Cheese omelette,Omelette au fromage,2,5,5,1,cheese_omelette,2
+ratatouille,Ratatouille,Ratatouille,4,20,45,4,ratatouille,4
+lentil_soup,Lentil soup,Soupe de lentilles,4,15,35,4,lentil_soup,4
+chicken_curry,Chicken coconut curry,Curry de poulet au lait de coco,4,15,25,3,chicken_curry,4
+leek_potato_soup,Leek and potato soup,Soupe poireaux-pommes de terre,4,15,30,4,leek_potato_soup,4
+quiche_lorraine,Quiche Lorraine,Quiche lorraine,6,15,35,3,quiche_lorraine,6
+crepes,Crêpes,Crêpes,4,10,20,2,crepes,4
+chili_con_carne,Chili con carne,Chili con carne,4,15,40,4,chili_con_carne,4
+tomato_mozzarella_salad,Tomato and mozzarella salad,Salade tomate-mozzarella,2,10,0,1,tomato_mozzarella_salad,2
+yogurt_cake,Yogurt cake,Gâteau au yaourt,8,10,35,4,yogurt_cake,8
+potato_gratin,Potato gratin,Gratin dauphinois,4,20,60,3,potato_gratin,4
+cooked_rice,Cooked rice,Riz cuit,4,2,15,3,cooked_rice,600
+cooked_pasta,Cooked pasta,Pâtes cuites,4,2,10,3,cooked_pasta,500

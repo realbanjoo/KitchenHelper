@@ -36,6 +36,8 @@ RECIPE_COLUMNS = (
     "prep_minutes",
     "cook_minutes",
     "keeps_days",
+    "output_food_key",
+    "output_amount",
 )
 LINE_COLUMNS = (
     "recipe_key",
@@ -98,6 +100,8 @@ class RecipeData:
     prep_minutes: int | None
     cook_minutes: int | None
     keeps_days: int | None
+    output_food_key: str
+    output_amount: Decimal
     ingredients: tuple[IngredientLine, ...]
     steps: tuple[StepLine, ...]
     tools: tuple[ToolLine, ...]
@@ -130,6 +134,8 @@ class _Head:
     prep_minutes: int | None
     cook_minutes: int | None
     keeps_days: int | None
+    output_food_key: str
+    output_amount: Decimal
 
 
 class _Errors:
@@ -215,6 +221,8 @@ def parse_recipe_files(*, recipes: str, ingredients: str, steps: str, tools: str
                 prep_minutes=head.prep_minutes,
                 cook_minutes=head.cook_minutes,
                 keeps_days=head.keeps_days,
+                output_food_key=head.output_food_key,
+                output_amount=head.output_amount,
                 ingredients=tuple(lines.get(key, ())),
                 steps=tuple(sorted(step_rows.get(key, ()), key=lambda s: s.position)),
                 tools=tuple(tool_rows.get(key, ())),
@@ -274,6 +282,24 @@ def _read_recipes(text: str, errors: _Errors) -> dict[str, _Head]:
                     _("Use a whole number from 0 to %(max)d, or leave it empty.") % {"max": high},
                     key,
                 )
+        output_key = row["output_food_key"]
+        if not KEY_PATTERN.match(output_key):
+            errors.add(
+                RECIPES_FILE,
+                line,
+                "output_food_key",
+                _("Use the key of the food this recipe makes."),
+                key,
+            )
+        output_amount = _decimal(row["output_amount"])
+        if output_amount is None or output_amount <= 0 or output_amount >= MAX_AMOUNT:
+            errors.add(
+                RECIPES_FILE,
+                line,
+                "output_amount",
+                _("Give the amount made, above zero, in the unit of that food."),
+                key,
+            )
         heads[key] = _Head(
             line=line,
             name_en=row["name_en"],
@@ -282,6 +308,8 @@ def _read_recipes(text: str, errors: _Errors) -> dict[str, _Head]:
             prep_minutes=times["prep_minutes"],
             cook_minutes=times["cook_minutes"],
             keeps_days=times["keeps_days"],
+            output_food_key=output_key,
+            output_amount=output_amount if output_amount is not None else Decimal(0),
         )
     return heads
 

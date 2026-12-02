@@ -18,7 +18,7 @@ from plans.cooking import (
     CookInput,
     ExtraLine,
     LineSuggestion,
-    StoredPortions,
+    StoredOutput,
     Suggestion,
 )
 from plans.models import MAX_PORTIONS
@@ -42,6 +42,11 @@ def _amount(label: Any, initial: Decimal | None = None) -> forms.DecimalField:
             attrs={"inputmode": "decimal", "autocomplete": "off", "enterkeyhint": "done"}
         ),
     )
+
+
+def format_unit(food: Any) -> str:
+    """The unit a food's amounts are in, in words people read (portions, g, ml, pieces)."""
+    return str({"portion": _("portions"), "item": _("pieces")}.get(food.unit, food.unit))
 
 
 def signature_of(suggestion: Suggestion) -> str:
@@ -102,24 +107,21 @@ class CookForm(forms.Form):
                 label=_("Stock line"), required=False, choices=choices
             )
             self.fields[f"extra_amount_{index}"] = _amount(_("Amount used"))
-        stored = suggestion.stored
+        output = suggestion.output
+        unit_label = format_unit(output.food)
         for index in range(SHOWN_STORED_ROWS):
             first = index == 0
-            self.fields[f"stored_portions_{index}"] = forms.IntegerField(
-                label=_("Portions"),
-                required=False,
-                min_value=0,
-                max_value=MAX_PORTIONS,
-                initial=stored.portions if first else None,
-                widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+            self.fields[f"stored_amount_{index}"] = _amount(
+                _("Amount (%(unit)s)") % {"unit": unit_label},
+                plain_decimal(output.keep) if first else None,
             )
             self.fields[f"stored_location_{index}"] = forms.ChoiceField(
-                label=_("Where"), choices=LOCATION_CHOICES, initial=stored.location, required=False
+                label=_("Where"), choices=LOCATION_CHOICES, initial=output.location, required=False
             )
             self.fields[f"stored_expiry_{index}"] = forms.DateField(
                 label=_("Expires"),
                 required=False,
-                initial=stored.expiry_date if first else None,
+                initial=output.expiry_date if first else None,
                 widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             )
 
@@ -141,7 +143,7 @@ class CookForm(forms.Form):
         """
         names = []
         for i in range(1, SHOWN_STORED_ROWS):
-            names += [f"stored_portions_{i}", f"stored_expiry_{i}"]
+            names += [f"stored_amount_{i}", f"stored_expiry_{i}"]
         places_wrong = any(self[f"stored_location_{i}"].errors for i in range(1, SHOWN_STORED_ROWS))
         return places_wrong or self._has_input_or_errors(names)
 
@@ -166,7 +168,7 @@ class CookForm(forms.Form):
     @property
     def stored_rows(self) -> list[tuple[Any, Any, Any]]:
         return [
-            (self[f"stored_portions_{i}"], self[f"stored_location_{i}"], self[f"stored_expiry_{i}"])
+            (self[f"stored_amount_{i}"], self[f"stored_location_{i}"], self[f"stored_expiry_{i}"])
             for i in range(SHOWN_STORED_ROWS)
         ]
 
@@ -196,13 +198,13 @@ class CookForm(forms.Form):
             if data.get(f"extra_item_{i}") and data.get(f"extra_amount_{i}")
         )
         stored = tuple(
-            StoredPortions(
-                data[f"stored_portions_{i}"],
+            StoredOutput(
+                data[f"stored_amount_{i}"],
                 data.get(f"stored_location_{i}") or DEFAULT_PLACE,
                 data.get(f"stored_expiry_{i}"),
             )
             for i in range(SHOWN_STORED_ROWS)
-            if data.get(f"stored_portions_{i}")
+            if data.get(f"stored_amount_{i}")
         )
         return CookInput(
             data["servings_cooked"], MappingProxyType(amounts), frozenset(levels), extras, stored

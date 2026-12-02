@@ -107,8 +107,10 @@ class CookView(PlanPageView):
         for line in suggestion.lines:
             if line.amount is not None:
                 data[f"amount_{line.line_id}"] = localize_input(plain_decimal(line.amount))
-        if suggestion.entry.kind == Kind.PREP and data.get("stored_portions_0", "") == posted_for:
-            data["stored_portions_0"] = str(suggestion.servings)  # untouched: follow the portions
+        if suggestion.entry.kind == Kind.PREP and self._untouched_output(
+            data, suggestion, posted_for
+        ):
+            data["stored_amount_0"] = localize_input(plain_decimal(suggestion.output.made))
         data["servings_cooked"] = data["suggested_for"] = str(suggestion.servings)
         data["lines"] = cook_forms.signature_of(suggestion)
         messages.info(
@@ -118,6 +120,14 @@ class CookView(PlanPageView):
         )
         form = cook_forms.CookForm(data, suggestion=suggestion, stock_choices=self.stock_choices())
         return self.show(request, form)
+
+    @staticmethod
+    def _untouched_output(data: Any, suggestion: cooking.Suggestion, posted_for: str) -> bool:
+        """True when the first output row still holds what was pre-filled for the old portions."""
+        if not posted_for.isdigit():
+            return False
+        before = cooking.default_output(suggestion.recipe, Kind.PREP, int(posted_for)).made
+        return str(data.get("stored_amount_0", "")) == localize_input(plain_decimal(before))
 
     @staticmethod
     def report(request: HttpRequest, title: str, result: cooking.CookResult) -> None:

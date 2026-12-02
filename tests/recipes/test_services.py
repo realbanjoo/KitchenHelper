@@ -19,6 +19,7 @@ from recipes.errors import (
 )
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -341,7 +342,7 @@ def test_catalog_recipes_and_other_households_recipes_cannot_be_edited_or_delete
     ana: Any, marc: Any, household: Any, other_household: Any
 ) -> None:
     catalog_recipe = Recipe.objects.create(
-        key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
+        **recipe_output(), key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
     )
     theirs = create(marc, other_household)
     for target in (catalog_recipe, theirs):
@@ -374,6 +375,7 @@ def make_catalog_recipe(flour: Any, salt: Any, pan: Any) -> Recipe:
     from recipes.models import RecipeIngredient, RecipeStep, RecipeTool
 
     recipe = Recipe.objects.create(
+        **recipe_output(),
         key="pancakes",
         name_en="Pancakes",
         name_fr="Crêpes",
@@ -457,7 +459,9 @@ def test_ingredients_in_use_are_never_lost_when_a_recipe_is_deleted(
 def test_a_double_tapped_copy_picks_the_next_free_name_instead_of_failing(
     ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    source = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    source = Recipe.objects.create(
+        **recipe_output(), key="p", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     taken = services.copy_to_household(actor=ana, household=household, recipe=source)
     real = services._copy_name
     names = iter([taken.name_en])  # the first guess was taken by the other tap a moment ago
@@ -481,3 +485,101 @@ def test_a_tool_listed_twice_is_needed_if_either_row_says_so(
     )
     recipe = services.create_recipe(actor=ana, household=household, data=data)
     assert recipe.tools.get().required is True
+
+
+# --- What a recipe makes (food-model plan, F2) ---
+
+
+def test_a_recipe_without_an_output_makes_a_dish_named_like_it(ana: Any, household: Any) -> None:
+    recipe = services.create_recipe(
+        actor=ana, household=household, data=recipe_input(name="My cake", servings=6)
+    )
+    food = recipe.output_food
+    assert (food.household, food.name_en, food.measure_type) == (household, "My cake", "portions")
+    assert recipe.output_amount == Decimal(6)  # one portion per serving
+
+
+def test_two_recipes_do_not_share_a_dish_unless_they_share_a_name(ana: Any, household: Any) -> None:
+    first = services.create_recipe(actor=ana, household=household, data=recipe_input(name="Soup"))
+    second = services.create_recipe(actor=ana, household=household, data=recipe_input(name="Stew"))
+    assert first.output_food != second.output_food
+
+
+def test_a_recipe_can_make_any_food_in_its_unit(ana: Any, household: Any, flour: Any) -> None:
+    recipe = services.create_recipe(
+        actor=ana,
+        household=household,
+        data=recipe_input(
+            name="Flour mix", output_food="farine de blé", output_amount=Decimal(600)
+        ),
+    )
+    assert (recipe.output_food, recipe.output_amount) == (flour, Decimal(600))
+
+
+@pytest.mark.parametrize(
+    ("food", "amount", "message"),
+    [
+        ("Salt", Decimal(1), "cannot be made"),  # by level
+        ("Water", Decimal(1), "cannot be made"),  # always at hand
+        ("Wheat flour", None, "amount made"),
+        ("Wheat flour", Decimal(0), "amount made"),
+    ],
+)
+def test_an_output_that_cannot_be_made_or_has_no_amount_is_refused(
+    ana: Any,
+    household: Any,
+    flour: Any,
+    salt: Any,
+    water: Any,
+    food: str,
+    amount: Any,
+    message: str,
+) -> None:
+    with pytest.raises(InvalidRecipeError, match=message):
+        services.create_recipe(
+            actor=ana,
+            household=household,
+            data=recipe_input(output_food=food, output_amount=amount),
+        )
+
+
+def test_an_unknown_output_food_is_named_in_the_error(ana: Any, household: Any) -> None:
+    with pytest.raises(UnknownFoodError, match="Unobtainium"):
+        services.create_recipe(
+            actor=ana,
+            household=household,
+            data=recipe_input(output_food="Unobtainium", output_amount=Decimal(1)),
+        )
+    assert not Recipe.objects.exists()  # nothing was created, not even the default dish
+
+
+def test_editing_keeps_the_dish_the_recipe_already_makes_even_when_it_is_renamed(
+    ana: Any, household: Any
+) -> None:
+    recipe = services.create_recipe(actor=ana, household=household, data=recipe_input(name="Soup"))
+    dish = recipe.output_food
+    services.update_recipe(
+        actor=ana, household=household, recipe=recipe, data=recipe_input(name="Better soup")
+    )
+    recipe.refresh_from_db()
+    assert recipe.output_food == dish
+
+
+def test_editing_can_change_what_the_recipe_makes(ana: Any, household: Any, flour: Any) -> None:
+    recipe = services.create_recipe(actor=ana, household=household, data=recipe_input())
+    services.update_recipe(
+        actor=ana,
+        household=household,
+        recipe=recipe,
+        data=recipe_input(output_food="Wheat flour", output_amount=Decimal(300)),
+    )
+    recipe.refresh_from_db()
+    assert (recipe.output_food, recipe.output_amount) == (flour, Decimal(300))
+
+
+def test_a_copy_makes_the_same_food_as_the_original(ana: Any, household: Any) -> None:
+    catalog = Recipe.objects.create(
+        key="pie", name_en="Pie", name_fr="Tarte", servings=4, **recipe_output(output_amount=8)
+    )
+    copy = services.copy_to_household(actor=ana, household=household, recipe=catalog)
+    assert (copy.output_food, copy.output_amount) == (catalog.output_food, Decimal(8))

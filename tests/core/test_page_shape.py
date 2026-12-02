@@ -11,6 +11,7 @@ from inventory.models import StockItem
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput
 from tests.helpers import household_url as hh
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -145,7 +146,9 @@ def test_a_catalog_recipe_offers_copy_as_its_one_filled_button(
 ) -> None:
     from recipes.models import Recipe
 
-    catalog = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    catalog = Recipe.objects.create(
+        **recipe_output(), key="p", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     client.force_login(ana)
     page = client.get(hh("recipes:detail", household, recipe_id=catalog.pk)).content.decode()
     assert page.index("Copy to my recipes") < page.index('class="section"')
@@ -206,7 +209,9 @@ def test_copy_says_it_copies_the_recipe_as_written_when_servings_were_changed(
 ) -> None:
     from recipes.models import Recipe
 
-    catalog = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    catalog = Recipe.objects.create(
+        **recipe_output(), key="p", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     client.force_login(ana)
     url = hh("recipes:detail", household, recipe_id=catalog.pk)
     assert "copied as written" not in client.get(url).content.decode()

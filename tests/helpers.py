@@ -1,5 +1,6 @@
 """Helpers shared by test modules."""
 
+import itertools
 from collections.abc import Callable
 from typing import Any
 
@@ -18,3 +19,25 @@ def app_urls(namespace: str) -> Callable[..., str]:
         return household_url(f"{namespace}:{name}", household, **kwargs)
 
     return url
+
+
+_OUTPUTS = itertools.count(1)
+
+
+def recipe_output(**fields: Any) -> dict[str, Any]:
+    """Keyword arguments giving a ``Recipe`` the output every recipe needs: ``**recipe_output()``.
+
+    A new catalog food counted in portions, and an amount of 4.
+    """
+    from catalog.models import Food
+
+    number = next(_OUTPUTS)
+    food = Food.objects.create(
+        key=f"test_output_{number}",
+        name_en=f"Test dish {number}",
+        name_fr=f"Plat d'essai {number}",
+        measure_type="portions",
+        unit="portion",
+        default_location="fridge",
+    )
+    return {"output_food": food, "output_amount": 4, **fields}

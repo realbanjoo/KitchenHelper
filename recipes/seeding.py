@@ -48,6 +48,15 @@ def _problems(data: RecipeData, foods: dict[str, Food], tools: dict[str, Tool]) 
                 "unit": food.unit,
             }
             problems.append(RowError(line.line, f"{LINES_FILE}:quantity", message))
+    output = foods.get(data.output_food_key)
+    if output is None:
+        message = _("Unknown food: %(key)s") % {"key": data.output_food_key}
+        problems.append(RowError(data.line, f"{RECIPES_FILE}:output_food_key", message))
+    elif output.measure_type == MeasureType.LEVEL or output.always_available:
+        message = _("%(key)s cannot be made by a recipe (by level, or always at hand).") % {
+            "key": data.output_food_key
+        }
+        problems.append(RowError(data.line, f"{RECIPES_FILE}:output_food_key", message))
     for tool in data.tools:
         if tool.tool_key not in tools:
             message = _("Unknown tool: %(key)s") % {"key": tool.tool_key}
@@ -69,6 +78,8 @@ def _store(data: RecipeData, foods: dict[str, Food], tools: dict[str, Tool]) -> 
             prep_minutes=data.prep_minutes,
             cook_minutes=data.cook_minutes,
             keeps_days=data.keeps_days,
+            output_food=foods[data.output_food_key],
+            output_amount=data.output_amount,
         )
     if not recipe.ingredients.exists():
         RecipeIngredient.objects.bulk_create(
