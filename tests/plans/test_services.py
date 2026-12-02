@@ -159,6 +159,13 @@ def test_buying_needs_a_sensible_amount(ana: Any, household: Any, flour: Any, am
         add(ana, household, EntryInput(kind=Kind.BUY, food_name="Wheat flour"))
 
 
+def test_a_tiny_amount_is_rounded_to_what_is_stored_and_refused_when_it_vanishes(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    with pytest.raises(InvalidEntryError):
+        add(ana, household, buy("Wheat flour", "0.0004"))
+
+
 def test_level_and_always_available_foods_are_not_bought_by_amount(
     ana: Any, household: Any, salt: Any, water: Any
 ) -> None:

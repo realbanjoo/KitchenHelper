@@ -31,6 +31,7 @@ from plans.models import Kind, PlanEntry, Status
 logger = logging.getLogger(__name__)
 
 MAX_LINES = 100
+ZERO = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -131,12 +132,24 @@ def _renew_level(
     )
 
 
-def _finish_buy_items(household: Household, food_ids: set[int]) -> None:
-    """The plan items that asked to buy a food that was just bought are done."""
+def _finish_buy_items(household: Household, bought: dict[int, Decimal | None]) -> None:
+    """Finish the planned buy items the purchase covers, oldest first (food id -> amount bought).
+
+    A smaller purchase lowers the item by what was bought instead."""
     items = PlanEntry.objects.select_for_update().filter(
-        household=household, kind=Kind.BUY, status=Status.PLANNED, food_id__in=food_ids
+        household=household, kind=Kind.BUY, status=Status.PLANNED, food_id__in=list(bought)
     )
-    for entry in items:
+    left = dict(bought)
+    for entry in items.order_by("pk"):
+        amount = left.get(entry.food_id or 0)
+        if amount is None or entry.quantity is None or amount <= ZERO:
+            continue
+        if amount < entry.quantity:  # a smaller purchase: the rest is still to buy
+            entry.quantity -= amount
+            entry.save(update_fields=["quantity"])
+            left[entry.food_id or 0] = ZERO
+            continue
+        left[entry.food_id or 0] = amount - entry.quantity
         plan_services.finish(household, entry)
 
 
@@ -163,7 +176,11 @@ def record_shopping(*, actor: User, household: Household, data: ShoppingInput) -
     ingredients = tuple(
         _buy_ingredient(actor, household, by_key[b.key], b) for b in data.ingredients
     )
-    _finish_buy_items(household, {by_key[b.key].item.pk for b in data.ingredients})
+    purchases: dict[int, Decimal | None] = {}
+    for b in data.ingredients:
+        food_id = by_key[b.key].item.pk
+        purchases[food_id] = (purchases.get(food_id) or Decimal(0)) + (b.amount or Decimal(0))
+    _finish_buy_items(household, purchases)
     owned: list[BoughtLine] = []
     for token in data.tools:
         tool = tools[token]

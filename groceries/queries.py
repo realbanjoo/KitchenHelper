@@ -103,7 +103,13 @@ def _merge_shortages(
 ) -> dict[str, _Merged]:
     merged: dict[str, _Merged] = {}
     for entry in entries:
-        if entry.kind == Kind.BUY and entry.food is not None and entry.quantity is not None:
+        if (
+            entry.kind == Kind.BUY
+            and entry.food is not None
+            and entry.quantity is not None
+            and entry.food.measure_type != MeasureType.LEVEL
+            and not entry.food.always_available
+        ):  # a food changed to level or always at hand since it was planned is not listed
             line = merged.setdefault(
                 stock_key(entry.food.pk), _Merged(entry.food, entry.food.display_name, None, [])
             )

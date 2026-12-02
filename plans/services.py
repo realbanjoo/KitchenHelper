@@ -117,7 +117,7 @@ def _buy_fields(household: Household, data: EntryInput, note: str) -> _Fields:
             _("%(name)s is not bought by amount. It shows on the list when it runs out.")
             % {"name": food.display_name}
         )
-    quantity = data.quantity
+    quantity = data.quantity.quantize(Decimal("0.001")) if data.quantity is not None else None
     if quantity is None or not Decimal(0) < quantity <= MAX_BUY_AMOUNT:
         raise InvalidEntryError(_("Give an amount above zero."))
     return _Fields(data.kind, None, None, food.display_name, 1, note, food, quantity)

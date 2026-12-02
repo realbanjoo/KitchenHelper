@@ -281,3 +281,14 @@ def test_an_empty_trip_changes_nothing(ana: Any, household: Any) -> None:
     result = record(ana, household)
     assert result.ingredients == result.tools == ()
     assert PlanEntry.objects.count() == 0
+
+
+def test_a_smaller_purchase_leaves_the_plan_item_planned(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    item = buy_item(household, flour, "500")
+    line = queries.grocery_list(household).ingredients[0]
+    record(ana, household, ingredients=(BoughtIngredient(line.key, D(100), "pantry", None),))
+    item.refresh_from_db()
+    assert item.status == Status.PLANNED and item.quantity == D(400)  # the rest is still to buy
+    assert queries.grocery_list(household).ingredients[0].missing == D(400)
