@@ -11,15 +11,14 @@ from django.db.models.functions import Lower
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
-from catalog.models import KEY_VALIDATOR, Ingredient, Tool
+from catalog.models import KEY_VALIDATOR, Food, Tool
 from core.i18n import pick_name
 from households.models import Household
-from inventory.models import CustomIngredient
 from recipes.scaling import MAX_SERVINGS
 
 
 class Recipe(models.Model):
-    """A recipe: ingredient lines in each ingredient's own unit, steps and tools."""
+    """A recipe: food lines in each food's own unit, steps and tools."""
 
     household = models.ForeignKey(
         Household, null=True, blank=True, on_delete=models.CASCADE, related_name="recipes"
@@ -94,21 +93,13 @@ class Recipe(models.Model):
 
 
 class RecipeIngredient(models.Model):
-    """One ingredient line. The amount is in the ingredient's own unit; level items have none."""
+    """One line of a recipe: a food. The amount is in the food's own unit; level foods have none."""
 
     recipe = models.ForeignKey(Recipe, on_delete=models.CASCADE, related_name="ingredients")
     position = models.PositiveSmallIntegerField()
-    ingredient = models.ForeignKey(
-        Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="recipe_lines"
-    )
-    # RESTRICT: in use it cannot be deleted alone, but it goes with its household.
-    custom_ingredient = models.ForeignKey(
-        CustomIngredient,
-        null=True,
-        blank=True,
-        on_delete=models.RESTRICT,
-        related_name="recipe_lines",
-    )
+    # RESTRICT: a food in use cannot be deleted on its own, but a household food goes with its
+    # household. Catalog recipes may only use catalog foods (checked when they are loaded).
+    food = models.ForeignKey(Food, on_delete=models.RESTRICT, related_name="recipe_lines")
     quantity = models.DecimalField(
         _("amount"), max_digits=10, decimal_places=3, null=True, blank=True
     )
@@ -124,11 +115,6 @@ class RecipeIngredient(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["recipe", "position"], name="unique_ingredient_position"
-            ),
-            models.CheckConstraint(
-                condition=models.Q(ingredient__isnull=False, custom_ingredient__isnull=True)
-                | models.Q(ingredient__isnull=True, custom_ingredient__isnull=False),
-                name="recipe_line_one_ingredient",
             ),
             models.CheckConstraint(
                 condition=models.Q(quantity__isnull=True) | models.Q(quantity__gte=0),

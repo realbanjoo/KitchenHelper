@@ -17,16 +17,15 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import MeasureType
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool, visible_foods
 from core.i18n import normalize, pick_name
 from households.models import Household
-from inventory.models import CustomIngredient
 from inventory.services import check_access
 from recipes.errors import (
     InvalidRecipeError,
     LimitReachedError,
     RecipeNotFoundError,
-    UnknownIngredientError,
+    UnknownFoodError,
 )
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 from recipes.scaling import MAX_SERVINGS
@@ -35,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 # Server-side limits (decision D12): the HTML limits can be bypassed.
 MAX_RECIPES = 500
-MAX_INGREDIENT_LINES = 80
+MAX_FOOD_LINES = 80
 MAX_STEPS = 80
 MAX_TOOL_LINES = 30
 MAX_NAME_LENGTH = 120
@@ -50,9 +49,9 @@ MAX_DECIMAL_PLACES = 3
 
 @dataclass(frozen=True)
 class IngredientInput:
-    """One ingredient line as typed: the ingredient's name, and an amount in its own unit."""
+    """One line as typed: the food's name, and an amount in its own unit."""
 
-    ingredient: str
+    food: str
     amount: Decimal | None
     measure_quantity: Decimal | None = None
     measure_name: str = ""
@@ -86,8 +85,7 @@ class RecipeInput:
 
 @dataclass(frozen=True)
 class _Line:
-    ingredient: Ingredient | None
-    custom: CustomIngredient | None
+    food: Food
     amount: Decimal | None
     measure_quantity: Decimal | None
     measure_name: str
@@ -105,35 +103,34 @@ class _ToolLine:
 
 
 class Names:
-    """Typed names to catalog or household items (either language, no accents).
+    """Typed names to foods and tools (either language, no accents).
 
-    Built once per request: it reads the catalog and the household's custom items once.
+    Built once per request: it reads the catalog and the household's own foods once.
     """
 
     def __init__(self, household: Household) -> None:
-        self.ingredients: dict[str, Ingredient] = {}
-        for ingredient in Ingredient.objects.all():
-            for name in (ingredient.name_en, ingredient.name_fr):
-                self.ingredients.setdefault(normalize(name), ingredient)
-        self.custom = {
-            normalize(item.name): item
-            for item in CustomIngredient.objects.filter(household=household)
-        }
+        self.catalog: dict[str, Food] = {}
+        self.own: dict[str, Food] = {}
+        for food in Food.objects.filter(visible_foods(household)):
+            target = self.catalog if food.is_catalog else self.own
+            for name in (food.name_en, food.name_fr):
+                if name:
+                    target.setdefault(normalize(name), food)
         self.tools: dict[str, Tool] = {}
         for tool in Tool.objects.all():
             for name in (tool.name_en, tool.name_fr):
                 self.tools.setdefault(normalize(name), tool)
 
-    def ingredient(self, text: str) -> Ingredient | CustomIngredient:
+    def food(self, text: str) -> Food:
         wanted = normalize(text)
         if not wanted:
-            raise UnknownIngredientError(_("Name an ingredient."))
-        found = self.ingredients.get(wanted) or self.custom.get(wanted)  # the catalog wins
+            raise UnknownFoodError(_("Name a food."))
+        found = self.catalog.get(wanted) or self.own.get(wanted)  # the catalog wins
         if found is None:
-            raise UnknownIngredientError(
+            raise UnknownFoodError(
                 _(
-                    "“%(name)s” is not in the ingredient list. Pick one from the suggestions, "
-                    "or add it as a custom item first."
+                    "“%(name)s” is not in the food list. Pick one from the suggestions, "
+                    "or add it as a food of your own first."
                 )
                 % {"name": text.strip()}
             )
@@ -177,19 +174,20 @@ def _check_number(value: Decimal, prefix: str) -> Decimal:
 
 
 def _validated_lines(data: RecipeInput, names: Names) -> list[_Line]:
-    if len(data.ingredients) > MAX_INGREDIENT_LINES:
+    if len(data.ingredients) > MAX_FOOD_LINES:
         raise LimitReachedError(
-            _("A recipe can have up to %(max)d ingredient lines.") % {"max": MAX_INGREDIENT_LINES}
+            _("A recipe can have up to %(max)d food lines.") % {"max": MAX_FOOD_LINES}
         )
     lines: list[_Line] = []
     for number, entry in enumerate(data.ingredients, start=1):
-        prefix = _("Ingredient %(n)d: ") % {"n": number}
+        prefix = _("Food %(n)d: ") % {"n": number}
         try:
-            item = names.ingredient(entry.ingredient)
-        except UnknownIngredientError as error:
-            raise UnknownIngredientError(prefix + str(error)) from error
-        label = item.display_name if isinstance(item, Ingredient) else item.name
-        amount = _check_amount(entry.amount, MeasureType(item.measure_type), label, prefix)
+            item = names.food(entry.food)
+        except UnknownFoodError as error:
+            raise UnknownFoodError(prefix + str(error)) from error
+        amount = _check_amount(
+            entry.amount, MeasureType(item.measure_type), item.display_name, prefix
+        )
         measure_name = _bounded_text(entry.measure_name, limit=MAX_MEASURE_LENGTH, prefix=prefix)
         measure_quantity = entry.measure_quantity
         if (measure_quantity is None) != (not measure_name):
@@ -206,8 +204,7 @@ def _validated_lines(data: RecipeInput, names: Names) -> list[_Line]:
         note = _bounded_text(entry.note, limit=MAX_NOTE_LENGTH, prefix=prefix)
         lines.append(
             _Line(
-                item if isinstance(item, Ingredient) else None,
-                item if isinstance(item, CustomIngredient) else None,
+                item,
                 amount,
                 measure_quantity,
                 measure_name,
@@ -304,8 +301,7 @@ def _write_lines(
         RecipeIngredient(
             recipe=recipe,
             position=position,
-            ingredient=line.ingredient,
-            custom_ingredient=line.custom,
+            food=line.food,
             quantity=line.amount,
             measure_quantity=line.measure_quantity,
             measure_en=line.measure_name,
@@ -459,8 +455,7 @@ def copy_to_household(*, actor: User, household: Household, recipe: Recipe) -> R
         RecipeIngredient(
             recipe=copy,
             position=line.position,
-            ingredient_id=line.ingredient_id,
-            custom_ingredient_id=line.custom_ingredient_id,
+            food_id=line.food_id,
             quantity=line.quantity,
             measure_quantity=line.measure_quantity,
             measure_en=pick_name(line.measure_en, line.measure_fr, language),

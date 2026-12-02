@@ -5,7 +5,7 @@
     <h2>{% trans "Dishes you entered before" %}</h2>
     <div class="chips">
       {% for dish in known_dishes %}
-        <a class="chip" href="?known={{ dish.pk }}">{{ dish.name }}</a>
+        <a class="chip" href="?known={{ dish.pk }}">{{ dish.display_name }}</a>
       {% endfor %}
     </div>
   {% endif %}

@@ -5,7 +5,7 @@ from typing import Any
 from django.contrib import admin
 from django.http import HttpRequest
 
-from inventory.models import CustomIngredient, KnownDish, OwnedTool, StockEvent, StockItem
+from inventory.models import OwnedTool, StockEvent, StockItem
 
 
 @admin.register(StockItem)
@@ -13,20 +13,14 @@ class StockItemAdmin(admin.ModelAdmin):
     list_display = (
         "display_name",
         "household",
-        "kind",
         "amount",
         "level",
         "location",
         "expiry_date",
     )
-    list_filter = ("kind", "location", "household")
-    search_fields = (
-        "name",
-        "ingredient__name_en",
-        "ingredient__name_fr",
-        "custom_ingredient__name",
-    )
-    list_select_related = ("household", "ingredient", "custom_ingredient")
+    list_filter = ("location", "household")
+    search_fields = ("food__name_en", "food__name_fr")
+    list_select_related = ("household", "food")
     ordering = ("expiry_date",)
 
 
@@ -58,24 +52,8 @@ class StockEventAdmin(admin.ModelAdmin):
         return False
 
 
-@admin.register(CustomIngredient)
-class CustomIngredientAdmin(admin.ModelAdmin):
-    list_display = ("name", "household", "measure_type", "unit")
-    list_filter = ("measure_type", "household")
-    search_fields = ("name",)
-    list_select_related = ("household",)
-
-
 @admin.register(OwnedTool)
 class OwnedToolAdmin(admin.ModelAdmin):
     list_display = ("__str__", "household")
     list_filter = ("household",)
     list_select_related = ("household", "tool")
-
-
-@admin.register(KnownDish)
-class KnownDishAdmin(admin.ModelAdmin):
-    list_display = ("name", "household", "last_used")
-    list_filter = ("household",)
-    search_fields = ("name",)
-    list_select_related = ("household",)

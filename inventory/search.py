@@ -1,4 +1,4 @@
-"""Find ingredients by name: accent-, case- and language-insensitive, done in Python.
+"""Find foods by name: accent-, case- and language-insensitive, done in Python.
 
 The catalog is small (hundreds of rows), and SQLite has no ``unaccent``, so the candidates are
 loaded once and filtered here (decision D7 in the plan).
@@ -12,15 +12,15 @@ from core.i18n import normalize, pick_name
 
 DEFAULT_LIMIT = 20
 
-Kind = Literal["catalog", "custom"]
+Kind = Literal["catalog", "household"]
 
 
 @dataclass(frozen=True)
 class Candidate:
-    """Something that can be searched: a catalog ingredient or a household's custom item."""
+    """Something that can be searched: a catalog food or one of the household's own."""
 
     kind: Kind
-    ref: str  # catalog key, or the custom item's id as text
+    ref: str  # the food's id as text
     name_en: str
     name_fr: str
     hint: str = ""
@@ -60,7 +60,7 @@ def search_choices(
     candidates: Iterable[Candidate],
     limit: int = DEFAULT_LIMIT,
 ) -> list[Choice]:
-    """Return up to ``limit`` matches, best first. An empty query lists custom items only."""
+    """Return up to ``limit`` matches, best first. An empty query lists own foods only."""
     wanted = normalize(query)
     scored: list[tuple[int, str, Choice]] = []
     for candidate in candidates:
@@ -71,7 +71,7 @@ def search_choices(
             rank = _rank(wanted, (normalize(candidate.name_en), normalize(candidate.name_fr)))
             if rank is None:
                 continue
-        elif candidate.kind == "custom":
+        elif candidate.kind == "household":
             rank = 0
         else:
             continue

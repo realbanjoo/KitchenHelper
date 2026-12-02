@@ -1,8 +1,13 @@
-"""The shared catalog: ingredients and tools, each with an English and a French name."""
+"""The shared catalog: foods and tools, each with an English and a French name.
+
+Households can also have foods of their own (a ``Food`` with a household and one name)."""
+
+from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import translation
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -35,18 +40,33 @@ class Aisle(models.TextChoices):
 AISLE_ORDER = tuple(member.value for member in Aisle)
 
 
-class Ingredient(models.Model):
-    """Something to cook with or eat. Its unit is the same everywhere it is used."""
+class Food(models.Model):
+    """Anything that is eaten, bought, kept in stock or cooked: flour, cooked rice, a lasagne.
 
+    A food is either part of the shared catalog (no household, a key and both names) or belongs to
+    one household (no key, one name). Its unit is the same everywhere it is used.
+    """
+
+    household = models.ForeignKey(
+        "households.Household",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="foods",
+        help_text=_("Empty for a catalog food; set for a food only this household sees."),
+    )
     key = models.CharField(
         _("key"),
         max_length=64,
         unique=True,
+        null=True,
+        blank=True,
         validators=[KEY_VALIDATOR],
         help_text=_("Stable identifier used by recipes and catalog files. Never change it."),
     )
-    name_en = models.CharField(_("English name"), max_length=120)
-    name_fr = models.CharField(_("French name"), max_length=120)
+    # A household food has one name, kept in name_en (name_for falls back to it in any language).
+    name_en = models.CharField(_("English name"), max_length=120, blank=True)
+    name_fr = models.CharField(_("French name"), max_length=120, blank=True)
     measure_type = models.CharField(_("measured by"), max_length=10, choices=MEASURE_TYPE_CHOICES)
     unit = models.CharField(_("unit"), max_length=10)
     default_location = models.CharField(
@@ -68,18 +88,39 @@ class Ingredient(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["key"]
+        ordering = ["key", "name_en"]
         constraints = [
             models.CheckConstraint(
-                condition=~models.Q(name_en=""), name="ingredient_name_en_not_blank"
+                condition=~models.Q(name_en="") | ~models.Q(name_fr=""), name="food_has_a_name"
             ),
             models.CheckConstraint(
-                condition=~models.Q(name_fr=""), name="ingredient_name_fr_not_blank"
+                condition=models.Q(household__isnull=False)
+                | (~models.Q(name_en="") & ~models.Q(name_fr="") & models.Q(key__isnull=False)),
+                name="catalog_food_has_key_and_both_names",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(household__isnull=True) | models.Q(key__isnull=True),
+                name="household_food_has_no_key",
+            ),
+            models.UniqueConstraint(
+                Lower("name_en"),
+                "household",
+                condition=models.Q(household__isnull=False),
+                name="unique_household_food_name",
             ),
         ]
 
     def __str__(self) -> str:
-        return self.name_en
+        return self.name_en or self.name_fr
+
+    @property
+    def is_catalog(self) -> bool:
+        return self.household_id is None
+
+    @property
+    def is_portions(self) -> bool:
+        """A cooked dish, counted in portions."""
+        return self.measure_type == MeasureType.PORTIONS
 
     def clean(self) -> None:
         errors: dict[str, str] = {}
@@ -95,7 +136,7 @@ class Ingredient(models.Model):
             measure_type is MeasureType.LEVEL or self.always_available
         ):
             errors["default_pack_size"] = gettext(
-                "Level and always-available ingredients have no pack size."
+                "Level and always-available foods have no pack size."
             )
         if errors:
             raise ValidationError(errors)
@@ -107,6 +148,11 @@ class Ingredient(models.Model):
     @property
     def display_name(self) -> str:
         return self.name_for(translation.get_language())
+
+
+def visible_foods(household: Any) -> models.Q:
+    """The foods a household can use: the catalog's and its own."""
+    return models.Q(household__isnull=True) | models.Q(household=household)
 
 
 class Tool(models.Model):

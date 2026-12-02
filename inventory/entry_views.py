@@ -1,4 +1,4 @@
-"""Pages for adding something that is not in the catalog: custom ingredients and dishes."""
+"""Pages for adding food that is not in the list: a food of the household's own, and dishes."""
 
 from typing import Any
 
@@ -9,22 +9,21 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 
-from catalog.measures import StorageLocation
-from catalog.models import Aisle
+from catalog.measures import MeasureType, StorageLocation
+from catalog.models import Aisle, Food
 from core.errors import DomainError
 from inventory import services
 from inventory.defaults import suggest_dish
-from inventory.forms import CustomIngredientForm, DishForm
-from inventory.models import KnownDish
+from inventory.forms import DishForm, FoodForm
 from inventory.views import StockPageView
 
 KNOWN_DISH_LIMIT = 10
 
 
-class CustomIngredientCreateView(StockPageView):
-    """Create an "other / not in the list" ingredient, then go straight to adding it."""
+class FoodCreateView(StockPageView):
+    """Create a food of the household's own ("not in the list"), then go straight to adding it."""
 
-    def _page(self, request: HttpRequest, form: CustomIngredientForm) -> HttpResponse:
+    def _page(self, request: HttpRequest, form: FoodForm) -> HttpResponse:
         from_recipe = self._safe_next(request)  # opened from a recipe form: go back there
         return self.page(
             request,
@@ -32,23 +31,23 @@ class CustomIngredientCreateView(StockPageView):
             heading=_("Something that is not in the list"),
             intro=_("Only your household sees it. An admin can add it to the shared list later."),
             form=form,
-            submit_label=_("Create ingredient") if from_recipe else _("Create and add to stock"),
+            submit_label=_("Create food") if from_recipe else _("Create and add to stock"),
             back_url=from_recipe
             or reverse("inventory:add", kwargs={"household_id": self.household.pk}),
             back_label=_("Your recipe") if from_recipe else _("Add to stock"),
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        form = CustomIngredientForm(initial={"default_location": StorageLocation.PANTRY.value})
+        form = FoodForm(initial={"default_location": StorageLocation.PANTRY.value})
         return self._page(request, form)
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        form = CustomIngredientForm(request.POST)
+        form = FoodForm(request.POST)
         if not form.is_valid():
             return self._page(request, form)
         data = form.cleaned_data
         try:
-            custom = services.create_custom_ingredient(
+            food = services.create_food(
                 actor=self.user,
                 household=self.household,
                 name=data["name"],
@@ -63,7 +62,7 @@ class CustomIngredientCreateView(StockPageView):
         target = self._safe_next(request)
         if target:
             return redirect(target)
-        return redirect("inventory:add_custom", household_id=self.household.pk, custom_id=custom.pk)
+        return redirect("inventory:add_food", household_id=self.household.pk, food_id=food.pk)
 
     def _safe_next(self, request: HttpRequest) -> str:
         """Where to go afterwards: only this household's own recipe pages, never elsewhere."""
@@ -79,8 +78,12 @@ class CustomIngredientCreateView(StockPageView):
 class DishAddView(StockPageView):
     """A bought or hand-entered dish, counted in portions."""
 
-    def _known(self) -> list[KnownDish]:
-        return list(KnownDish.objects.filter(household=self.household)[:KNOWN_DISH_LIMIT])
+    def _known(self) -> list[Food]:
+        """The household's own dishes (foods counted in portions), the newest first."""
+        dishes = Food.objects.filter(
+            household=self.household, measure_type=MeasureType.PORTIONS
+        ).order_by("-id")
+        return list(dishes[:KNOWN_DISH_LIMIT])
 
     def _page(self, request: HttpRequest, form: DishForm) -> HttpResponse:
         return self.page(
@@ -103,12 +106,14 @@ class DishAddView(StockPageView):
         }
         known_id = request.GET.get("known", "")
         known = (
-            KnownDish.objects.filter(household=self.household, pk=int(known_id)).first()
+            Food.objects.filter(
+                household=self.household, measure_type=MeasureType.PORTIONS, pk=int(known_id)
+            ).first()
             if known_id.isascii() and known_id.isdigit()
             else None
         )
         if known is not None:
-            initial["name"] = known.name
+            initial["name"] = known.name_en
         return self._page(request, DishForm(initial=initial))
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:

@@ -8,8 +8,9 @@ from typing import Any
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from catalog.measures import MeasureType
 from inventory.defaults import format_portions
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from plans.models import MAX_NOTE_LENGTH, MAX_PORTIONS, MAX_TITLE_LENGTH, Kind, PlanEntry
 from plans.services import EntryInput
 
@@ -47,10 +48,15 @@ class EntryForm(forms.Form):
                 **self.fields,
             }
         elif kind == Kind.STOCK:
-            dishes = StockItem.objects.filter(household=household, kind=StockKind.DISH)
+            dishes = StockItem.objects.filter(
+                household=household, food__measure_type=MeasureType.PORTIONS
+            ).select_related("food")
             choices = [
-                (str(line.pk), f"{line.name} ({format_portions(line.amount or Decimal(0))})")
-                for line in dishes.order_by("expiry_date", "name")
+                (
+                    str(line.pk),
+                    f"{line.display_name} ({format_portions(line.amount or Decimal(0))})",
+                )
+                for line in dishes.order_by("expiry_date", "food__name_en")
             ]
             self.fields = {
                 "stock_item": forms.ChoiceField(label=_("Dish"), choices=[("", "—"), *choices]),

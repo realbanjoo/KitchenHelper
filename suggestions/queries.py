@@ -15,11 +15,11 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext, ngettext
 
 from catalog.measures import Level, MeasureType
-from catalog.models import Ingredient
+from catalog.models import Food
 from core.i18n import normalize
 from households.models import Household
 from inventory.defaults import EXPIRING_SOON_DAYS, format_portions, format_quantity, level_label
-from inventory.models import CustomIngredient, StockItem, StockKind
+from inventory.models import StockItem
 from plans import coverage
 from plans.coverage import stock_key, stock_of
 from plans.models import Kind, PlanEntry, Status
@@ -32,7 +32,7 @@ ZERO = Decimal(0)
 
 @dataclass(frozen=True)
 class Expiring:
-    """An ingredient the plan does not (fully) use and that expires within days."""
+    """A food the plan does not (fully) use and that expires within days."""
 
     key: str
     label: str
@@ -67,8 +67,8 @@ class UseSoon:
     items: tuple[Expiring, ...]
     ideas: tuple[Idea, ...]
     dishes: tuple[DishSoon, ...]
-    only_label: str = ""  # set when the card is limited to one ingredient
-    keys: frozenset[str] = frozenset()  # every flagged ingredient, whatever the card is limited to
+    only_label: str = ""  # set when the card is limited to one food
+    keys: frozenset[str] = frozenset()  # every flagged food, whatever the card is limited to
     dish_ids: frozenset[int] = frozenset()
 
 
@@ -76,10 +76,10 @@ class UseSoon:
 class _Held:
     key: str
     label: str
-    item: Ingredient | CustomIngredient
+    item: Food
     amount: Decimal | None
     days_left: int
-    level: Level | None = None  # the lowest level among the lines, for level ingredients
+    level: Level | None = None  # the lowest level among the lines, for level foods
 
 
 def _lower(a: Level | None, b: Level | None) -> Level | None:
@@ -100,21 +100,24 @@ def when(expiry: date, today: date) -> str:
 
 
 def _expiring(household: Household, today: date) -> dict[str, _Held]:
-    """Ingredient lines expiring today or within the window, added up per ingredient."""
-    lines = StockItem.objects.filter(
-        household=household,
-        kind=StockKind.INGREDIENT,
-        expiry_date__gte=today,
-        expiry_date__lte=today + timedelta(days=EXPIRING_SOON_DAYS),
-    ).select_related("ingredient", "custom_ingredient")
+    """Food lines expiring today or within the window, added up per food (dishes apart)."""
+    lines = (
+        StockItem.objects.filter(
+            household=household,
+            expiry_date__gte=today,
+            expiry_date__lte=today + timedelta(days=EXPIRING_SOON_DAYS),
+        )
+        .exclude(food__measure_type=MeasureType.PORTIONS)
+        .select_related("food")
+    )
     held: dict[str, _Held] = {}
     for line in lines:
-        item = line.ingredient or line.custom_ingredient
-        if item is None or (isinstance(item, Ingredient) and item.always_available):
+        item = line.food
+        if item.always_available:
             continue
         if line.level == Level.OUT or (line.amount is None and not line.level):
             continue
-        key = stock_key(line.ingredient_id, line.custom_ingredient_id)
+        key = stock_key(line.food_id)
         days_left = (line.expiry_date - today).days if line.expiry_date else 0
         if key not in held:
             level = Level(line.level) if line.level else None
@@ -162,13 +165,10 @@ def _ideas(
     household: Household, wanted: dict[str, _Held], planned_recipes: set[int]
 ) -> tuple[Idea, ...]:
     """Recipes using the most of what is expiring, then missing the least from stock."""
-    ingredient_ids = [f.item.pk for f in wanted.values() if isinstance(f.item, Ingredient)]
-    custom_ids = [f.item.pk for f in wanted.values() if isinstance(f.item, CustomIngredient)]
-    if not (ingredient_ids or custom_ids):
+    food_ids = [f.item.pk for f in wanted.values()]
+    if not food_ids:
         return ()
-    uses_it = Q(ingredients__ingredient__in=ingredient_ids) | Q(
-        ingredients__custom_ingredient__in=custom_ids
-    )
+    uses_it = Q(ingredients__food__in=food_ids)
     candidates = list(
         Recipe.objects.filter(recipe_queries.visible(household))
         .filter(uses_it)
@@ -183,7 +183,7 @@ def _ideas(
     ideas: list[Idea] = []
     for recipe in candidates:
         found = lines.get(recipe.pk, [])
-        keys = {stock_key(line.ingredient_id, line.custom_ingredient_id) for line in found}
+        keys = {stock_key(line.food_id) for line in found}
         uses = tuple(sorted((w.label for k, w in wanted.items() if k in keys), key=normalize))
         needs = coverage.needs_of(recipe, recipe.servings, found)
         short = coverage.balance([(recipe.pk, needs)], stock)[recipe.pk]
@@ -199,17 +199,18 @@ def _dishes(household: Household, today: date) -> tuple[DishSoon, ...]:
     lines = (
         StockItem.objects.filter(
             household=household,
-            kind=StockKind.DISH,
+            food__measure_type=MeasureType.PORTIONS,
             expiry_date__gte=today,
             expiry_date__lte=today + timedelta(days=EXPIRING_SOON_DAYS),
         )
         .exclude(pk__in=planned)
-        .order_by("expiry_date", "name")
+        .select_related("food")
+        .order_by("expiry_date", "food__name_en")
     )
     return tuple(
         DishSoon(
             line,
-            line.name,
+            line.display_name,
             format_portions(line.amount or ZERO),
             when(line.expiry_date or today, today),
         )
@@ -222,7 +223,7 @@ def use_soon(
 ) -> UseSoon | None:
     """What expires soon and what to do with it, or None when there is nothing to say.
 
-    ``only`` limits the card to one ingredient (a key such as ``i:12``); an unknown key is ignored.
+    ``only`` limits the card to one food (a key such as ``f:12``); an unknown key is ignored.
     """
     day = today if today is not None else timezone.localdate()
     held = _expiring(household, day)

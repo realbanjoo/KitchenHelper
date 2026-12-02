@@ -30,7 +30,7 @@ def suggest_purchase(
     """The purchase to propose for a shortage.
 
     With a usual pack size it is the smallest number of packs that covers the shortage; without
-    one, the shortage rounded up to a whole unit. A level ingredient is bought as "full".
+    one, the shortage rounded up to a whole unit. A level food is bought as "full".
     """
     base = suggest_shopped(
         measure_type=measure_type,

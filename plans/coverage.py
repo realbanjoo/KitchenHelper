@@ -1,4 +1,4 @@
-"""What the plan lacks: ingredients that stock does not cover, and tools the household does not own.
+"""What the plan lacks: food that stock does not cover, and tools the household does not own.
 
 The check is a running balance over the plan in the order items were added: each item takes from
 the household's stock in turn, so two items needing the same flour cannot both count the same bag.
@@ -13,10 +13,10 @@ from decimal import Decimal
 from types import MappingProxyType
 
 from catalog.measures import Level, MeasureType
-from catalog.models import Ingredient
+from catalog.models import Food
 from households.models import Household
 from inventory.defaults import format_quantity, level_label
-from inventory.models import CustomIngredient, StockItem, StockKind
+from inventory.models import StockItem
 from plans.models import Kind, PlanEntry, Status
 from recipes import queries as recipe_queries
 from recipes.models import Recipe, RecipeIngredient
@@ -29,20 +29,19 @@ PLANNED_KINDS = (Kind.COOK, Kind.PREP)
 
 @dataclass(frozen=True)
 class Need:
-    """One ingredient an item needs. ``amount`` is None for an ingredient measured by level."""
+    """One food an item needs. ``amount`` is None for a food measured by level."""
 
     key: str
     label: str
     amount: Decimal | None
     measure: MeasureType
     unit: str
-    ingredient: Ingredient | None = None
-    custom_ingredient: CustomIngredient | None = None
+    food: Food | None = None
 
 
 @dataclass(frozen=True)
 class Stock:
-    """What the household holds: amounts per ingredient, and the level ingredients not yet out."""
+    """What the household holds: amounts per food, and the level foods not yet out."""
 
     amounts: Mapping[str, Decimal]
     levels_available: frozenset[str]
@@ -50,13 +49,12 @@ class Stock:
 
 @dataclass(frozen=True)
 class Shortage:
-    """An ingredient the plan needs more of than stock holds. ``missing`` is None for a level."""
+    """A food the plan needs more of than stock holds. ``missing`` is None for a level."""
 
     label: str
     missing: Decimal | None
     text: str
-    ingredient: Ingredient | None = None
-    custom_ingredient: CustomIngredient | None = None
+    food: Food | None = None
 
 
 @dataclass(frozen=True)
@@ -77,7 +75,7 @@ def balance(
     for item_id, needs in items:
         shortages: list[Shortage] = []
         for need in needs:
-            if need.amount is None:  # a level ingredient: only "out" or absent counts as short
+            if need.amount is None:  # a level food: only "out" or absent counts as short
                 if need.key not in stock.levels_available:
                     shortages.append(_shortage(need, None, level_label(Level.OUT)))
                 continue
@@ -93,21 +91,20 @@ def balance(
 
 
 def _shortage(need: Need, missing: Decimal | None, text: str) -> Shortage:
-    return Shortage(need.label, missing, text, need.ingredient, need.custom_ingredient)
+    return Shortage(need.label, missing, text, need.food)
 
 
-def stock_key(ingredient_id: int | None, custom_id: int | None) -> str:
-    return f"i:{ingredient_id}" if ingredient_id is not None else f"c:{custom_id}"
+def stock_key(food_id: int) -> str:
+    """The key of a food in stock totals, plan needs and the grocery list."""
+    return f"f:{food_id}"
 
 
 def stock_of(household: Household) -> Stock:
     amounts: dict[str, Decimal] = {}
     levels: set[str] = set()
-    lines = StockItem.objects.filter(household=household, kind=StockKind.INGREDIENT)
-    for ingredient_id, custom_id, amount, level in lines.values_list(
-        "ingredient_id", "custom_ingredient_id", "amount", "level"
-    ):
-        key = stock_key(ingredient_id, custom_id)
+    lines = StockItem.objects.filter(household=household)
+    for food_id, amount, level in lines.values_list("food_id", "amount", "level"):
+        key = stock_key(food_id)
         if amount is not None:
             amounts[key] = amounts.get(key, ZERO) + amount
         elif level and level != Level.OUT:
@@ -125,11 +122,11 @@ def needs_of(recipe: Recipe, servings: int, lines: Sequence[RecipeIngredient]) -
     """What a recipe needs for ``servings`` portions, line by line (always-available left out)."""
     needs: list[Need] = []
     for line in lines:
-        item: Ingredient | CustomIngredient | None = line.ingredient or line.custom_ingredient
-        if item is None or (isinstance(item, Ingredient) and item.always_available):
+        item = line.food
+        if item.always_available:
             continue
         measure = MeasureType(item.measure_type)
-        label = item.display_name if isinstance(item, Ingredient) else item.name
+        label = item.display_name
         amount = None
         if measure is not MeasureType.LEVEL:
             if line.quantity is None:
@@ -137,32 +134,29 @@ def needs_of(recipe: Recipe, servings: int, lines: Sequence[RecipeIngredient]) -
             amount = scale_amount(line.quantity, recipe.servings, servings)
         needs.append(
             Need(
-                stock_key(line.ingredient_id, line.custom_ingredient_id),
+                stock_key(line.food_id),
                 label,
                 amount,
                 measure,
                 item.unit,
-                item if isinstance(item, Ingredient) else None,
-                item if isinstance(item, CustomIngredient) else None,
+                item,
             )
         )
     return needs
 
 
 def lines_of(recipes: Sequence[Recipe]) -> dict[int, list[RecipeIngredient]]:
-    """The ingredient lines of each recipe, in order, in one query."""
+    """The food lines of each recipe, in order, in one query."""
     lines: dict[int, list[RecipeIngredient]] = {recipe.pk: [] for recipe in recipes}
     if recipes:
-        found = RecipeIngredient.objects.filter(recipe__in=recipes).select_related(
-            "ingredient", "custom_ingredient"
-        )
+        found = RecipeIngredient.objects.filter(recipe__in=recipes).select_related("food")
         for line in found.order_by("position"):
             lines[line.recipe_id].append(line)
     return lines
 
 
 def plan_needs(entries: Sequence[PlanEntry]) -> dict[str, Decimal | None]:
-    """Everything the planned cook and prep items need, per ingredient (None: a level item)."""
+    """Everything the planned cook and prep items need, per food (None: a level item)."""
     pairs = [
         (entry, entry.recipe)
         for entry in entries

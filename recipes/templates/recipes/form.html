@@ -9,7 +9,7 @@
     {% if error %}
       <div class="form-error" role="alert">
         {{ error }}
-        {% if custom_url %}<a href="{{ custom_url }}" target="_blank" rel="noopener">{% trans "Add a custom ingredient" %}</a>{% endif %}
+        {% if custom_url %}<a href="{{ custom_url }}" target="_blank" rel="noopener">{% trans "Add a food of your own" %}</a>{% endif %}
       </div>
     {% endif %}
     <div class="form-grid">
@@ -25,7 +25,7 @@
     {% for row in ingredients %}
       <fieldset class="recipe-row">
         <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Ingredient {{ n }}{% endblocktrans %}</legend>
-        <label>{{ row.ingredient.label }} {{ row.ingredient }} {{ row.ingredient.errors }}</label>
+        <label>{{ row.food.label }} {{ row.food }} {{ row.food.errors }}</label>
         <label>{{ row.amount.label }} {{ row.amount }} {{ row.amount.errors }}</label>
         <details{% if row.measure_name.value or row.note.value or row.measure_quantity.errors or row.measure_name.errors or row.note.errors %} open{% endif %}>
           <summary>{% trans "More" %}</summary>
@@ -54,7 +54,7 @@
       </fieldset>
     {% endfor %}
 
-    <datalist id="ingredient-names">{% for name in suggestions.ingredients %}<option value="{{ name }}">{% endfor %}</datalist>
+    <datalist id="food-names">{% for name in suggestions.foods %}<option value="{{ name }}">{% endfor %}</datalist>
     <datalist id="tool-names">{% for name in suggestions.tools %}<option value="{{ name }}">{% endfor %}</datalist>
 
     <div class="actions">
