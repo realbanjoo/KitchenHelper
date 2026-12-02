@@ -1465,8 +1465,7 @@ msgstr "Vous avez autant d'aliments à vous que permis."
 msgid "That food is already in the shared list: search for it."
 msgstr "Cet aliment est déjà dans la liste commune : cherchez-le."
 
-#, fuzzy, python-format
-#| msgid "%(name)s is measured by feel, so it has no amount."
+#, python-format
 msgid "%(name)s is measured differently from what you entered."
 msgstr "%(name)s ne se mesure pas comme ce que vous avez indiqué."
 
