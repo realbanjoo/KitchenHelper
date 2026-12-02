@@ -7,6 +7,8 @@
     <a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a>
   </div>
 
+  {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
+
   {% if plan.planned %}
     <p class="muted">{% trans "Items take from your stock in the order they were added." %} <a href="{% url 'groceries:list' household_id=household.pk %}">{% trans "See what to buy" %}</a></p>
     <ul class="card-grid plain-grid">

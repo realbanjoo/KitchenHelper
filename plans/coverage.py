@@ -19,7 +19,7 @@ from inventory.defaults import format_quantity, level_label
 from inventory.models import CustomIngredient, StockItem, StockKind
 from plans.models import Kind, PlanEntry, Status
 from recipes import queries as recipe_queries
-from recipes.models import RecipeIngredient
+from recipes.models import Recipe, RecipeIngredient
 from recipes.queries import ToolView
 from recipes.scaling import scale_amount
 
@@ -116,10 +116,14 @@ def stock_of(household: Household) -> Stock:
 
 
 def _needs_of(entry: PlanEntry, lines: Sequence[RecipeIngredient]) -> list[Need]:
+    if entry.recipe is None:
+        return []
+    return needs_of(entry.recipe, entry.servings, lines)
+
+
+def needs_of(recipe: Recipe, servings: int, lines: Sequence[RecipeIngredient]) -> list[Need]:
+    """What a recipe needs for ``servings`` portions, line by line (always-available left out)."""
     needs: list[Need] = []
-    recipe = entry.recipe
-    if recipe is None:
-        return needs
     for line in lines:
         item: Ingredient | CustomIngredient | None = line.ingredient or line.custom_ingredient
         if item is None or (isinstance(item, Ingredient) and item.always_available):
@@ -130,7 +134,7 @@ def _needs_of(entry: PlanEntry, lines: Sequence[RecipeIngredient]) -> list[Need]
         if measure is not MeasureType.LEVEL:
             if line.quantity is None:
                 continue
-            amount = scale_amount(line.quantity, recipe.servings, entry.servings)
+            amount = scale_amount(line.quantity, recipe.servings, servings)
         needs.append(
             Need(
                 stock_key(line.ingredient_id, line.custom_ingredient_id),
@@ -145,6 +149,36 @@ def _needs_of(entry: PlanEntry, lines: Sequence[RecipeIngredient]) -> list[Need]
     return needs
 
 
+def lines_of(recipes: Sequence[Recipe]) -> dict[int, list[RecipeIngredient]]:
+    """The ingredient lines of each recipe, in order, in one query."""
+    lines: dict[int, list[RecipeIngredient]] = {recipe.pk: [] for recipe in recipes}
+    if recipes:
+        found = RecipeIngredient.objects.filter(recipe__in=recipes).select_related(
+            "ingredient", "custom_ingredient"
+        )
+        for line in found.order_by("position"):
+            lines[line.recipe_id].append(line)
+    return lines
+
+
+def plan_needs(entries: Sequence[PlanEntry]) -> dict[str, Decimal | None]:
+    """Everything the planned cook and prep items need, per ingredient (None: a level item)."""
+    pairs = [
+        (entry, entry.recipe)
+        for entry in entries
+        if entry.status == Status.PLANNED and entry.kind in PLANNED_KINDS and entry.recipe
+    ]
+    lines = lines_of(list({recipe.pk: recipe for _, recipe in pairs}.values()))
+    totals: dict[str, Decimal | None] = {}
+    for entry, recipe in pairs:
+        for need in needs_of(recipe, entry.servings, lines.get(recipe.pk, [])):
+            if need.amount is None:
+                totals[need.key] = None
+            else:
+                totals[need.key] = (totals.get(need.key) or ZERO) + need.amount
+    return totals
+
+
 def coverage(household: Household, entries: Sequence[PlanEntry]) -> dict[int, Coverage]:
     """What each planned cook or prep item lacks. Pass entries with ``recipe`` already loaded.
 
@@ -154,13 +188,7 @@ def coverage(household: Household, entries: Sequence[PlanEntry]) -> dict[int, Co
         entry for entry in entries if entry.status == Status.PLANNED and entry.kind in PLANNED_KINDS
     ]
     recipes = {entry.recipe.pk: entry.recipe for entry in planned if entry.recipe is not None}
-    lines: dict[int, list[RecipeIngredient]] = {pk: [] for pk in recipes}
-    if recipes:
-        found = RecipeIngredient.objects.filter(recipe__in=recipes.values()).select_related(
-            "ingredient", "custom_ingredient"
-        )
-        for line in found.order_by("position"):
-            lines[line.recipe_id].append(line)
+    lines = lines_of(list(recipes.values()))
     tools = recipe_queries.tool_status(household, list(recipes.values())) if recipes else {}
     ordered = sorted(planned, key=lambda entry: entry.pk)
     shortages = balance(

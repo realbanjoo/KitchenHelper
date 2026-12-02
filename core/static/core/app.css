@@ -419,6 +419,12 @@ details[open] > summary::after { transform: rotate(180deg); }
 fieldset.cook-line { border: 0; margin: 0; min-width: 0; }
 .hint { margin: 0; }
 
+/* ---- Use soon: expiring stock and what to cook with it ---- */
+.use-soon h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-s); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.use-soon:focus:not(:focus-visible) { outline: 0; }
+.use-soon .plain-list li { padding: var(--space-1) 0; }
+.use-soon .idea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
 [hidden] { display: none !important; }
 
 /* ---- Groceries: one compact checklist ---- */

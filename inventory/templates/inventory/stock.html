@@ -14,6 +14,8 @@
     {% endfor %}
   </nav>
 
+  {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
+
   {% if rows %}<div class="card-grid">{% endif %}
   {% for row in rows %}
     <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}">
@@ -28,6 +30,7 @@
       </div>
       <div class="stock-actions">
         <a class="button secondary" href="{% url 'inventory:used' household_id=household.pk item_id=row.item.pk %}">{% trans "Use" %}</a>
+        {% if row.use_key and row.use_key in use_soon.keys %}<a class="button quiet" href="?{% if where %}where={{ where }}&amp;{% endif %}use={{ row.use_key }}#use-soon">{% trans "Cook with this" %}<span class="visually-hidden"> {{ row.label }}</span></a>{% elif row.is_dish_soon and row.item.pk in use_soon.dish_ids %}<a class="button quiet" href="{% url 'plans:add' household_id=household.pk %}?kind=stock">{% trans "Plan to eat it" %}<span class="visually-hidden"> {{ row.label }}</span></a>{% endif %}
         <a class="button quiet" href="{% url 'inventory:move' household_id=household.pk item_id=row.item.pk %}">{% trans "Move" %}</a>
         <a class="button quiet" href="{% url 'inventory:edit' household_id=household.pk item_id=row.item.pk %}">{% trans "Edit" %}</a>
         <a class="button quiet danger-text" href="{% url 'inventory:discard' household_id=household.pk item_id=row.item.pk %}">{% trans "Throw away" %}</a>
