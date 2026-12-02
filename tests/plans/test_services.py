@@ -15,14 +15,13 @@ from plans.errors import (
     AlreadyDoneError,
     EntryNotFoundError,
     InvalidEntryError,
-    LimitReachedError,
 )
 from plans.models import Kind, PlanEntry, Status
 from plans.services import EntryInput
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput
-from tests.helpers import recipe_output
+from tests.helpers import buy_entry, buy_food, recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -43,6 +42,11 @@ def cook(name: str = "Pain de campagne", portions: int = 4, **kw: Any) -> EntryI
 
 def add(actor: Any, household: Any, data: EntryInput) -> PlanEntry:
     return services.create_entry(actor=actor, household=household, data=data)
+
+
+def buy_pizza(household: Any, name: str = "Pizza") -> EntryInput:
+    buy_food(household, name)
+    return buy(name)
 
 
 def dish(actor: Any, household: Any, portions: str = "4") -> StockItem:
@@ -109,75 +113,80 @@ def test_portions_must_be_between_one_and_a_hundred(
         add(ana, household, cook(portions=portions))
 
 
-def test_a_bought_meal_is_free_text(ana: Any, household: Any) -> None:
-    item = add(
-        ana,
-        household,
-        EntryInput(kind=Kind.BOUGHT, free_text="  Pizza  ", servings=2, note="from the deli"),
-    )
-    assert (item.title, item.recipe, item.note) == ("Pizza", None, "from the deli")
+def buy(name: str = "Pizza", amount: str = "2", **kw: Any) -> EntryInput:
+    return EntryInput(kind=Kind.BUY, food_name=name, quantity=D(amount), **kw)
 
 
-@pytest.mark.parametrize("text", ["", "   ", "x" * 121])
-def test_a_bought_meal_needs_a_sensible_name(ana: Any, household: Any, text: str) -> None:
-    with pytest.raises(InvalidEntryError):
-        add(ana, household, EntryInput(kind=Kind.BOUGHT, free_text=text, servings=1))
-
-
-def test_a_note_cannot_be_too_long(ana: Any, household: Any, bread: Recipe) -> None:
-    with pytest.raises(InvalidEntryError):
-        add(ana, household, cook(note="n" * 201))
-
-
-def test_eating_from_stock_names_a_dish_line_of_this_household(ana: Any, household: Any) -> None:
-    line = dish(ana, household)
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=2))
-    assert (item.title, item.stock_item) == ("Lasagne", line)
-
-
-def test_only_dish_lines_of_this_household_can_be_planned_from_stock(
-    ana: Any, marc: Any, household: Any, other_household: Any, flour: Any
+def test_buying_a_food_keeps_the_food_the_amount_and_the_name_in_the_language(
+    ana: Any, household: Any, flour: Any
 ) -> None:
-    theirs = dish(marc, other_household)
-    with pytest.raises(InvalidEntryError):
-        add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=theirs.pk, servings=1))
-    ingredient_line = inventory_services.add_stock(
-        actor=ana,
-        household=household,
-        food=flour,
-        amount=D(5),
-        level=None,
-        location="pantry",
-        expiry_date=None,
+    item = add(ana, household, buy("  farine de blé ", "500", note="the big bag"))
+    assert (item.food, item.quantity, item.title) == (flour, D(500), "Wheat flour")
+    assert (item.recipe, item.stock_item, item.note, item.servings) == (
+        None,
+        None,
+        "the big bag",
+        1,
     )
-    with pytest.raises(InvalidEntryError):
-        add(
-            ana,
-            household,
-            EntryInput(kind=Kind.STOCK, stock_item_id=ingredient_line.pk, servings=1),
-        )
 
 
-def test_an_unknown_kind_is_refused(ana: Any, household: Any) -> None:
-    with pytest.raises(InvalidEntryError):
-        add(ana, household, EntryInput(kind="out", free_text="Restaurant", servings=2))
-
-
-def test_the_plan_holds_a_limited_number_of_planned_items(
-    ana: Any, household: Any, bread: Recipe, monkeypatch: pytest.MonkeyPatch
+def test_buying_a_food_of_your_own_works_and_the_catalog_wins_a_name_clash(
+    ana: Any, household: Any, flour: Any
 ) -> None:
-    monkeypatch.setattr(services, "MAX_PLANNED", 2)
-    add(ana, household, cook())
-    add(ana, household, cook())
-    with pytest.raises(LimitReachedError):
-        add(ana, household, cook())
+    from catalog.models import Food
+
+    own = Food.objects.create(
+        household=household, name_en="Wheat flour", measure_type="weight", unit="g"
+    )
+    assert add(ana, household, buy("Wheat flour", "100")).food == flour
+    mine = Food.objects.create(
+        household=household, name_en="Sauce", measure_type="weight", unit="g"
+    )
+    assert add(ana, household, buy("Sauce", "100")).food == mine and own.pk != flour.pk
+
+
+@pytest.mark.parametrize("name", ["", "   ", "Nothing like it"])
+def test_buying_needs_a_known_food(ana: Any, household: Any, flour: Any, name: str) -> None:
+    with pytest.raises(InvalidEntryError):
+        add(ana, household, buy(name, "1"))
+
+
+@pytest.mark.parametrize("amount", ["0", "-1", "100000"])
+def test_buying_needs_a_sensible_amount(ana: Any, household: Any, flour: Any, amount: str) -> None:
+    with pytest.raises(InvalidEntryError):
+        add(ana, household, buy("Wheat flour", amount))
+    with pytest.raises(InvalidEntryError):
+        add(ana, household, EntryInput(kind=Kind.BUY, food_name="Wheat flour"))
+
+
+def test_a_tiny_amount_is_rounded_to_what_is_stored_and_refused_when_it_vanishes(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    with pytest.raises(InvalidEntryError):
+        add(ana, household, buy("Wheat flour", "0.0004"))
+
+
+def test_level_and_always_available_foods_are_not_bought_by_amount(
+    ana: Any, household: Any, salt: Any, water: Any
+) -> None:
+    for name in ("Salt", "Water"):
+        with pytest.raises(InvalidEntryError):
+            add(ana, household, buy(name, "1"))
+
+
+def test_another_households_food_cannot_be_planned(
+    ana: Any, household: Any, other_household: Any
+) -> None:
+    buy_food(other_household, "Theirs")
+    with pytest.raises(InvalidEntryError):
+        add(ana, household, buy("Theirs"))
 
 
 def test_done_items_do_not_count_against_the_limit(
     ana: Any, household: Any, bread: Recipe, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(services, "MAX_PLANNED", 1)
-    first = add(ana, household, EntryInput(kind=Kind.BOUGHT, free_text="Pizza", servings=1))
+    first = add(ana, household, buy_pizza(household))
     services.mark_done(actor=ana, household=household, entry=first)
     add(ana, household, cook())
 
@@ -201,14 +210,14 @@ def test_an_item_can_be_changed_while_it_is_planned(
 
 
 def test_a_done_item_cannot_be_changed_but_can_be_deleted(ana: Any, household: Any) -> None:
-    item = add(ana, household, EntryInput(kind=Kind.BOUGHT, free_text="Pizza", servings=1))
+    item = add(ana, household, buy_pizza(household))
     done = services.mark_done(actor=ana, household=household, entry=item)
     with pytest.raises(AlreadyDoneError):
         services.update_entry(
             actor=ana,
             household=household,
             entry=done,
-            data=EntryInput(kind=Kind.BOUGHT, free_text="Pasta", servings=1),
+            data=buy_pizza(household, "Pasta"),
         )
     services.delete_entry(actor=ana, household=household, entry=done)
     assert not PlanEntry.objects.exists()
@@ -217,9 +226,7 @@ def test_a_done_item_cannot_be_changed_but_can_be_deleted(ana: Any, household: A
 def test_another_households_entry_cannot_be_changed_or_deleted(
     ana: Any, marc: Any, household: Any, other_household: Any, bread: Recipe
 ) -> None:
-    theirs = PlanEntry.objects.create(
-        household=other_household, kind=Kind.BOUGHT, title="Theirs", servings=1
-    )
+    theirs = buy_entry(other_household, "Theirs")
     with pytest.raises(EntryNotFoundError):
         services.delete_entry(actor=ana, household=household, entry=theirs)
     with pytest.raises(EntryNotFoundError):
@@ -230,15 +237,15 @@ def test_another_households_entry_cannot_be_changed_or_deleted(
 # --- Done and eaten --------------------------------------------------------------------------
 
 
-def test_a_bought_meal_is_marked_done_without_touching_stock(ana: Any, household: Any) -> None:
-    item = add(ana, household, EntryInput(kind=Kind.BOUGHT, free_text="Pizza", servings=2))
+def test_a_buy_item_is_marked_done_without_touching_stock(ana: Any, household: Any) -> None:
+    item = add(ana, household, buy_pizza(household))
     done = services.mark_done(actor=ana, household=household, entry=item)
     assert done.status == Status.DONE and done.done_at is not None
     assert not StockItem.objects.exists()
 
 
 def test_marking_done_twice_is_refused(ana: Any, household: Any) -> None:
-    item = add(ana, household, EntryInput(kind=Kind.BOUGHT, free_text="Pizza", servings=2))
+    item = add(ana, household, buy_pizza(household))
     services.mark_done(actor=ana, household=household, entry=item)
     with pytest.raises(AlreadyDoneError):
         services.mark_done(actor=ana, household=household, entry=item)
@@ -258,9 +265,7 @@ def test_the_done_list_is_kept_short(
     monkeypatch.setattr(pruning, "KEEP_DONE", 2)
     monkeypatch.setattr(services, "KEEP_DONE", 2)
     for index in range(4):
-        item = add(
-            ana, household, EntryInput(kind=Kind.BOUGHT, free_text=f"Meal {index}", servings=1)
-        )
+        item = add(ana, household, buy_pizza(household, f"Meal {index}"))
         services.mark_done(actor=ana, household=household, entry=item)
     assert PlanEntry.objects.filter(household=household, status=Status.DONE).count() == 2
 

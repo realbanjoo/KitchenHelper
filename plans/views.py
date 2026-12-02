@@ -1,4 +1,4 @@
-"""Plan pages: the list, adding, changing and removing items, finishing a bought meal."""
+"""Plan pages: the list, adding, changing and removing items, finishing an item to buy."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views import View
 
+from catalog.measures import MeasureType
+from catalog.models import Food, visible_foods
 from core.errors import DomainError
 from households.errors import PermissionDeniedError
 from households.mixins import HouseholdMemberRequiredMixin
@@ -26,7 +28,7 @@ KIND_CHOICES = (
     (Kind.COOK, _("Cook a recipe")),
     (Kind.PREP, _("Meal prep session")),
     (Kind.STOCK, _("Eat a prepared dish from stock")),
-    (Kind.BOUGHT, _("A bought meal")),
+    (Kind.BUY, _("Buy a food")),
 )
 
 
@@ -99,6 +101,15 @@ class EntryFormView(PlanPageView):
         self, request: HttpRequest, form: forms.EntryForm, error: str = ""
     ) -> HttpResponse:
         names = [row.label for row in recipe_queries.recipes_for_household(self.household)]
+        foods = sorted(
+            {
+                food.display_name
+                for food in Food.objects.filter(visible_foods(self.household)).exclude(
+                    measure_type=MeasureType.LEVEL
+                )
+                if not food.always_available
+            }
+        )
         return self.page(
             request,
             "plans/entry_form.html",
@@ -107,6 +118,7 @@ class EntryFormView(PlanPageView):
             kind=self.kind(),
             error=error,
             recipe_names=names if form.kind in forms.RECIPE_KINDS else [],
+            food_names=foods if form.kind == Kind.BUY else [],
             submit_label=self.submit_label,
             back_url=self.url("plan"),
             back_label=_("Plan"),
@@ -221,7 +233,7 @@ class DeleteView(PlanPageView):
 
 
 class DoneView(PlanPageView):
-    """Finish a bought meal. POST only."""
+    """Finish an item to buy. POST only."""
 
     http_method_names = ["post"]
 

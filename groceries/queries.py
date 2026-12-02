@@ -1,8 +1,8 @@
 """The grocery list, worked out from the plan and the stock every time it is read.
 
 Nothing is stored, so the list is always live: it is what the plan needs that stock does not
-cover (merged across plan items), the level foods that are out, the ready meals planned as
-"bought", and the required tools the household does not own.
+cover (merged across plan items), the food planned to buy, the level foods that are out, and
+the required tools the household does not own.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from catalog.models import AISLE_ORDER, Aisle, Food
 from core.i18n import normalize
 from groceries.suggestions import suggest_purchase
 from households.models import Household
-from inventory.defaults import Suggestion, format_quantity, suggest_dish
+from inventory.defaults import Suggestion, format_quantity
 from inventory.models import StockItem
 from plans import coverage as plan_coverage
 from plans.coverage import stock_key
@@ -43,16 +43,6 @@ class GroceryLine:
 
 
 @dataclass(frozen=True)
-class MealLine:
-    """A ready meal planned as "bought"."""
-
-    entry: PlanEntry
-    title: str
-    portions: int
-    suggestion: Suggestion
-
-
-@dataclass(frozen=True)
 class ToolLine:
     """A required tool the household does not own. ``key`` is None for a custom tool."""
 
@@ -69,13 +59,12 @@ class ToolLine:
 class GroceryList:
     ingredients: tuple[GroceryLine, ...]
     running_out: tuple[GroceryLine, ...]
-    meals: tuple[MealLine, ...]
     tools: tuple[ToolLine, ...]
     plan_order: tuple[str, ...] = ()  # titles of the planned items, in the order they were added
 
     @property
     def is_empty(self) -> bool:
-        return not (self.ingredients or self.running_out or self.meals or self.tools)
+        return not (self.ingredients or self.running_out or self.tools)
 
     @property
     def signature(self) -> str:
@@ -84,9 +73,8 @@ class GroceryList:
             f"{line.key}={line.missing if line.missing is not None else ''}"
             for line in (*self.ingredients, *self.running_out)
         )
-        meals = sorted(str(meal.entry.pk) for meal in self.meals)
         tools = sorted(tool.token for tool in self.tools)
-        return f"{','.join(keys)}|{','.join(meals)}|{','.join(tools)}"
+        return f"{','.join(keys)}|{','.join(tools)}"
 
 
 def _purchase(item: Food, missing: Decimal | None, day: date) -> Suggestion:
@@ -115,6 +103,19 @@ def _merge_shortages(
 ) -> dict[str, _Merged]:
     merged: dict[str, _Merged] = {}
     for entry in entries:
+        if (
+            entry.kind == Kind.BUY
+            and entry.food is not None
+            and entry.quantity is not None
+            and entry.food.measure_type != MeasureType.LEVEL
+            and not entry.food.always_available
+        ):  # a food changed to level or always at hand since it was planned is not listed
+            line = merged.setdefault(
+                stock_key(entry.food.pk), _Merged(entry.food, entry.food.display_name, None, [])
+            )
+            line.missing = (line.missing or Decimal(0)) + entry.quantity
+            if entry.title not in line.needed_for:
+                line.needed_for.append(entry.title)
         found = covered.get(entry.pk)
         for shortage in found.short if found else ():
             item = shortage.food
@@ -163,7 +164,7 @@ def grocery_list(household: Household, *, today: date | None = None) -> GroceryL
     day = today if today is not None else timezone.localdate()
     entries = list(
         PlanEntry.objects.filter(household=household, status=Status.PLANNED).select_related(
-            "recipe"
+            "recipe__output_food", "food"
         )
     )
     covered = plan_coverage.coverage(household, entries)
@@ -183,15 +184,9 @@ def grocery_list(household: Household, *, today: date | None = None) -> GroceryL
         for key, line in merged.items()
     ]
     running = _running_out(household, set(merged), day)
-    meals = [
-        MealLine(entry, entry.title, entry.servings, suggest_dish())
-        for entry in entries
-        if entry.kind == Kind.BOUGHT
-    ]
     return GroceryList(
         ingredients=tuple(sorted(to_buy, key=lambda line: normalize(line.label))),
         running_out=tuple(sorted(running, key=lambda line: normalize(line.label))),
-        meals=tuple(meals),
         tools=tuple(sorted(_tools(entries, covered), key=lambda tool: normalize(tool.label))),
         plan_order=tuple(dict.fromkeys(entry.title for entry in entries)),
     )

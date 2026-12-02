@@ -105,8 +105,6 @@ def _report(request: HttpRequest, result: services.ShoppingResult) -> None:
     parts = []
     if result.ingredients:
         parts.append(_("Added to your stock: %(items)s.") % {"items": join(result.ingredients)})
-    if result.meals:
-        parts.append(_("Ready meals in your stock: %(items)s.") % {"items": join(result.meals)})
     if result.tools:
         names = ", ".join(line.label for line in result.tools)
         parts.append(_("Tools you own now: %(items)s.") % {"items": names})

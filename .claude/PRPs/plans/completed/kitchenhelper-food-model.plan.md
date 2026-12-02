@@ -195,9 +195,9 @@ uv run pytest -m e2e -q
 Also before F1 ships: run the migrations on a copy of the preview database (`backups` module restore into a scratch directory) and check that the catalog survives and the household tables are empty as intended.
 
 ## Acceptance Criteria
-- [ ] F1: one Food model; every screen says food; stock, recipes, plan, grocery list and suggestions work on it; the new complete catalog seeds cleanly; migration run on a copy of the preview database
-- [ ] F2: every recipe has an output food; catalog recipes use catalog foods only; cooking stores the output; the starter catalog stays complete
-- [ ] F3: buy food from the plan; planned meal prep output covers other recipes' needs and the grocery list
+- [x] F1: one Food model; every screen says food; stock, recipes, plan, grocery list and suggestions work on it; the new complete catalog seeds cleanly; migration run on a copy of the preview database
+- [x] F2: every recipe has an output food; catalog recipes use catalog foods only; cooking stores the output; the starter catalog stays complete
+- [x] F3: buy food from the plan; planned meal prep output covers other recipes' needs and the grocery list
 - [ ] No leftover `Ingredient`, `CustomIngredient`, `StockKind`, `KnownDish` in code or tests; French complete; 320 px clean; ruff, mypy, bandit clean; coverage at least 80%
 
 ## Risks
@@ -212,7 +212,8 @@ Also before F1 ships: run the migrations on a copy of the preview database (`bac
 
 ## Progress
 - **F1 (food model): implemented** (see `.claude/PRPs/reports/kitchenhelper-food-model-f1-report.md`). Not yet in F1, moved to F2: the **complete** catalog (output foods for the 12 recipes and the cooked staples' recipes); F1 converts the starter files to the new format and checks every recipe line against `foods.csv`.
-- F2 (recipe outputs) and F3 (buy food, planned cooked food): not started.
+- **F2 (recipe outputs): implemented** (PR #34, report `kitchenhelper-food-model-f2-report.md`).
+- **F3 (buy food, planned cooked food): implemented** (report `kitchenhelper-food-model-f3-report.md`).
 
 ## Notes
 - This supersedes the Part B section of `kitchenhelper-smart-suggestions.plan.md` (outputs on recipes, planned output in the balance); that plan's Part A is done (PR #32).

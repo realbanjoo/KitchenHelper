@@ -18,6 +18,7 @@ from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput
+from tests.helpers import buy_entry
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -331,9 +332,7 @@ def test_a_removed_recipe_or_a_wrong_kind_goes_back_to_the_plan_with_a_message(
     client: Client, ana: Any, household: Any, pancakes: Recipe
 ) -> None:
     orphan = planned(household, pancakes)
-    bought = PlanEntry.objects.create(
-        household=household, kind=Kind.BOUGHT, title="Pizza", servings=1
-    )
+    bought = buy_entry(household)
     pancakes.delete()
     client.force_login(ana)
     for entry in (orphan, bought):
@@ -408,9 +407,7 @@ def test_eating_is_for_stock_items_of_this_household_only(
     client: Client, ana: Any, household: Any, other_household: Any, pancakes: Recipe
 ) -> None:
     cook_entry = planned(household, pancakes)
-    theirs = PlanEntry.objects.create(
-        household=other_household, kind=Kind.BOUGHT, title="x", servings=1
-    )
+    theirs = buy_entry(other_household, "x")
     client.force_login(ana)
     assert client.get(url("eat", household, theirs)).status_code == 404
     response = client.get(url("eat", household, cook_entry), follow=True)
@@ -613,7 +610,7 @@ def test_plan_this_carries_the_servings_being_viewed(
         ("cook", "Cook a recipe"),
         ("prep", "Meal prep session"),
         ("stock", "Eat a prepared dish from stock"),
-        ("bought", "A bought meal"),
+        ("buy", "Buy a food"),
     ],
 )
 def test_the_add_form_names_the_kind_that_was_chosen(

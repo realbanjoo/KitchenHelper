@@ -220,3 +220,36 @@ def test_the_card_reports_every_flagged_key_and_dish_even_when_limited(
     stock(ana, household, onion, "3", expiry_date=days(1))
     result = queries.use_soon(household, only=f"f:{milk.pk}")
     assert result.keys == {f"f:{milk.pk}", f"f:{onion.pk}"} and len(result.items) == 1
+
+
+def test_an_idea_counts_food_a_planned_meal_prep_will_make(
+    ana: Any, household: Any, milk: Any, flour: Any
+) -> None:
+    from catalog.models import Food
+    from recipes import services as recipe_services
+    from recipes.services import RecipeInput
+
+    Food.objects.create(
+        key="cooked_rice", name_en="Cooked rice", name_fr="Riz cuit", measure_type="weight",
+        unit="g", default_location="fridge",
+    )  # fmt: skip
+    stock(ana, household, milk, "800", expiry_date=days(1))
+    batch = recipe_services.create_recipe(
+        actor=ana,
+        household=household,
+        data=RecipeInput(
+            "Rice batch", 4, None, None, None, (IngredientInput("Wheat flour", D(10)),), (), (),
+            output_food="Cooked rice", output_amount=D(600),
+        ),
+    )  # fmt: skip
+    pudding = recipe(
+        ana,
+        household,
+        "Rice pudding",
+        (IngredientInput("Milk", D(200)), IngredientInput("Cooked rice", D(150))),
+    )
+    (idea,) = soon(household).ideas
+    assert (idea.recipe, idea.missing) == (pudding, 1)  # the rice is still missing
+    plan(household, batch, kind=Kind.PREP)
+    (idea,) = soon(household).ideas
+    assert (idea.recipe, idea.missing) == (pudding, 0)

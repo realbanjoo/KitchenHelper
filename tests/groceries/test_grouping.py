@@ -9,7 +9,6 @@ from django.utils import timezone, translation
 
 from catalog.models import Food
 from groceries import queries
-from plans.models import Kind
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe
 
@@ -103,7 +102,7 @@ def test_a_recipe_with_nothing_to_buy_has_no_section(
     ]
 
 
-def test_ready_meals_and_running_out_stay_out_of_both_groupings(
+def test_running_out_stays_out_of_both_groupings(
     ana: Any, household: Any, shop: dict[str, Any], salt: Any
 ) -> None:
     from catalog.measures import Level
@@ -113,11 +112,9 @@ def test_ready_meals_and_running_out_stay_out_of_both_groupings(
         actor=ana, household=household, food=salt, amount=None, level=Level.OUT,
         location="pantry", expiry_date=None,
     )  # fmt: skip
-    plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
     grocery = queries.grocery_list(household)
     assert [line.label for line in grocery.running_out] == ["Salt"]
     assert queries.by_aisle(grocery) == () and queries.by_recipe(grocery) == ()
-    assert [meal.title for meal in grocery.meals] == ["Pizza"]
 
 
 def test_grouping_never_changes_the_signature(

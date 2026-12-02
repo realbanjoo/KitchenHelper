@@ -6,6 +6,7 @@ A fixed number of queries, however big the stock, the plan or the recipe list is
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -162,7 +163,10 @@ def _classify(
 
 
 def _ideas(
-    household: Household, wanted: dict[str, _Held], planned_recipes: set[int]
+    household: Household,
+    wanted: dict[str, _Held],
+    planned_recipes: set[int],
+    outputs: Sequence[coverage.Output] = (),
 ) -> tuple[Idea, ...]:
     """Recipes using the most of what is expiring, then missing the least from stock."""
     food_ids = [f.item.pk for f in wanted.values()]
@@ -186,7 +190,8 @@ def _ideas(
         keys = {stock_key(line.food_id) for line in found}
         uses = tuple(sorted((w.label for k, w in wanted.items() if k in keys), key=normalize))
         needs = coverage.needs_of(recipe, recipe.servings, found)
-        short = coverage.balance([(recipe.pk, needs)], stock)[recipe.pk]
+        # A negative id never matches the plan item that makes some of the food.
+        short = coverage.balance([(-recipe.pk, needs)], stock, outputs)[-recipe.pk]
         ideas.append(Idea(recipe, recipe.name_for(language), uses, len(short)))
     ideas.sort(key=lambda idea: (-len(idea.uses), idea.missing, normalize(idea.label)))
     return tuple(ideas[:MAX_IDEAS])
@@ -229,7 +234,7 @@ def use_soon(
     held = _expiring(household, day)
     entries = list(
         PlanEntry.objects.filter(household=household, status=Status.PLANNED).select_related(
-            "recipe"
+            "recipe__output_food"
         )
     )
     flagged = _classify(held, coverage.plan_needs(entries), day)
@@ -240,7 +245,7 @@ def use_soon(
         only_label = flagged[0].label
     wanted = {item.key: held[item.key] for item in flagged}
     planned_recipes = {entry.recipe_id for entry in entries if entry.recipe_id is not None}
-    ideas = _ideas(household, wanted, planned_recipes)
+    ideas = _ideas(household, wanted, planned_recipes, coverage.planned_outputs(entries))
     all_dishes = _dishes(household, day)
     dishes = () if only_label else all_dishes
     if not (flagged or dishes):

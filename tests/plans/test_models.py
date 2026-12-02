@@ -51,7 +51,8 @@ def test_the_database_refuses_impossible_entries(household: Any, bad: dict[str, 
     "bad",
     [
         {"kind": "out"},
-        {"kind": Kind.BOUGHT, "recipe": "recipe"},
+        {"kind": Kind.BUY, "recipe": "recipe"},
+        {"kind": Kind.BUY},  # buying needs a food and an amount
         {"kind": Kind.COOK, "stock": True},
         {"kind": Kind.STOCK, "recipe": "recipe"},
     ],

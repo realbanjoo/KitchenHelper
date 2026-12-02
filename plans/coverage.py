@@ -64,29 +64,85 @@ class Coverage:
     short: tuple[Shortage, ...]
     missing_tools: tuple[str, ...]
     missing_tool_views: tuple[ToolView, ...] = ()
+    from_plan: tuple[FromPlan, ...] = ()
+
+
+@dataclass(frozen=True)
+class Output:
+    """Food a planned meal prep will make: ``amount`` of the food ``key``, for ``title``."""
+
+    producer: int
+    key: str
+    amount: Decimal
+    title: str
+
+
+@dataclass
+class _Slot:
+    """What is left of one planned output while the plan is walked."""
+
+    output: Output
+    free: Decimal
+
+
+@dataclass(frozen=True)
+class FromPlan:
+    """A need covered by food another planned item will make."""
+
+    label: str
+    text: str
+    producer: str
 
 
 def balance(
-    items: Sequence[tuple[int, Sequence[Need]]], stock: Stock
+    items: Sequence[tuple[int, Sequence[Need]]], stock: Stock, outputs: Sequence[Output] = ()
 ) -> dict[int, tuple[Shortage, ...]]:
     """Walk the items in order, taking from stock; report what each could not get."""
+    return {item_id: found[0] for item_id, found in walk(items, stock, outputs).items()}
+
+
+def walk(
+    items: Sequence[tuple[int, Sequence[Need]]], stock: Stock, outputs: Sequence[Output] = ()
+) -> dict[int, tuple[tuple[Shortage, ...], tuple[FromPlan, ...]]]:
+    """Like ``balance``, and also say what planned output covered.
+
+    Stock is taken first, then the food other planned items will make (never an item's own).
+    """
     left = dict(stock.amounts)
-    result: dict[int, tuple[Shortage, ...]] = {}
+    pool = [_Slot(output, output.amount) for output in outputs]
+    result: dict[int, tuple[tuple[Shortage, ...], tuple[FromPlan, ...]]] = {}
     for item_id, needs in items:
         shortages: list[Shortage] = []
+        planned: list[FromPlan] = []
         for need in needs:
             if need.amount is None:  # a level food: only "out" or absent counts as short
                 if need.key not in stock.levels_available:
                     shortages.append(_shortage(need, None, level_label(Level.OUT)))
                 continue
             have = left.get(need.key, ZERO)
-            if have >= need.amount:
-                left[need.key] = have - need.amount
-                continue
-            left[need.key] = ZERO
-            missing = need.amount - have
-            shortages.append(_shortage(need, missing, format_quantity(need.measure, missing, None)))
-        result[item_id] = tuple(shortages)
+            taken = min(have, need.amount)
+            left[need.key] = have - taken
+            missing = need.amount - taken
+            for slot in pool:
+                if missing <= ZERO:
+                    break
+                if slot.output.key != need.key or slot.output.producer == item_id:
+                    continue
+                used = min(slot.free, missing)
+                if used <= ZERO:
+                    continue
+                slot.free -= used
+                missing -= used
+                planned.append(
+                    FromPlan(
+                        need.label, format_quantity(need.measure, used, None), slot.output.title
+                    )
+                )
+            if missing > ZERO:
+                shortages.append(
+                    _shortage(need, missing, format_quantity(need.measure, missing, None))
+                )
+        result[item_id] = (tuple(shortages), tuple(planned))
     return result
 
 
@@ -173,6 +229,20 @@ def plan_needs(entries: Sequence[PlanEntry]) -> dict[str, Decimal | None]:
     return totals
 
 
+def planned_outputs(entries: Sequence[PlanEntry]) -> list[Output]:
+    """The food the planned meal prep items will make (a plain cook keeps none of it)."""
+    return [
+        Output(
+            entry.pk,
+            stock_key(entry.recipe.output_food_id),
+            scale_amount(entry.recipe.output_amount, entry.recipe.servings, entry.servings),
+            entry.title,
+        )
+        for entry in entries
+        if entry.status == Status.PLANNED and entry.kind == Kind.PREP and entry.recipe is not None
+    ]
+
+
 def coverage(household: Household, entries: Sequence[PlanEntry]) -> dict[int, Coverage]:
     """What each planned cook or prep item lacks. Pass entries with ``recipe`` already loaded.
 
@@ -185,17 +255,20 @@ def coverage(household: Household, entries: Sequence[PlanEntry]) -> dict[int, Co
     lines = lines_of(list(recipes.values()))
     tools = recipe_queries.tool_status(household, list(recipes.values())) if recipes else {}
     ordered = sorted(planned, key=lambda entry: entry.pk)
-    shortages = balance(
+    shortages = walk(
         [
             (entry.pk, _needs_of(entry, lines.get(entry.recipe.pk, []) if entry.recipe else []))
             for entry in ordered
         ],
         stock_of(household),
+        planned_outputs(ordered),
     )
     result: dict[int, Coverage] = {}
     for entry in ordered:
         views = tools.get(entry.recipe.pk, ()) if entry.recipe is not None else ()
         lacking = tuple(view for view in views if view.required and not view.owned)
         missing_tools = tuple(view.label for view in lacking)
-        result[entry.pk] = Coverage(shortages[entry.pk], missing_tools, lacking)
+        result[entry.pk] = Coverage(
+            *shortages[entry.pk][:1], missing_tools, lacking, shortages[entry.pk][1]
+        )
     return result

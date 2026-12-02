@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:32+0000\n"
+"POT-Creation-Date: 2026-12-02 10:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -503,9 +503,6 @@ msgstr "Acheté"
 msgid "Amount"
 msgstr "Quantité"
 
-msgid "Portions"
-msgstr "Portions"
-
 msgid "I own it now"
 msgstr "Je l'ai maintenant"
 
@@ -525,23 +522,14 @@ msgstr "pour %(names)s"
 msgid "%(amount)s needed"
 msgstr "%(amount)s nécessaires"
 
-msgid "portions"
-msgstr "portions"
-
 msgid "Give an amount."
 msgstr "Indiquez une quantité."
-
-msgid "Give the portions."
-msgstr "Indiquez les portions."
 
 msgid "Tick what you bought."
 msgstr "Cochez ce que vous avez acheté."
 
 msgid "Something measured by level has no amount."
 msgstr "Un article mesuré par niveau n'a pas de quantité."
-
-msgid "That meal is no longer on your list."
-msgstr "Ce plat n'est plus sur votre liste."
 
 #, python-format
 msgid "That is too many lines at once (the limit is %(max)d)."
@@ -601,9 +589,6 @@ msgstr "À acheter"
 msgid "Running out"
 msgstr "Bientôt épuisé"
 
-msgid "Ready meals"
-msgstr "Plats tout prêts"
-
 msgid "Tools"
 msgstr "Outils"
 
@@ -616,10 +601,6 @@ msgstr "Votre liste a changé pendant vos courses. Vérifiez-la de nouveau."
 #, python-format
 msgid "Added to your stock: %(items)s."
 msgstr "Ajouté à votre stock : %(items)s."
-
-#, python-format
-msgid "Ready meals in your stock: %(items)s."
-msgstr "Plats prêts dans votre stock : %(items)s."
 
 #, python-format
 msgid "Tools you own now: %(items)s."
@@ -1023,6 +1004,9 @@ msgstr "Sans raison"
 msgid "Dish"
 msgstr "Plat"
 
+msgid "Portions"
+msgstr "Portions"
+
 msgid "Measured"
 msgstr "Mesuré"
 
@@ -1274,6 +1258,9 @@ msgstr ""
 "Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez "
 "simplement Ajouter."
 
+msgid "portions"
+msgstr "portions"
+
 #, python-format
 msgid "Edit %(name)s"
 msgstr "Modifier %(name)s"
@@ -1425,6 +1412,12 @@ msgstr "plus rien"
 msgid "one level lower"
 msgstr "un niveau en dessous"
 
+msgid "Food"
+msgstr "Aliment"
+
+msgid "Amount (g, ml or pieces; portions for a dish)"
+msgstr "Quantité (g, ml ou pièces ; portions pour un plat)"
+
 msgid "Cook"
 msgstr "Cuisiner"
 
@@ -1434,8 +1427,8 @@ msgstr "Batch cooking"
 msgid "Eat from stock"
 msgstr "Manger du stock"
 
-msgid "Bought meal"
-msgstr "Plat acheté"
+msgid "Buy food"
+msgstr "Acheter un aliment"
 
 msgid "Planned"
 msgstr "Prévu"
@@ -1448,6 +1441,17 @@ msgid "“%(name)s” is not one of your recipes. Pick one from the suggestions.
 msgstr ""
 "« %(name)s » n'est pas une de vos recettes. Choisissez-en une dans les "
 "suggestions."
+
+#, python-format
+msgid "“%(name)s” is not in the food list. Pick one from the suggestions."
+msgstr "« %(name)s » n’est pas dans la liste des aliments. Choisissez-en un dans les suggestions."
+
+#, python-format
+msgid "%(name)s is not bought by amount. It shows on the list when it runs out."
+msgstr "%(name)s ne s’achète pas par quantité. Il apparaît sur la liste quand il est épuisé."
+
+msgid "Give an amount above zero."
+msgstr "Indiquez une quantité supérieure à zéro."
 
 #, python-format
 msgid "Give it a name of at most %(max)d characters."
@@ -1486,6 +1490,13 @@ msgstr "Il manque :"
 
 msgid "Covered by your stock"
 msgstr "Couvert par votre stock"
+
+msgid "and your plan"
+msgstr "et votre plan"
+
+#, python-format
+msgid "%(food)s: %(text)s from your plan (%(maker)s)"
+msgstr "%(food)s : %(text)s prévus dans votre plan (%(maker)s)"
 
 #, python-format
 msgid "Missing tool: %(names)s"
@@ -1549,8 +1560,13 @@ msgid "What you made"
 msgstr "Ce que vous avez préparé"
 
 #, python-format
-msgid "This recipe makes %(food)s. What you keep goes to your stock with an expiry date. Split it between places if you like."
-msgstr "Cette recette produit : %(food)s. Ce que vous gardez va dans votre stock avec une date de péremption. Répartissez-le entre plusieurs endroits si vous voulez."
+msgid ""
+"This recipe makes %(food)s. What you keep goes to your stock with an expiry "
+"date. Split it between places if you like."
+msgstr ""
+"Cette recette produit : %(food)s. Ce que vous gardez va dans votre stock "
+"avec une date de péremption. Répartissez-le entre plusieurs endroits si vous "
+"voulez."
 
 msgid "Split between places"
 msgstr "Répartir entre plusieurs endroits"
@@ -1601,8 +1617,8 @@ msgstr "Séance de batch cooking"
 msgid "Eat a prepared dish from stock"
 msgstr "Manger un plat préparé du stock"
 
-msgid "A bought meal"
-msgstr "Un plat acheté"
+msgid "Buy a food"
+msgstr "Acheter un aliment"
 
 msgid "Saved to your plan."
 msgstr "Enregistré dans votre planning."
@@ -1658,7 +1674,9 @@ msgid "Use the key of the food this recipe makes."
 msgstr "Indiquez la clé de l’aliment que cette recette produit."
 
 msgid "Give the amount made, above zero, in the unit of that food."
-msgstr "Indiquez la quantité produite, supérieure à zéro, dans l’unité de cet aliment."
+msgstr ""
+"Indiquez la quantité produite, supérieure à zéro, dans l’unité de cet "
+"aliment."
 
 #, python-format
 msgid "This recipe is not in %(file)s."
@@ -1713,9 +1731,6 @@ msgstr "Laissez vide pour un plat portant le nom de la recette."
 
 msgid "Amount made (in the unit of that food)"
 msgstr "Quantité produite (dans l’unité de cet aliment)"
-
-msgid "Food"
-msgstr "Aliment"
 
 msgid "Shown as"
 msgstr "Affiché comme"
@@ -1778,7 +1793,9 @@ msgstr "%(key)s a besoin d'une quantité en %(unit)s."
 
 #, python-format
 msgid "%(key)s cannot be made by a recipe (by level, or always at hand)."
-msgstr "%(key)s ne peut pas être produit par une recette (mesuré par niveau, ou toujours disponible)."
+msgstr ""
+"%(key)s ne peut pas être produit par une recette (mesuré par niveau, ou "
+"toujours disponible)."
 
 #, python-format
 msgid "Unknown tool: %(key)s"
