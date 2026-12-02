@@ -94,8 +94,8 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 ## Plans (`plans/`)
 
-- **One running plan per household, no dates, weeks or slots.** A `PlanEntry` is one planned item in the order added: cook, meal prep, eat a prepared dish from stock, or a bought meal. It keeps a title snapshot, so deleting its recipe never loses it. Done items move to "Recently done" (the last 10; `pruning.py` removes older ones).
-- **`coverage.py` is the shortfall engine.** A running balance over the plan in the order added: each item takes from stock totals in turn, so two items cannot count the same bag. Nothing is reserved. It returns structured shortages (ingredient, missing amount) because the grocery list is built from them. Cooked things are ordinary ingredients; there are no links between recipes.
+- **One running plan per household, no dates, weeks or slots.** A `PlanEntry` is one planned item in the order added: cook, meal prep, eat a prepared dish from stock, or buy a food (a food and an amount in its unit; `servings` is 1). It keeps a title snapshot, so deleting its recipe never loses it. Done items move to "Recently done" (the last 10; `pruning.py` removes older ones).
+- **`coverage.py` is the shortfall engine.** A running balance over the plan in the order added: each item takes from stock totals in turn, so two items cannot count the same bag. Nothing is reserved. It returns structured shortages (ingredient, missing amount) because the grocery list is built from them. Cooked things are ordinary foods and there are no links between recipes: the food a planned **meal prep** will make (`planned_outputs`, `Output`) is a future pool per food, used after stock and never by the item that makes it, whatever the plan order; `Coverage.from_plan` says what it covered (`walk` returns shortages and sources, `balance` shortages only).
 - **`cooking.py` applies what the cook agreed to, in one transaction.** `cook_suggestion` pre-fills the form (recipe scaled to the portions cooked, what stock holds, prepared portions to store); `cook_entry` takes ingredients earliest-expiring first (`inventory.consume`), steps a level ingredient down only if ticked, uses other stock lines, stores prepared portions with their recipe, and finishes the item. **Short stock never blocks**: it takes what exists and reports the rest.
 - **Rules live in `services.py`** (add, change, remove, mark done, eat from stock); views stay thin (`views.py`, `cook_views.py`); forms are in `forms.py` and `cook_forms.py`.
 - **Prepared dishes** are dish lines with a nullable `source_recipe` (kept when a line is split). `inventory` never imports `recipes` at runtime.
@@ -103,10 +103,10 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 ## Groceries (`groceries/`)
 
-- **The list is not stored.** `queries.grocery_list` derives it on every request from the plan (`plans.coverage`) and the stock: To buy (shortages merged across items), Running out (level lots at "out"), Ready meals (planned bought items) and Tools (required, missing). There are no manual items. Its `signature` captures what the review page was built from.
+- **The list is not stored.** `queries.grocery_list` derives it on every request from the plan (`plans.coverage`) and the stock: To buy (shortages merged across items), Running out (level lots at "out"), planned buy items (they join To buy as lines needed for that item) and Tools (required, missing). There are no manual items. Its `signature` captures what the review page was built from.
 - **Aisles:** `Food.aisle` (`catalog.models.Aisle`, in shopping-walk order). The `aisle` column of `foods.csv` is required.
 - **`suggestions.py`** proposes what to buy: the smallest pack multiple that covers the shortage, else the shortage rounded up; level items go back to "full".
-- **`services.record_shopping` is the only writer.** The list page is the checklist form: every row is editable on the spot (amount; place and expiry in a `<details>` whose summary shows the defaults), rows start unticked, "Tick all" is a small enhancement in `ui.js`, and "Add ticked items to stock" applies only the ticked rows in one transaction. `groceries:shop` just redirects to the list. The list groups by aisle (default) or by recipe (`?group=`, remembered in the session; `queries.by_aisle` / `by_recipe`): an ingredient needed by several recipes is one row, under the first. It recomputes the list and raises `StaleListError` if a line is no longer on it, and the view also rejects a changed signature. A bought ready meal becomes a dish line and its plan item turns into "eat from stock". Form field names come from line identity (`buy_i_<ingredient pk>`, `buy_m_<entry pk>`, `buy_t_<tool>`), never from position, so they do not depend on the language.
+- **`services.record_shopping` is the only writer.** The list page is the checklist form: every row is editable on the spot (amount; place and expiry in a `<details>` whose summary shows the defaults), rows start unticked, "Tick all" is a small enhancement in `ui.js`, and "Add ticked items to stock" applies only the ticked rows in one transaction. `groceries:shop` just redirects to the list. The list groups by aisle (default) or by recipe (`?group=`, remembered in the session; `queries.by_aisle` / `by_recipe`): an ingredient needed by several recipes is one row, under the first. It recomputes the list and raises `StaleListError` if a line is no longer on it, and the view also rejects a changed signature. Buying a food finishes the planned buy items for it. Form field names come from line identity (`buy_f_<food pk>`, `buy_t_<tool>`), never from position, so they do not depend on the language.
 - **Navigation:** the bar is Stock, Recipes, Plan, Groceries, More. "More" holds Tools and Members (`households/more.html`).
 - Matching planned cooked output against needs is Phase 6.
 
@@ -116,6 +116,36 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Used by the plan** means the planned cook and prep items need at least what the expiring lines hold (`plans.coverage.plan_needs`, built on the same `needs_of` as the shortfall engine); less is "partly" (the leftover is shown), none is "unused".
 - **Ideas** are the catalog's and the household's own recipes not already planned, ranked by how many expiring ingredients they use, then how many ingredients stock lacks, then name.
 - **Where it shows**: the Plan page and the Stock page share `suggestions/_use_soon.html`. On Stock, a line expiring soon has "Cook with this" (`?use=<ingredient key>`, validated against the expiring keys) that limits the card to that ingredient. `inventory` imports `suggestions` inside the view method so it never depends on recipes or plans at import time.
+
+## Offline (`core/static/core/sw.js`)
+
+The service worker saves household pages (`SAVED_PAGE`: `/households/` and `/h/<id>/` stock,
+recipes, plan, groceries, tools, more) except pages that create or invite (`NEVER_SAVED`) and any
+page with a query other than `group`. Only plain 200 HTML answers are saved, never a redirect (so a
+sign-in page is not stored under a household address). Network first, copies refreshed on every
+visit, at most `MAX_PAGES`, oldest dropped first. The saved copy has no flash messages and carries
+`<meta name="kh-saved">` (read by the banner). `offline-prefetch.js` fetches pages one and two taps
+away (sends `X-KH-Prefetch: 1`; `PrefetchMiddleware` keeps those requests from using up flash
+messages) at idle time. Ticks on the grocery list are kept in `localStorage` under the list's
+signature. Signing out, or seeing any signed-out page, clears saved pages and ticks.
+Bump `PAGES` or `STATIC` in `sw.js` only when the cache format changes. A new page worth keeping
+offline needs its path in `SAVED_PAGE` and in `WANTED` (`offline-prefetch.js`), and a GET with no
+side effects. Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
+off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`.
+
+### Making an action work offline
+
+A quick action (one tap or one short form, an existing item, no search or creation) can be saved
+on the phone when there is no signal. To allow one: add `data-offline-queue` to its form and
+`{% include "core/_offline_fields.html" with offline_label=... offline_next=... %}` inside it
+(`offline_next` is the saved page to return to); for a stock action set `offline_queue = True` on
+its view. The worker (`sendOrKeep` in `sw.js`) keeps a POST to `/h/<id>/...` that failed for lack
+of signal and carries `kh_queue=1`; `offline-queue.js` shows it as waiting and sends it with the
+`kh_request_id` the form got when it was submitted. `ProcessedRequestMiddleware` applies a request
+id once: it is kept only when the request redirected, so refusals and errors can be sent again.
+Replay goes through the normal view, so every rule in `services.py` still applies; a replay that
+is refused, shows a warning or re-shows the form is kept as failed. `tests/core/test_offline_forms.py`
+lists which pages carry the fields, so a new one is a deliberate choice.
 
 ## Errors and logging
 

@@ -188,6 +188,8 @@ class AddStockView(StockPageView):
 class ItemView(StockPageView):
     """Base for pages about one stock line of this household (404 for any other)."""
 
+    offline_queue = False  # set on the quick actions that may be saved offline
+
     def get_item(self) -> StockItem:
         return get_object_or_404(
             StockItem.objects.select_related("food"),
@@ -202,6 +204,9 @@ class ItemView(StockPageView):
     def form_page(self, request: HttpRequest, item: StockItem, **context: Any) -> HttpResponse:
         context.setdefault("back_url", self.stock_url)
         context.setdefault("back_label", _("Stock"))
+        if self.offline_queue:  # a quick action: it can be saved on the phone without signal
+            context.setdefault("offline_label", context.get("heading"))
+            context.setdefault("offline_next", self.stock_url)
         return self.page(request, "inventory/form_page.html", item=item, **context)
 
 
@@ -262,6 +267,8 @@ class StockEditView(ItemView):
 
 
 class StockUseView(ItemView):
+    offline_queue = True
+
     def _page(self, request: HttpRequest, item: StockItem, form: UseForm) -> HttpResponse:
         level = item.measure_type is MeasureType.LEVEL
         buttons = (
@@ -310,6 +317,8 @@ class StockUseView(ItemView):
 
 
 class StockMoveView(ItemView):
+    offline_queue = True
+
     def _page(self, request: HttpRequest, item: StockItem, form: MoveForm) -> HttpResponse:
         return self.form_page(
             request,
@@ -353,6 +362,8 @@ class StockMoveView(ItemView):
 
 
 class StockDiscardView(ItemView):
+    offline_queue = True
+
     def _page(self, request: HttpRequest, item: StockItem, form: DiscardForm) -> HttpResponse:
         return self.form_page(
             request,

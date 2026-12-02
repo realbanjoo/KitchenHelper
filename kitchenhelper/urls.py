@@ -20,3 +20,5 @@ urlpatterns = [
     path("", include("groceries.urls")),
     path("", include("core.urls")),
 ]
+
+handler500 = "core.views.server_error"

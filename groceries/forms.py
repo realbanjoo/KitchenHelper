@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
 from typing import Any
 
 from django import forms
@@ -14,8 +13,8 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import MeasureType
-from groceries.queries import GroceryLine, GroceryList, MealLine, ToolLine, by_aisle, by_recipe
-from groceries.services import BoughtIngredient, BoughtMeal, ShoppingInput
+from groceries.queries import GroceryLine, GroceryList, ToolLine, by_aisle, by_recipe
+from groceries.services import BoughtIngredient, ShoppingInput
 from inventory.defaults import Suggestion, plain_decimal
 from inventory.forms import LOCATION_CHOICES, amount_field
 
@@ -106,20 +105,8 @@ class ShoppingForm(forms.Form):
                 self.fields[f"amount_{k}"] = amount
             self.fields[f"place_{k}"] = _place(line.suggestion)
             self.fields[f"expiry_{k}"] = _expiry(line.suggestion)
-        for meal in grocery.meals:
-            k = self.meal_key(meal)
-            self.fields[f"buy_{k}"] = _ticked(_("Bought"))
-            portions = amount_field(_("Portions"), required=False)
-            portions.initial = Decimal(meal.portions)
-            self.fields[f"portions_{k}"] = portions
-            self.fields[f"place_{k}"] = _place(meal.suggestion)
-            self.fields[f"expiry_{k}"] = _expiry(meal.suggestion)
         for tool in grocery.tools:
             self.fields[f"buy_{self.tool_key(tool)}"] = _ticked(_("I own it now"))
-
-    @staticmethod
-    def meal_key(meal: MealLine) -> str:
-        return f"m_{meal.entry.pk}"
 
     @staticmethod
     def tool_key(tool: ToolLine) -> str:
@@ -177,19 +164,9 @@ class ShoppingForm(forms.Form):
         unit = str(line.item.unit)
         return self._row(line.label, hint, key, f"amount_{key}", unit, line.suggestion)
 
-    def _meal_row(self, meal: MealLine) -> Row:
-        key = self.meal_key(meal)
-        return self._row(
-            meal.title, "", key, f"portions_{key}", gettext("portions"), meal.suggestion
-        )
-
     @property
     def running_out_rows(self) -> list[Row]:
         return [self._ingredient_row(line) for line in self.grocery.running_out]
-
-    @property
-    def meal_rows(self) -> list[Row]:
-        return [self._meal_row(meal) for meal in self.grocery.meals]
 
     @property
     def tool_rows(self) -> list[ToolRow]:
@@ -222,7 +199,6 @@ class ShoppingForm(forms.Form):
     def error_links(self) -> list[tuple[str, str, str]]:
         """One (field id, line label, message) per field error, for links in the summary."""
         labels = {field_key(line.key): line.label for line in self.ingredient_lines}
-        labels |= {self.meal_key(meal): meal.title for meal in self.grocery.meals}
         links: list[tuple[str, str, str]] = []
         for name, errors in self.errors.items():
             if name not in self.fields:
@@ -234,7 +210,6 @@ class ShoppingForm(forms.Form):
     def _forget_unticked_rows(self, cleaned: dict[str, Any]) -> None:
         """A row that is not ticked is not applied, so a typo in it must not block the save."""
         rows = [field_key(line.key) for line in self.ingredient_lines]
-        rows += [self.meal_key(meal) for meal in self.grocery.meals]
         for key in rows:
             if cleaned.get(f"buy_{key}"):
                 continue
@@ -253,14 +228,6 @@ class ShoppingForm(forms.Form):
             name = f"amount_{k}"
             if name in self.fields and not cleaned.get(name) and name not in self.errors:
                 self.add_error(name, _("Give an amount."))
-        for meal in self.grocery.meals:
-            k = self.meal_key(meal)
-            if not cleaned.get(f"buy_{k}"):
-                continue
-            ticked = True
-            name = f"portions_{k}"
-            if not cleaned.get(name) and name not in self.errors:
-                self.add_error(name, _("Give the portions."))
         ticked = ticked or any(cleaned.get(f"buy_{self.tool_key(t)}") for t in self.grocery.tools)
         if not ticked and not self.errors:
             self.add_error(None, _("Tick what you bought."))
@@ -278,13 +245,5 @@ class ShoppingForm(forms.Form):
                         line.key, data.get(f"amount_{k}"), place, data.get(f"expiry_{k}")
                     )
                 )
-        meals = []
-        for meal in self.grocery.meals:
-            k = self.meal_key(meal)
-            if data.get(f"buy_{k}"):
-                place = data.get(f"place_{k}") or meal.suggestion.location.value
-                meals.append(
-                    BoughtMeal(meal.entry.pk, data[f"portions_{k}"], place, data.get(f"expiry_{k}"))
-                )
         tools = tuple(t.token for t in self.grocery.tools if data.get(f"buy_{self.tool_key(t)}"))
-        return ShoppingInput(tuple(ingredients), tuple(meals), tools)
+        return ShoppingInput(tuple(ingredients), tools)

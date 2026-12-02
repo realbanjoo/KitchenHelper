@@ -1,0 +1,21 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% trans "You are offline" %} · KitchenHelper</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem 1rem; line-height: 1.5;
+           background: #fbf6ec; color: #2b2118; }
+    main { max-width: 32rem; margin: 0 auto; }
+    @media (prefers-color-scheme: dark) { body { background: #16120e; color: #f3ebdd; } a { color: #9ad3ad; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{% trans "You are offline" %}</h1>
+    <p>{% trans "This page was not saved on your phone. Open it once with a connection and it will be there next time. Pages one tap from the ones you open are saved for you." %}</p>
+    <p><a href="/">{% trans "Try again" %}</a></p>
+  </main>
+</body>
+</html>

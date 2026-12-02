@@ -1,0 +1,75 @@
+// Keep the pages one tap away ready for when there is no signal. The service worker saves every
+// page fetched this way. Quiet: idle time only, a few pages at a time, never in data-saver mode.
+(function () {
+  if (!document.body.hasAttribute('data-prefetch') || !navigator.onLine) { return; }
+  if (!/^\/h\/[0-9a-f-]{36}\//.test(location.pathname)) { return; }
+  if (navigator.connection && navigator.connection.saveData) { return; }
+
+  var ID = '[0-9a-f-]{36}';
+  var WANTED = new RegExp(
+    '^/households/$|^/sync/$|^/h/' + ID + '/(' +
+    '(stock|recipes|plan|groceries|tools|more)/|stock/history/|recipes/\\d+/|' +
+    'stock/\\d+/(used|move|discard)/|plan/\\d+/(cook|eat|remove)/)$'
+  );
+  var MAX_PAGES = 120;
+  var FRESH_MS = 15 * 60 * 1000;
+  var PARALLEL = 2;
+  var DEPTH = 2;
+
+  var recent = {};
+  try { recent = JSON.parse(localStorage.getItem('kh-prefetched') || '{}'); } catch (error) { recent = {}; }
+
+  function wanted(root) {
+    var found = [];
+    root.querySelectorAll('.site-nav a[href], .tabs a[href], main a[href]').forEach(function (link) {
+      var url = new URL(link.getAttribute('href'), location.href);
+      if (url.origin === location.origin && WANTED.test(url.pathname) && found.indexOf(url.pathname) < 0) {
+        found.push(url.pathname);
+      }
+    });
+    return found;
+  }
+
+  var queue = wanted(document).filter(function (path) { return path !== location.pathname; })
+    .map(function (path) { return { path: path, depth: 1 }; });
+  var seen = {};
+  queue.forEach(function (item) { seen[item.path] = true; });
+  seen[location.pathname] = true;
+  var started = 0;
+
+  function remember() {
+    try { localStorage.setItem('kh-prefetched', JSON.stringify(recent)); } catch (error) { /* blocked */ }
+  }
+
+  function next() {
+    var item = queue.shift();
+    if (!item) { return Promise.resolve(); }
+    var age = Date.now() - (recent[item.path] || 0);
+    if (age < FRESH_MS || started >= MAX_PAGES) { return next(); }
+    started += 1;
+    return fetch(item.path, { headers: { 'X-KH-Prefetch': '1' }, credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok || response.redirected) { return null; }
+        recent[item.path] = Date.now();
+        return item.depth < DEPTH ? response.text() : null;
+      })
+      .then(function (html) {
+        if (!html) { return; }
+        var parsed = new DOMParser().parseFromString(html, 'text/html');
+        wanted(parsed).forEach(function (path) {
+          if (!seen[path]) { seen[path] = true; queue.push({ path: path, depth: item.depth + 1 }); }
+        });
+      })
+      .catch(function () { /* offline again: stop quietly */ })
+      .then(next);
+  }
+
+  function run() {
+    var workers = [];
+    for (var i = 0; i < PARALLEL; i += 1) { workers.push(next()); }
+    Promise.all(workers).then(remember);
+  }
+
+  if ('requestIdleCallback' in window) { requestIdleCallback(run, { timeout: 4000 }); }
+  else { setTimeout(run, 1500); }
+})();
