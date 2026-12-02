@@ -54,9 +54,9 @@ def test_service_worker_is_served_from_the_root_as_javascript(client: Client) ->
 
 
 @pytest.mark.integration
-def test_service_worker_only_keeps_the_grocery_and_plan_pages(client: Client) -> None:
+def test_service_worker_never_saves_redirects_or_failed_pages(client: Client) -> None:
     script = client.get("/sw.js").content.decode()
-    assert "/offline/" in script and "(groceries|plan)" in script
+    assert "/offline/" in script
     assert "response.status === 200" in script and "response.redirected" in script
     assert '"clear"' in script
 
@@ -97,3 +97,46 @@ def test_the_offline_page_is_the_same_for_everyone(client: Client) -> None:
     client.force_login(ana)
     body = client.get("/offline/").content.decode()
     assert "Ana Unique" not in body and "csrfmiddlewaretoken" not in body
+
+
+# --- Fully offline (part A): which pages are saved, and flash messages stay out of them -------
+
+
+@pytest.mark.integration
+def test_the_worker_saves_household_pages_but_not_forms_or_accounts(client: Client) -> None:
+    script = client.get("/sw.js").content.decode()
+    assert "SAVED_PAGE" in script and "NEVER_SAVED" in script and "MAX_PAGES" in script
+    for word in ("stock", "recipes", "plan", "groceries", "tools", "more"):
+        assert word in script
+    for excluded in ("/add/", "/new/", "/edit/", "/invite", "/leave", "/join"):
+        assert excluded.strip("/") in script
+    assert "kh-saved" in script and "X-KH-Prefetch" in script
+    assert "messages" in script  # flash messages are cut from the saved copy
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_a_prefetch_request_does_not_use_up_flash_messages(client: Client) -> None:
+    from django.contrib.auth import get_user_model
+
+    ana = get_user_model().objects.create_user(
+        email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
+    )
+    client.force_login(ana)
+    client.post("/households/new/", {"name": "Casa"})  # queues "Household created."
+    background = client.get("/households/", headers={"X-KH-Prefetch": "1"})
+    assert "Household created." not in background.content.decode()
+    assert "Household created." in client.get("/households/").content.decode()
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_pages_carry_the_signed_in_user_for_the_prefetcher(client: Client) -> None:
+    from django.contrib.auth import get_user_model
+
+    ana = get_user_model().objects.create_user(
+        email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
+    )
+    assert "data-user" not in client.get("/accounts/login/").content.decode()
+    client.force_login(ana)
+    assert f'data-user="{ana.pk}"' in client.get("/households/").content.decode()

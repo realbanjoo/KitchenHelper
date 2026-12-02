@@ -10,7 +10,7 @@
   <link rel="icon" href="{% static 'core/icons/icon-192.png' %}">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
 </head>
-<body{% if not user.is_authenticated %} data-anonymous{% endif %}>
+<body{% if user.is_authenticated %} data-user="{{ user.pk }}"{% else %} data-anonymous{% endif %}>
   <a class="skip-link" href="#main">{% trans "Skip to content" %}</a>
   <header class="site-header">
     <div class="wrap bar">
@@ -49,8 +49,8 @@
   <div class="layout">
   {% block tabs %}{% endblock %}
   <main id="main" class="container">
-    <p class="offline-banner" role="status" data-offline-banner hidden>{% trans "You are offline. Showing the last saved copy." %}</p>
-    {% if messages %}
+    <p class="offline-banner" role="status" data-offline-banner data-saved="{% blocktrans with time='@time@' %}You are offline. Showing the copy saved {{ time }}.{% endblocktrans %}" hidden>{% trans "You are offline. Showing the last saved copy." %}</p>
+    {% if messages and not request.kh_prefetch %}
       <ul class="messages">
         {% for message in messages %}
           <li class="message {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</li>
@@ -63,5 +63,6 @@
   <script src="{% static 'core/ui.js' %}" defer
           data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}" data-copied="{% trans 'Copied' %}"></script>
   <script src="{% static 'core/sw-register.js' %}" defer></script>
+  <script src="{% static 'core/offline-prefetch.js' %}" defer></script>
 </body>
 </html>

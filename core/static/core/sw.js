@@ -1,10 +1,17 @@
 // KitchenHelper service worker.
-// It keeps the last copy of the grocery list and the plan so they open without signal, and
-// keeps the app's own files. Nothing else is stored, and nothing is ever sent from here.
+// It keeps a copy of the household pages (stock, recipes, plan, groceries, tools, more and the
+// pages one tap away) so the app opens without signal, plus the app's own files. The network
+// always comes first: online you see the latest page and its copy is refreshed. Nothing is ever
+// sent from here.
 const PAGES = "kh-pages-v1";
 const STATIC = "kh-static-v1";
 const OFFLINE = "/offline/";
-const KEPT_PAGE = /^\/h\/[0-9a-f-]{36}\/(groceries|plan)\/$/;
+const HOUSEHOLDS = "/households/";
+const MAX_PAGES = 300; // oldest copies go first
+const SAVED_PAGE =
+  /^\/(households\/|h\/[0-9a-f-]{36}\/(stock|recipes|plan|groceries|tools|more)(\/.*)?)$/;
+// Pages that create or change who is in the household, or hold one-off links, are never saved.
+const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join)(\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -38,38 +45,87 @@ function clearPages() {
   );
 }
 
+function isSavedPage(url) {
+  if (!SAVED_PAGE.test(url.pathname) || NEVER_SAVED.test(url.pathname)) {
+    return false;
+  }
+  // A page with any other query (a search, say) is not the page itself: do not save it.
+  return [...url.searchParams.keys()].every((name) => name === "group");
+}
+
 function pageKey(url) {
   // The grouping choice is part of the page; nothing else in the address matters.
   const group = url.searchParams.get("group");
   return url.origin + url.pathname + (group ? "?group=" + encodeURIComponent(group) : "");
 }
 
-function keepablePage(response) {
-  return response.status === 200 && !response.redirected && response.type === "basic";
+function isHtml(response) {
+  return (response.headers.get("content-type") || "").startsWith("text/html");
 }
 
-async function page(request, url) {
-  const cache = await caches.open(PAGES);
-  const kept = KEPT_PAGE.test(url.pathname);
+function keepablePage(response) {
+  return (
+    response.status === 200 && !response.redirected && response.type === "basic" && isHtml(response)
+  );
+}
+
+// The copy that is saved: no flash messages (they must never come back), and the time it is from.
+async function savedCopy(response) {
+  const text = (await response.text())
+    .replace(/<ul class="messages">[\s\S]*?<\/ul>/, "")
+    .replace("<head>", '<head>\n<meta name="kh-saved" content="' + new Date().toISOString() + '">');
+  return new Response(text, { status: 200, headers: response.headers });
+}
+
+async function save(cache, url, response) {
   try {
-    const response = await fetch(request);
-    if (kept && keepablePage(response)) {
-      cache.put(pageKey(url), response.clone()).catch(() => {}); // a full disk is not "offline"
-    }
-    return response;
+    const key = pageKey(url);
+    await cache.delete(key); // so the fresh copy counts as the newest
+    await cache.put(key, await savedCopy(response));
+    const keys = await cache.keys();
+    const old = keys.filter((r) => new URL(r.url).pathname !== OFFLINE).slice(0, Math.max(keys.length - MAX_PAGES, 0));
+    await Promise.all(old.map((r) => cache.delete(r)));
   } catch (error) {
-    const copy = kept ? await cache.match(pageKey(url)) : undefined;
-    return copy || (await cache.match(OFFLINE)) || Response.error();
+    // A full disk is not "offline": the live page is still served.
   }
 }
 
-async function staticFile(request) {
+async function fallback(cache, url) {
+  const key = isSavedPage(url) ? pageKey(url) : undefined;
+  const copy = key ? await cache.match(key) : undefined;
+  if (copy) {
+    return copy;
+  }
+  if (url.pathname === "/") {
+    // The installed app opens "/": show the saved list of households.
+    const list = await cache.match(url.origin + HOUSEHOLDS);
+    if (list) {
+      return list;
+    }
+  }
+  return (await cache.match(OFFLINE)) || Response.error();
+}
+
+async function page(request, url, waitUntil) {
+  const cache = await caches.open(PAGES);
+  try {
+    const response = await fetch(request);
+    if (isSavedPage(url) && keepablePage(response)) {
+      waitUntil(save(cache, url, response.clone())); // cloned now, before the page reads it
+    }
+    return response;
+  } catch (error) {
+    return fallback(cache, url);
+  }
+}
+
+async function staticFile(request, waitUntil) {
   const cache = await caches.open(STATIC);
   const copy = await cache.match(request);
   const fresh = fetch(request)
     .then((response) => {
       if (response.status === 200) {
-        cache.put(request, response.clone()).catch(() => {});
+        waitUntil(cache.put(request, response.clone()).catch(() => {}));
       }
       return response;
     })
@@ -83,9 +139,10 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) {
     return;
   }
-  if (request.mode === "navigate") {
-    event.respondWith(page(request, url));
+  const prefetch = request.headers.get("X-KH-Prefetch") === "1";
+  if (request.mode === "navigate" || prefetch) {
+    event.respondWith(page(request, url, (work) => event.waitUntil(work)));
   } else if (url.pathname.startsWith("/static/")) {
-    event.respondWith(staticFile(request));
+    event.respondWith(staticFile(request, (work) => event.waitUntil(work)));
   }
 });

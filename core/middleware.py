@@ -44,3 +44,17 @@ class UserLanguageMiddleware:
                 translation.activate(language)
                 request.LANGUAGE_CODE = language
         return self.get_response(request)
+
+
+class PrefetchMiddleware:
+    """Mark requests that the app makes in the background to keep pages ready offline.
+
+    Such a request must not use up the flash messages meant for the next page the person opens.
+    """
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        request.kh_prefetch = request.headers.get("X-KH-Prefetch") == "1"  # type: ignore[attr-defined]
+        return self.get_response(request)

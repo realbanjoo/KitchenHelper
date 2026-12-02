@@ -3,9 +3,27 @@
 (function () {
   var banner = document.querySelector('[data-offline-banner]');
 
+  // When this page is a saved copy, say when it is from.
+  function savedText() {
+    var meta = document.querySelector('meta[name="kh-saved"]');
+    var moment = meta ? new Date(meta.content) : null;
+    if (!moment || isNaN(moment) || !banner.dataset.saved) { return null; }
+    var sameDay = moment.toDateString() === new Date().toDateString();
+    var shown = moment.toLocaleString(document.documentElement.lang || undefined, sameDay
+      ? { hour: '2-digit', minute: '2-digit' }
+      : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return banner.dataset.saved.replace('@time@', shown);
+  }
+
   function showState() {
     var offline = !navigator.onLine;
-    if (banner) { banner.hidden = !offline; }
+    if (banner) {
+      banner.hidden = !offline;
+      if (offline) {
+        banner.dataset.plain = banner.dataset.plain || banner.textContent;
+        banner.textContent = savedText() || banner.dataset.plain;
+      }
+    }
     document.dispatchEvent(new CustomEvent('kh:connection', { detail: { offline: offline } }));
   }
   window.addEventListener('online', showState);

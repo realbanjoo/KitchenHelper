@@ -67,7 +67,7 @@ def test_the_list_opens_offline_and_keeps_ticks(browser: Browser, live_server: o
 
     context.set_offline(True)
     page.reload()
-    expect(page.get_by_text("You are offline. Showing the last saved copy.")).to_be_visible()
+    expect(page.get_by_text("You are offline. Showing the copy saved")).to_be_visible()
     save = page.get_by_role("button", name="Add ticked items to stock")
     expect(save).to_be_disabled()
     page.locator('input[name^="buy_"]').first.check()
