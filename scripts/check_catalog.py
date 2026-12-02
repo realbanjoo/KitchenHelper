@@ -6,11 +6,16 @@ Prints every problem and exits with 1 when there is one. The same checks run in 
 ``starter-catalog/``, so the catalog repository can be checked the same way before it is deployed.
 """
 
+import os
 import sys
 from pathlib import Path
 
+import django
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "kitchenhelper.settings")
+django.setup()
 
 from catalog.csv_io import parse_foods, parse_tools  # noqa: E402
 from catalog.measures import MeasureType  # noqa: E402
