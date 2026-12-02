@@ -49,8 +49,8 @@ def trip(ana: Any, household: Any, flour: Any, salt: Any, pan: Any) -> dict[str,
     pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
     return {
         "pizza": pizza,
-        "salt": f"i_{salt.pk}",
-        "flour": f"i_{flour.pk}",
+        "salt": f"f_{salt.pk}",
+        "flour": f"f_{flour.pk}",
         "meal": f"m_{pizza.pk}",
         "tool": "t_pan",
     }
@@ -146,7 +146,7 @@ def test_saving_the_suggestion_adds_everything_and_clears_the_list(
     (lot,) = StockItem.objects.filter(household=household, food=flour)
     assert (lot.amount, lot.location) == (D(1000), "pantry")
     assert StockItem.objects.filter(
-        household=household, food__measure_type="portions", name="Pizza"
+        household=household, food__measure_type="portions", food__name_en="Pizza"
     ).exists()
     assert OwnedTool.objects.filter(household=household, tool=pan).exists()
     assert StockEvent.objects.filter(kind=EventKind.SHOPPED, accepted_default=True).count() >= 1
@@ -248,8 +248,8 @@ def test_a_level_ingredient_that_was_out_is_renewed_from_the_page(
     client.force_login(ana)
     data = {
         "lines": queries.grocery_list(household).signature,
-        f"buy_i_{salt.pk}": "on",
-        f"place_i_{salt.pk}": "cellar",
+        f"buy_f_{salt.pk}": "on",
+        f"place_f_{salt.pk}": "cellar",
     }
     client.post(url("list", household), data)
     (lot,) = StockItem.objects.filter(household=household, food=salt)
@@ -270,7 +270,7 @@ def test_forged_fields_for_lines_that_are_not_on_the_list_are_ignored(
 ) -> None:
     client.force_login(ana)
     data = posted(
-        household, trip, buy_i_9999="on", amount_i_9999="5", buy_m_9999="on", buy_t_nope="on"
+        household, trip, buy_f_9999="on", amount_f_9999="5", buy_m_9999="on", buy_t_nope="on"
     )
     client.post(url("list", household), data)
     assert StockItem.objects.filter(household=household).count() == 3  # flour, salt, dish

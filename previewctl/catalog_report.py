@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 _SOURCE = re.compile(r"^Catalog source: (.+)$", re.MULTILINE)
 _DATASET = re.compile(
-    r"^(ingredients|tools): (\d+) added, (\d+) already there, (\d+) invalid rows", re.MULTILINE
+    r"^(foods|tools): (\d+) added, (\d+) already there, (\d+) invalid rows", re.MULTILINE
 )
 _FAILURE = re.compile(r"^Catalog seeding failed: (.+)$", re.MULTILINE)
 
@@ -31,12 +31,10 @@ def summarize(log: str, *, expect_github: bool) -> Verdict:
         return Verdict(False, f"Catalog NOT loaded: {failure.group(1).strip()}")
     if not counts and not source:
         return Verdict(False, "No catalog messages found in the server log.")
-    if set(counts) != {"ingredients", "tools"}:
-        return Verdict(
-            False, "Catalog NOT loaded: the server log shows no ingredient and tool counts."
-        )
+    if set(counts) != {"foods", "tools"}:
+        return Verdict(False, "Catalog NOT loaded: the server log shows no food and tool counts.")
 
-    loaded = ", ".join(f"{name} {counts[name][0]}" for name in ("ingredients", "tools"))
+    loaded = ", ".join(f"{name} {counts[name][0]}" for name in ("foods", "tools"))
     invalid = sum(invalid for _, invalid in counts.values())
     if invalid:
         return Verdict(False, f"Catalog loaded with {invalid} invalid rows: {loaded}")

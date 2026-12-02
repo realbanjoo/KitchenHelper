@@ -149,7 +149,7 @@ def test_accepting_the_suggestion_subtracts_exactly_the_recipe_and_logs_it_as_ac
     entry = planned(household, pancakes)
     ids = line_ids(pancakes)
     result = cooked(
-        ana, household, entry, ingredient_amounts={ids["Wheat flour"]: D(200), ids["Milk"]: D(500)}
+        ana, household, entry, food_amounts={ids["Wheat flour"]: D(200), ids["Milk"]: D(500)}
     )
     assert (stocked(household, flour), stocked(household, milk)) == (D(600), D(1500))
     assert [(line.label, line.text) for line in result.taken] == [
@@ -169,7 +169,7 @@ def test_a_changed_amount_is_applied_and_logged_as_not_the_default(
 ) -> None:
     put(ana, household, flour, "800")
     entry = planned(household, pancakes)
-    cooked(ana, household, entry, ingredient_amounts={line_ids(pancakes)["Wheat flour"]: D(150)})
+    cooked(ana, household, entry, food_amounts={line_ids(pancakes)["Wheat flour"]: D(150)})
     assert stocked(household, flour) == D(650)
     assert StockEvent.objects.get(kind=EventKind.USED).accepted_default is False
 
@@ -184,7 +184,7 @@ def test_a_line_left_empty_or_at_zero_is_skipped(
         ana,
         household,
         planned(household, pancakes),
-        ingredient_amounts={ids["Wheat flour"]: D(0), ids["Milk"]: None},
+        food_amounts={ids["Wheat flour"]: D(0), ids["Milk"]: None},
     )
     assert (stocked(household, flour), stocked(household, milk)) == (D(800), D(1000))
 
@@ -194,9 +194,7 @@ def test_short_stock_takes_what_exists_reports_the_rest_and_does_not_block(
 ) -> None:
     put(ana, household, flour, "100")
     entry = planned(household, pancakes)
-    result = cooked(
-        ana, household, entry, ingredient_amounts={line_ids(pancakes)["Wheat flour"]: D(200)}
-    )
+    result = cooked(ana, household, entry, food_amounts={line_ids(pancakes)["Wheat flour"]: D(200)})
     assert [(line.label, line.text) for line in result.missing] == [("Wheat flour", "100 g")]
     assert stocked(household, flour) == D(0)
     entry.refresh_from_db()
@@ -275,7 +273,13 @@ def test_a_meal_prep_stores_the_portions_with_their_recipe_and_expiry(
         ana, household, entry, stored=(StoredPortions(8, "fridge", suggestion.stored.expiry_date),)
     )
     dish = StockItem.objects.get(household=household, food__measure_type="portions")
-    assert (dish.name, dish.amount, dish.location, dish.expiry_date, dish.source_recipe) == (
+    assert (
+        dish.display_name,
+        dish.amount,
+        dish.location,
+        dish.expiry_date,
+        dish.source_recipe,
+    ) == (
         "Pancakes",
         D(8),
         "fridge",
@@ -314,9 +318,9 @@ def test_cooking_twice_is_refused_and_takes_nothing_the_second_time(
     put(ana, household, flour, "800")
     entry = planned(household, pancakes)
     amounts = {line_ids(pancakes)["Wheat flour"]: D(200)}
-    cooked(ana, household, entry, ingredient_amounts=amounts)
+    cooked(ana, household, entry, food_amounts=amounts)
     with pytest.raises(AlreadyDoneError):
-        cooked(ana, household, entry, ingredient_amounts=amounts)
+        cooked(ana, household, entry, food_amounts=amounts)
     assert stocked(household, flour) == D(600)
 
 
@@ -329,7 +333,7 @@ def test_bad_input_changes_nothing(ana: Any, household: Any, pancakes: Recipe, f
             ana,
             household,
             entry,
-            ingredient_amounts={ids["Wheat flour"]: D(200)},
+            food_amounts={ids["Wheat flour"]: D(200)},
             stored=(StoredPortions(4, "attic", None),),
         )
     assert stocked(household, flour) == D(800)
@@ -345,8 +349,8 @@ def test_bad_input_changes_nothing(ana: Any, household: Any, pancakes: Recipe, f
     [
         {"servings_cooked": 0},
         {"servings_cooked": 101},
-        {"ingredient_amounts": {987654: D(1)}},
-        {"ingredient_amounts": {0: D(-1)}},
+        {"food_amounts": {987654: D(1)}},
+        {"food_amounts": {0: D(-1)}},
         {"level_steps": frozenset({987654})},
         {"stored": tuple(StoredPortions(1, "fridge", None) for _ in range(4))},
         {"stored": (StoredPortions(-1, "fridge", None),)},
@@ -358,8 +362,8 @@ def test_impossible_input_is_refused(
     household: Any, pancakes: Recipe, ana: Any, bad: dict[str, Any]
 ) -> None:
     entry = planned(household, pancakes)
-    if "ingredient_amounts" in bad and 0 in bad["ingredient_amounts"]:
-        bad = {"ingredient_amounts": {line_ids(pancakes)["Wheat flour"]: D(-1)}}
+    if "food_amounts" in bad and 0 in bad["food_amounts"]:
+        bad = {"food_amounts": {line_ids(pancakes)["Wheat flour"]: D(-1)}}
     with pytest.raises(InvalidEntryError):
         cooked(ana, household, entry, **bad)
 

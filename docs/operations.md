@@ -2,7 +2,7 @@
 
 ## The catalog repository
 
-The ingredient and tool catalog (and, from a later phase, the recipes) is loaded when the app
+The food and tool catalog and the recipes is loaded when the app
 starts from CSV files in a **private GitHub repository** that you own. The app always reads the
 latest version. It only adds entries that are new; it never changes what an admin edited.
 
@@ -10,9 +10,9 @@ latest version. It only adds entries that are new; it never changes what an admi
 
 1. Create a new **private** repository on GitHub (any name).
 2. Copy everything from the `starter-catalog/` folder of this project into it: the six CSV files
-   (`ingredients.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`,
+   (`foods.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`,
    `recipe_tools.csv`) and the README. Commit and push.
-3. Only `ingredients.csv` and `tools.csv` are read for now; the recipe files are used in a later phase.
+3. `foods.csv` is read first, then `tools.csv`, then the recipe files. The files must be in the current format (every column of `starter-catalog/README.md`): an older file is refused with a message naming the missing column.
 
 ### Give the app read-only access
 

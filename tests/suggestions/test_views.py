@@ -66,7 +66,7 @@ def test_the_stock_page_shows_the_same_card_and_a_cook_with_this_link_on_soon_li
     page = client.get(inventory("stock", household)).content.decode()
     assert "Use soon" in page and "Custard" in page
     assert page.count("Cook with this") == 1  # milk only: the onion expires in 20 days
-    assert f"?use=i:{expiring['milk'].pk}#use-soon" in page
+    assert f"?use=f:{expiring['milk'].pk}#use-soon" in page
 
 
 def test_use_limits_the_card_to_one_ingredient_and_a_forged_value_is_ignored(
@@ -76,7 +76,7 @@ def test_use_limits_the_card_to_one_ingredient_and_a_forged_value_is_ignored(
     recipe(ana, household, "Onion soup", (IngredientInput("Onion", D(1)),))
     client.force_login(ana)
     base = inventory("stock", household)
-    only = client.get(f"{base}?use=i:{expiring['milk'].pk}").content.decode()
+    only = client.get(f"{base}?use=f:{expiring['milk'].pk}").content.decode()
     assert "Ideas for Milk" in only and "Show all" in only
     assert "Custard" in only and "Onion soup" not in only
     forged = client.get(f"{base}?use=%3Cscript%3E").content.decode()
@@ -87,7 +87,7 @@ def test_use_and_the_place_filter_combine(
     client: Client, ana: Any, household: Any, expiring: dict[str, Any]
 ) -> None:
     client.force_login(ana)
-    page = client.get(inventory("stock", household) + "?where=pantry&use=i:1").content.decode()
+    page = client.get(inventory("stock", household) + "?where=pantry&use=f:1").content.decode()
     assert page  # no error whatever the combination
 
 
@@ -146,4 +146,4 @@ def test_the_links_only_appear_for_what_the_card_shows_and_keep_the_place_filter
     filtered = client.get(inventory("stock", household) + "?where=cellar").content.decode()
     assert "Cook with this" not in filtered  # the milk is in the pantry, not the cellar
     fridge = client.get(inventory("stock", household) + "?where=pantry").content.decode()
-    assert f"?where=pantry&amp;use=i:{milk.pk}#use-soon" in fridge
+    assert f"?where=pantry&amp;use=f:{milk.pk}#use-soon" in fridge

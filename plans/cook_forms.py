@@ -51,7 +51,7 @@ def signature_of(suggestion: Suggestion) -> str:
 
 @dataclass(frozen=True)
 class LineRow:
-    """One ingredient line of the cook form, with its bound fields."""
+    """One food line of the cook form, with its bound fields."""
 
     line: LineSuggestion
     amount: Any
@@ -60,7 +60,7 @@ class LineRow:
 
 
 class CookForm(forms.Form):
-    """What the cook agrees to: ingredient amounts, other stock used, portions to store."""
+    """What the cook agrees to: food amounts, other stock used, portions to store."""
 
     servings_cooked = forms.IntegerField(
         label=_("Portions cooked"),

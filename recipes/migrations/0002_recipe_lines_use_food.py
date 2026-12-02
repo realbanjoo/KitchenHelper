@@ -24,9 +24,13 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RunPython(discard_custom_lines, migrations.RunPython.noop),
-        migrations.RemoveConstraint(model_name="recipeingredient", name="recipe_line_one_ingredient"),
+        migrations.RemoveConstraint(
+            model_name="recipeingredient", name="recipe_line_one_ingredient"
+        ),
         migrations.RemoveField(model_name="recipeingredient", name="custom_ingredient"),
-        migrations.RenameField(model_name="recipeingredient", old_name="ingredient", new_name="food"),
+        migrations.RenameField(
+            model_name="recipeingredient", old_name="ingredient", new_name="food"
+        ),
         migrations.AlterField(
             model_name="recipeingredient",
             name="food",

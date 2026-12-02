@@ -170,7 +170,7 @@ def test_only_limits_the_card_to_one_ingredient(
     stock(ana, household, onion, "3", expiry_date=days(1))
     recipe(ana, household, "Custard", (IngredientInput("Milk", D(10)),))
     recipe(ana, household, "Onion soup", (IngredientInput("Onion", D(2)),))
-    key = f"i:{milk.pk}"
+    key = f"f:{milk.pk}"
     result = queries.use_soon(household, only=key)
     assert [item.label for item in result.items] == ["Milk"]
     assert [idea.label for idea in result.ideas] == ["Custard"]
@@ -218,5 +218,5 @@ def test_the_card_reports_every_flagged_key_and_dish_even_when_limited(
 ) -> None:
     stock(ana, household, milk, "800", expiry_date=days(1))
     stock(ana, household, onion, "3", expiry_date=days(1))
-    result = queries.use_soon(household, only=f"i:{milk.pk}")
-    assert result.keys == {f"i:{milk.pk}", f"i:{onion.pk}"} and len(result.items) == 1
+    result = queries.use_soon(household, only=f"f:{milk.pk}")
+    assert result.keys == {f"f:{milk.pk}", f"f:{onion.pk}"} and len(result.items) == 1

@@ -104,7 +104,7 @@ deployed in the last hour.
 ## Checking the private catalog
 
 With `KH_CATALOG_GITHUB_TOKEN` saved, the preview should load the catalog from your private
-repository. The second job's title ends in `catalog OK` when it did (116 ingredients, 23 tools,
+repository. The second job's title ends in `catalog OK` when it did (116 foods, 23 tools,
 loaded from GitHub). `catalog CHECK LOG` means something is off: open the first job's log, the
 line starting `Catalog:` says what (for example "GitHub refused the token", or "not from GitHub"
 when the bundled copy was used instead).

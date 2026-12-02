@@ -1,29 +1,29 @@
 # Starter catalog (draft)
 
-A first ingredient and recipe catalog for trying out KitchenHelper. It is meant to be copied into the private catalog repository the app seeds from, then improved by an admin.
+A first food and recipe catalog for trying out KitchenHelper. It is meant to be copied into the private catalog repository the app seeds from, then improved by an admin.
 
-## Columns of `ingredients.csv`
+## Columns of `foods.csv`
 
 | Column | Meaning |
 |--------|---------|
 | `key` | Stable identifier. Seeding adds rows whose key is new and never overwrites an existing entry, so keys must not change once published. |
 | `name_en`, `name_fr` | English and French names. Both are required. |
-| `measure_type` | `weight`, `volume`, `count` (whole items) or `level` (a bit left, a lot left, etc.). |
-| `unit` | The single unit used for this ingredient everywhere: `g`, `ml`, `item` or `level`. |
+| `measure_type` | `weight`, `volume`, `count` (whole items), `portions` (cooked dishes) or `level` (a bit left, a lot left, etc.). |
+| `unit` | The single unit used for this food everywhere: `g`, `ml`, `item`, `portion` or `level`. |
 | `default_location` | One of the fixed locations: `fridge`, `freezer`, `cellar`, `pantry`. |
 | `default_shelf_life_days` | Days from purchase, as a starting suggestion. Empty means no expiry is suggested. |
 | `default_pack_size` | Typical purchase quantity in the ingredient's unit, as a suggestion. Empty for `level` ingredients (a new purchase counts as full) and for always-available ingredients. |
 | `always_available` | `true` for things always at hand, such as water: they appear in recipes but never go on grocery lists, never count as missing and are never subtracted from stock. `false` otherwise. |
-| `aisle` | Optional. Where to find it in a shop, used to group the grocery list: `produce`, `bakery`, `meat_fish`, `dairy_eggs`, `pantry`, `drinks`, `frozen` or `other` (the default). Seeding fills it for an existing ingredient only while that ingredient is still `other`; it never overwrites a choice. |
+| `aisle` | Required. Where to find it in a shop, used to group the grocery list: `produce`, `bakery`, `meat_fish`, `dairy_eggs`, `pantry`, `drinks`, `frozen` or `other`. |
 
 ## Recipe files
 
-Seed `ingredients.csv` first. The recipe files refer to ingredients by their `key`. As with ingredients, a recipe is added only if its key is new and is never overwritten.
+Seed `foods.csv` first. The recipe files refer to foods by their `key`. As with foods, a recipe is added only if its key is new and is never overwritten.
 
 | File | Columns |
 |------|---------|
 | `recipes.csv` | `key`, `name_en`, `name_fr`, `servings`, `prep_minutes`, `cook_minutes`, `keeps_days` |
-| `recipe_ingredients.csv` | `recipe_key`, `ingredient_key`, `quantity`, `measure_quantity`, `measure_en`, `measure_fr`, `note_en`, `note_fr` |
+| `recipe_ingredients.csv` | `recipe_key`, `food_key`, `quantity`, `measure_quantity`, `measure_en`, `measure_fr`, `note_en`, `note_fr` |
 | `recipe_steps.csv` | `recipe_key`, `step`, `text_en`, `text_fr` |
 
 Rules for `recipe_ingredients.csv`:
@@ -32,7 +32,7 @@ Rules for `recipe_ingredients.csv`:
 - `quantity` is blank for `level` ingredients (salt, oil, spices). Cooking then suggests no level change, and the user adjusts the level by hand.
 - Notes are optional free text in both languages.
 - `measure_quantity`, `measure_en` and `measure_fr` are an optional display measure shown next to the quantity, for example 3 yogurt pot(s) next to 225 g of flour. Stock calculations use only `quantity`. The display measure scales with the portions. A `level` ingredient can have a display measure without a quantity (the yogurt cake's oil is half a pot).
-- A catalog recipe may only use ingredients from `ingredients.csv`. A recipe that refers to an unknown key is rejected and reported when seeding.
+- A catalog recipe may only use foods from `foods.csv`. A recipe that refers to an unknown key is rejected and reported when seeding.
 
 ## Tool files
 

@@ -25,7 +25,7 @@ LOCATION_CHOICES = [(member.value, member.value.capitalize()) for member in Stor
 
 
 class Aisle(models.TextChoices):
-    """Where to find an ingredient in a shop. Declared in the order a shopper walks."""
+    """Where to find a food in a shop. Declared in the order a shopper walks."""
 
     PRODUCE = "produce", _("Produce")
     BAKERY = "bakery", _("Bakery")

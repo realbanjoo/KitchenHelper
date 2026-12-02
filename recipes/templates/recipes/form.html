@@ -18,13 +18,13 @@
       {% endfor %}
     </div>
 
-    <h2>{% trans "Ingredients" %}</h2>
+    <h2>{% trans "Food" %}</h2>
     <p class="muted hint">{% trans "Type a name and pick it from the suggestions. Amounts are in grams, millilitres or pieces; leave the amount empty for things measured by feel." %}</p>
     {{ ingredients.management_form }}
     {{ ingredients.non_form_errors }}
     {% for row in ingredients %}
       <fieldset class="recipe-row">
-        <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Ingredient {{ n }}{% endblocktrans %}</legend>
+        <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Food {{ n }}{% endblocktrans %}</legend>
         <label>{{ row.food.label }} {{ row.food }} {{ row.food.errors }}</label>
         <label>{{ row.amount.label }} {{ row.amount }} {{ row.amount.errors }}</label>
         <details{% if row.measure_name.value or row.note.value or row.measure_quantity.errors or row.measure_name.errors or row.note.errors %} open{% endif %}>

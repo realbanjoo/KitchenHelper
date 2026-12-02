@@ -130,7 +130,7 @@ class FakeRemote:
             line = '1.2.3.4 - - [x] "GET /accounts/login/ HTTP/1.1" 200 5 "-" "x"\n'
             return line * self.requests.get(match.group(1), 0)
         if "grep" in command:
-            return "catalog: ingredients: 116 added, 0 already there, 0 invalid rows\n"
+            return "catalog: foods: 116 added, 0 already there, 0 invalid rows\n"
         if command.endswith("/port"):
             return f"{self.port}\n"
         if "summary.txt" in command:

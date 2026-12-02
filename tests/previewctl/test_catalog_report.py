@@ -8,7 +8,7 @@ pytestmark = pytest.mark.unit
 
 GITHUB_OK = """\
 Catalog source: GitHub realbanjoo/kitchen-catalog
-ingredients: 116 added, 0 already there, 0 invalid rows
+foods: 116 added, 0 already there, 0 invalid rows
 tools: 23 added, 0 already there, 0 invalid rows
 """
 
@@ -17,13 +17,13 @@ def test_a_good_github_load_is_reported_with_its_counts() -> None:
     verdict = summarize(GITHUB_OK, expect_github=True)
     assert verdict.ok is True
     assert verdict.text == (
-        "Catalog loaded from GitHub realbanjoo/kitchen-catalog: ingredients 116, tools 23"
+        "Catalog loaded from GitHub realbanjoo/kitchen-catalog: foods 116, tools 23"
     )
 
 
 def test_existing_entries_count_as_loaded_after_a_redeploy() -> None:
     log = GITHUB_OK.replace("116 added, 0 already", "0 added, 116 already")
-    assert summarize(log, expect_github=True).text.endswith("ingredients 116, tools 23")
+    assert summarize(log, expect_github=True).text.endswith("foods 116, tools 23")
 
 
 def test_the_latest_run_wins_when_the_log_holds_several() -> None:
@@ -70,4 +70,4 @@ def test_a_recipes_line_does_not_change_the_verdict() -> None:
     log = GITHUB_OK + "recipes: 12 added, 0 already there, 0 invalid rows\n"
     verdict = summarize(log, expect_github=True)
     assert verdict.ok is True
-    assert verdict.text.endswith("ingredients 116, tools 23")
+    assert verdict.text.endswith("foods 116, tools 23")

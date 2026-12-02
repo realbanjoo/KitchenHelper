@@ -118,7 +118,7 @@ def test_catalog_values_that_could_break_the_settings_file_are_refused(
 
 GOOD_CATALOG = """\
 Catalog source: GitHub realbanjoo/kitchen-catalog
-ingredients: 116 added, 0 already there, 0 invalid rows
+foods: 116 added, 0 already there, 0 invalid rows
 tools: 23 added, 0 already there, 0 invalid rows
 """
 

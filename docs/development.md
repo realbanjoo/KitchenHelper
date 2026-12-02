@@ -25,8 +25,8 @@ Flat Django apps at the repository root:
 - `core`: shell templates, health check, manifest, shared errors and helpers.
 - `accounts`: users, sign-in, password rules, admin seeding.
 - `households`: households, membership, moderators, invitations.
-- `catalog`: ingredients, tools, quantity model, CSV import and export, seeding.
-- `inventory`: household stock, expiry, custom items, dishes, history and the tool list.
+- `catalog`: foods (the shared catalog and each household's own), tools, quantity model, CSV import and export, seeding.
+- `inventory`: household stock, expiry, history and the tool list.
 - `recipes`: catalog and household recipes, scaling, copying and the recipe form.
 - `plans`: what a household intends to cook (one running plan), what it lacks, and cooking.
 - `backups`: database backup and restore.
@@ -64,11 +64,19 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
     template_name = "pantry/list.html"
 ```
 
+## Food (`catalog.Food`)
+
+- **One type for everything that is eaten, bought, kept or cooked**: flour, cooked rice, a lasagne. A `Food` is either in the shared catalog (no household, a unique `key`, both names) or a household's own (a household, no key, one name kept in `name_en`). The database enforces this with check constraints, and household food names are unique per household, ignoring case.
+- **Measure types**: weight (g), volume (ml), count (item), portions (portion, for cooked dishes) and level (by feel). A food has exactly one, and so one unit, everywhere it is used.
+- **Dishes are foods counted in portions.** `inventory.services.dish_food` finds or creates the household's food of a name; `add_dish` and `consume.add_prepared` store portions of it. There is no separate dish or custom ingredient model.
+- **Catalog recipes use catalog foods only** (checked when they are loaded); household recipes can also use the household's own foods.
+- **Stock, plan needs and the grocery list key a food as `f:<id>`** (`plans.coverage.stock_key`).
+
 ## Inventory (`inventory/`)
 
-- **Stock is a set of lines (lots).** Each purchase is its own `StockItem` with its own place and expiry date. A line is an ingredient (catalog or household custom) or a dish counted in portions (`kind`). Amounts are in the ingredient's unit (g, ml, item); level items hold a level instead of an amount.
-- **Rules live in three modules.** `services.py` puts food in (add, edit, custom items, dishes), `removal.py` takes it out (use, move with splitting, discard), `tools.py` keeps the tool list. Every function starts with `check_access`, re-reads the line with `locked_item` (locked, and only if it is in the same household) and writes a `StockEvent`.
-- **History events keep the catalog ingredient** (`StockEvent.ingredient`), so the History page shows its name in the reader's language; `item_name` is only the fallback for dishes, custom ingredients and removed catalog entries. Pass `ingredient=` to `log_event` when the line is deleted.
+- **Stock is a set of lines (lots).** Each purchase is its own `StockItem` with its own place and expiry date. A line is some food (`StockItem.food`: catalog, or the household's own, dishes included). Amounts are in the food's unit (g, ml, item, portion); level foods hold a level instead of an amount.
+- **Rules live in three modules.** `services.py` puts food in (add, edit, create a food, dishes), `removal.py` takes it out (use, move with splitting, discard), `tools.py` keeps the tool list. Every function starts with `check_access`, re-reads the line with `locked_item` (locked, and only if it is in the same household) and writes a `StockEvent`.
+- **History events keep the food** (`StockEvent.food`), so the History page shows its name in the reader's language; `item_name` is only the fallback for a household food (single-language) and removed foods. Pass `food=` to `log_event` when the line is deleted.
 - **Pure helpers** (no database): `defaults.py` (display, expiry state, suggestions, `is_default`) and `search.py` (accent-insensitive name search).
 - **Amount lines at zero are deleted; level lines stay at "out"** (the grocery list will read that as "needs buying").
 - **Pages** inherit `StockPageView` (it uses `HouseholdMemberRequiredMixin`) and every query filters by `self.household`. A line or custom item of another household is a 404.
@@ -77,10 +85,10 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 ## Recipes (`recipes/`)
 
 - **One `Recipe` model for both kinds.** A catalog recipe has `household` empty, a unique `key` and both names. A household recipe has a household, no key, and keeps its single-language text in the `_en` fields (display falls back to the other language when one is blank).
-- **Lines are in each ingredient's own unit** (g, ml, count). "By feel" ingredients have no amount. The optional display measure (for example "3 pots") is shown beside the exact amount. Scaling by servings is display-only: `scaling.py` does the arithmetic and rounds sensibly; nothing is saved.
+- **Lines are in each food's own unit** (g, ml, count, portions). "By feel" foods have no amount. The optional display measure (for example "3 pots") is shown beside the exact amount. Scaling by servings is display-only: `scaling.py` does the arithmetic and rounds sensibly; nothing is saved.
 - **Rules live in `services.py`** (`create_recipe`, `update_recipe`, `delete_recipe`, `copy_to_household`); `queries.py` builds the read models for the pages; `forms.py` turns the four forms (header plus ingredient, step and tool rows) into one `RecipeInput`. Rows left blank are ignored; typed names are resolved in either language, without accents.
-- **Catalog recipes load whole from four CSV files** (`csv_io.py`, `seeding.py`) after the ingredients and tools, and are never overwritten. A recipe with one bad line is rejected whole and reported. They cannot be edited in the app: a household copies one and edits the copy.
-- **Limits** (500 recipes per household, 80 ingredient lines, 80 steps, 30 tools per recipe) are in `services.py`.
+- **Catalog recipes load whole from four CSV files** (`csv_io.py`, `seeding.py`) after the foods and tools, and are never overwritten. A recipe with one bad line is rejected whole and reported. They cannot be edited in the app: a household copies one and edits the copy.
+- **Limits** (500 recipes per household, 80 food lines, 80 steps, 30 tools per recipe) are in `services.py`.
 - **Admin:** `recipes/admin.py` lists only catalog recipes and offers no household-only fields.
 
 ## Plans (`plans/`)
@@ -95,7 +103,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 ## Groceries (`groceries/`)
 
 - **The list is not stored.** `queries.grocery_list` derives it on every request from the plan (`plans.coverage`) and the stock: To buy (shortages merged across items), Running out (level lots at "out"), Ready meals (planned bought items) and Tools (required, missing). There are no manual items. Its `signature` captures what the review page was built from.
-- **Aisles:** `Ingredient.aisle` and `CustomIngredient.aisle` (`catalog.models.Aisle`, in shopping-walk order). The catalog CSV column `aisle` is optional; seeding fills it for an existing ingredient only while it is still `other`.
+- **Aisles:** `Food.aisle` (`catalog.models.Aisle`, in shopping-walk order). The `aisle` column of `foods.csv` is required.
 - **`suggestions.py`** proposes what to buy: the smallest pack multiple that covers the shortage, else the shortage rounded up; level items go back to "full".
 - **`services.record_shopping` is the only writer.** The list page is the checklist form: every row is editable on the spot (amount; place and expiry in a `<details>` whose summary shows the defaults), rows start unticked, "Tick all" is a small enhancement in `ui.js`, and "Add ticked items to stock" applies only the ticked rows in one transaction. `groceries:shop` just redirects to the list. The list groups by aisle (default) or by recipe (`?group=`, remembered in the session; `queries.by_aisle` / `by_recipe`): an ingredient needed by several recipes is one row, under the first. It recomputes the list and raises `StaleListError` if a line is no longer on it, and the view also rejects a changed signature. A bought ready meal becomes a dish line and its plan item turns into "eat from stock". Form field names come from line identity (`buy_i_<ingredient pk>`, `buy_m_<entry pk>`, `buy_t_<tool>`), never from position, so they do not depend on the language.
 - **Navigation:** the bar is Stock, Recipes, Plan, Groceries, More. "More" holds Tools and Members (`households/more.html`).

@@ -26,36 +26,36 @@ def need(key: str, amount: str | None, label: str = "Flour") -> Need:
 
 @pytest.mark.unit
 def test_two_items_cannot_both_count_the_same_stock() -> None:
-    stock = Stock(amounts={"i:1": D(400)}, levels_available=frozenset())
-    result = coverage.balance([(1, [need("i:1", "300")]), (2, [need("i:1", "300")])], stock)
+    stock = Stock(amounts={"f:1": D(400)}, levels_available=frozenset())
+    result = coverage.balance([(1, [need("f:1", "300")]), (2, [need("f:1", "300")])], stock)
     assert result[1] == () and [(s.label, s.missing) for s in result[2]] == [("Flour", D(200))]
 
 
 @pytest.mark.unit
 def test_an_exact_fit_is_covered() -> None:
-    stock = Stock(amounts={"i:1": D(300)}, levels_available=frozenset())
-    assert coverage.balance([(1, [need("i:1", "300")])], stock) == {1: ()}
+    stock = Stock(amounts={"f:1": D(300)}, levels_available=frozenset())
+    assert coverage.balance([(1, [need("f:1", "300")])], stock) == {1: ()}
 
 
 @pytest.mark.unit
 def test_the_order_of_the_list_decides_who_gets_the_stock() -> None:
-    stock = Stock(amounts={"i:1": D(300)}, levels_available=frozenset())
-    first = coverage.balance([(1, [need("i:1", "300")]), (2, [need("i:1", "100")])], stock)
-    second = coverage.balance([(2, [need("i:1", "100")]), (1, [need("i:1", "300")])], stock)
+    stock = Stock(amounts={"f:1": D(300)}, levels_available=frozenset())
+    first = coverage.balance([(1, [need("f:1", "300")]), (2, [need("f:1", "100")])], stock)
+    second = coverage.balance([(2, [need("f:1", "100")]), (1, [need("f:1", "300")])], stock)
     assert first[1] == () and first[2][0].missing == D(100)
     assert second[2] == () and second[1][0].missing == D(100)
 
 
 @pytest.mark.unit
 def test_nothing_in_stock_means_the_whole_amount_is_missing() -> None:
-    result = coverage.balance([(1, [need("i:1", "250")])], Stock({}, frozenset()))
+    result = coverage.balance([(1, [need("f:1", "250")])], Stock({}, frozenset()))
     assert result[1][0].missing == D(250) and result[1][0].text == "250 g"
 
 
 @pytest.mark.unit
 def test_a_level_ingredient_is_short_only_when_it_is_out_or_absent() -> None:
-    salt = Need("i:9", "Salt", None, MeasureType.LEVEL, "level")
-    assert coverage.balance([(1, [salt])], Stock({}, frozenset({"i:9"}))) == {1: ()}
+    salt = Need("f:9", "Salt", None, MeasureType.LEVEL, "level")
+    assert coverage.balance([(1, [salt])], Stock({}, frozenset({"f:9"}))) == {1: ()}
     short = coverage.balance([(1, [salt])], Stock({}, frozenset()))[1]
     assert short[0].missing is None and short[0].label == "Salt"
 
@@ -148,7 +148,7 @@ def test_always_available_ingredients_are_never_short(ana: Any, household: Any, 
 
 @pytest.mark.integration
 @pytest.mark.django_db
-def test_custom_ingredients_are_counted_apart_from_catalog_ones(ana: Any, household: Any) -> None:
+def test_a_household_food_is_counted_like_a_catalog_food(ana: Any, household: Any) -> None:
     sauce = inventory_services.create_food(
         actor=ana, household=household, name="Tomato sauce", measure_type=MeasureType.WEIGHT
     )
@@ -165,7 +165,7 @@ def test_custom_ingredients_are_counted_apart_from_catalog_ones(ana: Any, househ
     plan(household, recipe)
     (only,) = run(household).values()
     assert [(s.label, s.missing) for s in only.short] == [("Tomato sauce", D(50))]
-    assert only.short[0].custom_ingredient == sauce and only.short[0].food is None
+    assert only.short[0].food == sauce
 
 
 @pytest.mark.integration

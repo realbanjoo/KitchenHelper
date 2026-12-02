@@ -71,7 +71,7 @@ def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent
         hh("households:detail", household): (hh("households:more", household), "More"),
         hh("inventory:history", household): (hh("inventory:stock", household), "Stock"),
         hh("inventory:add", household): (hh("inventory:stock", household), "Stock"),
-        hh("inventory:add_catalog", household, key="flour"): (
+        hh("inventory:add_food", household, food_id=flour.pk): (
             hh("inventory:add", household),
             "Add to stock",
         ),

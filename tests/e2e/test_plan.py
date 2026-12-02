@@ -142,7 +142,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     no_sideways_scroll(page, "cook form at 320")
     page.get_by_role("button", name="Mark as cooked").click()
     dish = StockItem.objects.get(household=household, food__measure_type="portions")
-    assert (dish.name, dish.amount, dish.location) == ("Pancakes", Decimal(6), "fridge")
+    assert (dish.display_name, dish.amount, dish.location) == ("Pancakes", Decimal(6), "fridge")
 
     page.get_by_role("link", name="Stock").click()
     expect(page.get_by_text("from Pancakes")).to_be_visible()

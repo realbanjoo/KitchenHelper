@@ -148,7 +148,7 @@ def test_a_bought_ready_meal_becomes_a_dish_and_the_plan_item_eats_from_stock(
     pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
     record(ana, household, meals=(BoughtMeal(pizza.pk, D(2), "fridge", LATER),))
     dish = StockItem.objects.get(household=household, food__measure_type="portions")
-    assert (dish.name, dish.amount, dish.location, dish.expiry_date) == (
+    assert (dish.display_name, dish.amount, dish.location, dish.expiry_date) == (
         "Pizza",
         D(2),
         "fridge",
@@ -156,7 +156,7 @@ def test_a_bought_ready_meal_becomes_a_dish_and_the_plan_item_eats_from_stock(
     )
     pizza.refresh_from_db()
     assert (pizza.kind, pizza.stock_item, pizza.status) == (Kind.STOCK, dish, Status.PLANNED)
-    assert KnownDish.objects.filter(household=household, name="Pizza").exists()
+    assert dish.food.household == household and dish.food.name_en == "Pizza"
     assert queries.grocery_list(household).meals == ()
     plan_services.eat_from_stock(actor=ana, household=household, entry=pizza)
     assert not StockItem.objects.filter(pk=dish.pk).exists()
@@ -189,7 +189,7 @@ def test_an_item_that_is_not_on_the_list_is_refused_and_nothing_else_is_applied(
             household,
             ingredients=(
                 BoughtIngredient(line.key, D(500), "pantry", None),
-                BoughtIngredient("i:999999", D(1), "pantry", None),
+                BoughtIngredient("f:999999", D(1), "pantry", None),
             ),
         )
     assert lots(household, flour) == []
@@ -205,7 +205,7 @@ def test_a_custom_ingredient_of_another_household_is_refused(
     )
     with pytest.raises(StaleListError):
         record(
-            ana, household, ingredients=(BoughtIngredient(f"c:{theirs.pk}", D(1), "pantry", None),)
+            ana, household, ingredients=(BoughtIngredient(f"f:{theirs.pk}", D(1), "pantry", None),)
         )
     assert not StockItem.objects.exists()
 

@@ -82,9 +82,7 @@ def test_a_mistake_keeps_what_was_typed_and_names_the_row(
     client: Client, ana: Any, household: Any
 ) -> None:
     client.force_login(ana)
-    response = client.post(
-        url("create", household), post_data(**{"ing-0-food": "Unobtainium"})
-    )
+    response = client.post(url("create", household), post_data(**{"ing-0-food": "Unobtainium"}))
     page = response.content.decode()
     assert response.status_code == 200 and not Recipe.objects.filter(household=household).exists()
     assert "Unobtainium" in page and 'value="Crumble"' in page and "Food 1" in page

@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 url = app_urls("inventory")
 
 
-# --- Foods of the household's own ----------------------------------------------------------------------
+# --- Foods of the household's own ---------------------------------------------------------
 
 
 def test_the_search_page_links_to_creating_a_food_and_to_dishes(
