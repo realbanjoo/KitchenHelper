@@ -58,7 +58,7 @@ def test_level_items_count_unless_they_are_out_and_other_households_do_not(
     ana: Any, marc: Any, household: Any, other_household: Any, salt: Any, milk: Any
 ) -> None:
     inventory_services.add_stock(
-        actor=ana, household=household, ingredient=salt, amount=None, level=Level.FULL,
+        actor=ana, household=household, food=salt, amount=None, level=Level.FULL,
         location="pantry", expiry_date=days(1),
     )  # fmt: skip
     stock(marc, other_household, milk, "500", expiry_date=days(1))
@@ -207,7 +207,7 @@ def test_a_level_ingredient_shows_its_real_level_not_full(
     ana: Any, household: Any, salt: Any
 ) -> None:
     inventory_services.add_stock(
-        actor=ana, household=household, ingredient=salt, amount=None, level=Level.A_BIT,
+        actor=ana, household=household, food=salt, amount=None, level=Level.A_BIT,
         location="pantry", expiry_date=days(1),
     )  # fmt: skip
     assert soon(household).items[0].amount_text == "A bit left"

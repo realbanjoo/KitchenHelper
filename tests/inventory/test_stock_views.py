@@ -10,8 +10,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from catalog.measures import Level, MeasureType
+from catalog.models import Food
 from inventory import services
-from inventory.models import CustomIngredient, EventKind, StockEvent, StockItem
+from inventory.models import EventKind, StockEvent, StockItem
 from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -30,7 +31,7 @@ def put(
         "expiry_date": None if days is None else timezone.localdate() + timedelta(days=days),
     }
     values.update(extra)
-    return services.add_stock(actor=actor, household=household, ingredient=ingredient, **values)
+    return services.add_stock(actor=actor, household=household, food=ingredient, **values)
 
 
 # --- The list --------------------------------------------------------------------------------
@@ -99,7 +100,7 @@ def test_the_place_filter_and_the_empty_state(
 # --- Adding ----------------------------------------------------------------------------------
 
 
-def test_the_search_finds_ingredients_in_either_language_and_hides_water(
+def test_the_search_finds_foods_in_either_language_and_hides_water(
     client: Client, ana: Any, household: Any, flour: Any, water: Any
 ) -> None:
     client.force_login(ana)
@@ -108,22 +109,22 @@ def test_the_search_finds_ingredients_in_either_language_and_hides_water(
     assert "Water" not in page and "Eau" not in page
 
 
-def test_the_search_offers_the_households_own_custom_items(
+def test_the_search_offers_the_households_own_foods(
     client: Client, ana: Any, household: Any
 ) -> None:
-    custom = services.create_custom_ingredient(
+    custom = services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     client.force_login(ana)
     page = client.get(url("add", household)).content.decode()
-    assert "Zaatar" in page and url("add_custom", household, custom_id=custom.pk) in page
+    assert "Zaatar" in page and url("add_food", household, food_id=custom.pk) in page
 
 
 def test_the_add_form_arrives_filled_with_the_catalog_defaults(
     client: Client, ana: Any, household: Any, flour: Any
 ) -> None:
     client.force_login(ana)
-    page = client.get(url("add_catalog", household, key="flour")).content.decode()
+    page = client.get(url("add_food", household, food_id=flour.pk)).content.decode()
     expiry = timezone.localdate() + timedelta(days=365)
     assert 'value="1000"' in page and expiry.isoformat() in page
     assert 'value="pantry" selected' in page
@@ -136,7 +137,7 @@ def test_saving_the_defaults_unchanged_is_recorded_as_accepted(
     client.force_login(ana)
     expiry = (timezone.localdate() + timedelta(days=365)).isoformat()
     response = client.post(
-        url("add_catalog", household, key="flour"),
+        url("add_food", household, food_id=flour.pk),
         {"amount": "1000", "location": "pantry", "expiry_date": expiry},
     )
     assert response["Location"] == url("stock", household)
@@ -150,7 +151,7 @@ def test_changing_a_value_is_recorded_as_not_accepted(
 ) -> None:
     client.force_login(ana)
     client.post(
-        url("add_catalog", household, key="flour"),
+        url("add_food", household, food_id=flour.pk),
         {"amount": "750", "location": "cellar", "expiry_date": ""},
     )
     assert StockEvent.objects.get().accepted_default is False
@@ -161,48 +162,56 @@ def test_a_bad_entry_shows_the_form_again_with_an_error_and_saves_nothing(
 ) -> None:
     client.force_login(ana)
     response = client.post(
-        url("add_catalog", household, key="flour"),
+        url("add_food", household, food_id=flour.pk),
         {"amount": "lots", "location": "pantry", "expiry_date": ""},
     )
     assert response.status_code == 200 and "errorlist" in response.content.decode()
     assert StockItem.objects.count() == 0
 
 
-def test_always_available_unknown_and_foreign_ingredients_are_a_404(
+def test_always_available_unknown_and_foreign_foods_are_a_404(
     client: Client, ana: Any, marc: Any, household: Any, other_household: Any, water: Any
 ) -> None:
-    theirs = CustomIngredient.objects.create(
-        household=other_household, name="Secret sauce", measure_type="volume", unit="ml"
+    theirs = Food.objects.create(
+        household=other_household,
+        name_en="Secret sauce",
+        measure_type="volume",
+        unit="ml",
+        default_location="fridge",
     )
     client.force_login(ana)
-    assert client.get(url("add_catalog", household, key="water")).status_code == 404
-    assert client.get(url("add_catalog", household, key="nope")).status_code == 404
-    assert client.get(url("add_custom", household, custom_id=theirs.pk)).status_code == 404
+    assert client.get(url("add_food", household, food_id=water.pk)).status_code == 404
+    assert client.get(url("add_food", household, food_id=999999)).status_code == 404
+    assert client.get(url("add_food", household, food_id=theirs.pk)).status_code == 404
 
 
-def test_a_level_ingredient_asks_how_much_is_left(
+def test_a_level_food_asks_how_much_is_left(
     client: Client, ana: Any, household: Any, salt: Any
 ) -> None:
     client.force_login(ana)
-    page = client.get(url("add_catalog", household, key="salt")).content.decode()
+    page = client.get(url("add_food", household, food_id=salt.pk)).content.decode()
     assert "How much is left" in page and 'name="amount"' not in page
     client.post(
-        url("add_catalog", household, key="salt"),
+        url("add_food", household, food_id=salt.pk),
         {"level": "a_bit", "location": "pantry", "expiry_date": ""},
     )
     assert StockItem.objects.get().level == "a_bit"
 
 
-def test_a_custom_ingredient_can_be_stocked(client: Client, ana: Any, household: Any) -> None:
-    custom = CustomIngredient.objects.create(
-        household=household, name="Zaatar", measure_type="weight", unit="g"
+def test_a_household_food_can_be_stocked(client: Client, ana: Any, household: Any) -> None:
+    custom = Food.objects.create(
+        household=household,
+        name_en="Zaatar",
+        measure_type="weight",
+        unit="g",
+        default_location="pantry",
     )
     client.force_login(ana)
     client.post(
-        url("add_custom", household, custom_id=custom.pk),
+        url("add_food", household, food_id=custom.pk),
         {"amount": "80", "location": "pantry", "expiry_date": ""},
     )
-    assert StockItem.objects.get().custom_ingredient == custom
+    assert StockItem.objects.get().food == custom
 
 
 # --- Edit, use, move, discard ----------------------------------------------------------------
@@ -330,7 +339,7 @@ def test_outsiders_cannot_change_stock(
 ) -> None:
     client.force_login(marc)
     assert client.post(url("used", household, item_id=line.pk), {"all": "1"}).status_code == 404
-    assert client.post(url("add_catalog", household, key="flour"), {}).status_code == 404
+    assert client.post(url("add_food", household, food_id=line.food_id), {}).status_code == 404
     assert StockItem.objects.filter(pk=line.pk).exists()
 
 
@@ -359,7 +368,7 @@ def test_search_and_amount_fields_ask_the_phone_keyboard_for_the_right_enter_key
     client.force_login(ana)
     search = client.get(url("add", household)).content.decode()
     assert 'type="search"' in search and 'enterkeyhint="search"' in search
-    add = client.get(url("add_catalog", household, key="flour")).content.decode()
+    add = client.get(url("add_food", household, food_id=flour.pk)).content.decode()
     assert 'enterkeyhint="done"' in add
 
 

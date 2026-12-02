@@ -9,9 +9,9 @@ from django.utils import translation
 from catalog.measures import Level, MeasureType, StorageLocation
 from inventory.defaults import Suggestion, is_default
 from inventory.forms import (
-    CustomIngredientForm,
     DiscardForm,
     DishForm,
+    FoodForm,
     MoveForm,
     StockEntryForm,
     UseForm,
@@ -124,8 +124,8 @@ def test_the_dish_form_needs_a_name_and_portions() -> None:
     assert not DishForm({**good, "portions": "0"}).is_valid()
 
 
-def test_the_custom_ingredient_form_uses_plain_language_types() -> None:
-    form = CustomIngredientForm(
+def test_the_food_form_uses_plain_language_types() -> None:
+    form = FoodForm(
         {
             "name": "Zaatar",
             "measure_type": "weight",
@@ -135,7 +135,7 @@ def test_the_custom_ingredient_form_uses_plain_language_types() -> None:
     )
     assert form.is_valid(), form.errors
     assert form.cleaned_data["measure_type"] is MeasureType.WEIGHT
-    assert not CustomIngredientForm(
+    assert not FoodForm(
         {"name": "x", "measure_type": "mass", "default_location": "pantry"}
     ).is_valid()
 

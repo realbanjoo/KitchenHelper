@@ -15,9 +15,9 @@ from django.test import Client
 from django.utils import timezone
 from playwright.sync_api import Browser, Page
 
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from households import services as household_services
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from plans.models import PlanEntry
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
@@ -46,7 +46,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         email="ana@example.org", display_name="Ana", password=PASSWORD
     )
     household = household_services.create_household(creator=cook, name="Casa Dupont")
-    flour = Ingredient.objects.create(
+    flour = Food.objects.create(
         key="flour",
         name_en="Wheat flour",
         name_fr="Farine de blé",
@@ -56,7 +56,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         default_shelf_life_days=365,
         default_pack_size=Decimal("1000"),
     )
-    Ingredient.objects.create(
+    Food.objects.create(
         key="milk",
         name_en="Milk",
         name_fr="Lait",
@@ -70,19 +70,17 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
     Tool.objects.create(key="whisk", name_en="Whisk", name_fr="Fouet")
     StockItem.objects.create(
         household=household,
-        kind=StockKind.INGREDIENT,
-        ingredient=flour,
+        food=flour,
         amount=Decimal(800),
         location="pantry",
     )
-    eggs = Ingredient.objects.create(
+    eggs = Food.objects.create(
         key="eggs", name_en="Eggs", name_fr="Oeufs", measure_type="count", unit="item",
         default_location="fridge", default_shelf_life_days=14, default_pack_size=Decimal(6),
     )  # fmt: skip
     StockItem.objects.create(  # expiring tomorrow: the Use soon card shows on Stock and Plan
         household=household,
-        kind=StockKind.INGREDIENT,
-        ingredient=eggs,
+        food=eggs,
         amount=Decimal(6),
         location="fridge",
         expiry_date=timezone.localdate() + timedelta(days=1),

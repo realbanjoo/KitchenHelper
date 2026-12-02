@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from catalog.github_source import DirectorySource
-from catalog.models import Ingredient
+from catalog.models import Food
 from catalog.seeding import seed_catalog
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 
@@ -61,7 +61,7 @@ def test_a_second_run_changes_nothing(folder: Path) -> None:
 
 def test_level_lines_have_no_amount_and_display_measures_are_kept() -> None:
     seed_catalog(DirectorySource(STARTER))
-    salt_lines = RecipeIngredient.objects.filter(ingredient__key="salt")
+    salt_lines = RecipeIngredient.objects.filter(food__key="salt")
     assert salt_lines.exists() and all(line.quantity is None for line in salt_lines)
     assert RecipeIngredient.objects.filter(measure_quantity__isnull=False).exists()
 
@@ -75,7 +75,7 @@ def test_an_unknown_ingredient_drops_only_its_recipe_and_is_reported(folder: Pat
     )
     report = recipes_report(folder)
     assert (report.added, len(report.invalid)) == (11, 1)
-    assert report.invalid[0].field == "recipe_ingredients.csv:ingredient_key"
+    assert report.invalid[0].field == "recipe_ingredients.csv:food_key"
     assert "not_a_thing" in report.invalid[0].message
     assert not Recipe.objects.filter(key="spaghetti_bolognese").exists()
     assert Recipe.objects.filter(key="ratatouille").exists()
@@ -129,15 +129,15 @@ def test_a_broken_recipe_leaves_nothing_half_written(folder: Path) -> None:
 
 def test_water_and_other_always_available_ingredients_are_allowed_in_recipes() -> None:
     seed_catalog(DirectorySource(STARTER))
-    water = Ingredient.objects.get(key="water")
-    assert RecipeIngredient.objects.filter(ingredient=water).exists()
+    water = Food.objects.get(key="water")
+    assert RecipeIngredient.objects.filter(food=water).exists()
 
 
 def test_a_missing_recipe_file_stops_seeding_and_names_the_file(folder: Path) -> None:
     (folder / "recipe_steps.csv").unlink()
     report = seed_catalog(DirectorySource(folder))
     assert report.failure is not None and "recipe_steps.csv" in report.failure
-    assert Ingredient.objects.exists()  # the earlier files were loaded
+    assert Food.objects.exists()  # the earlier files were loaded
     assert not Recipe.objects.exists()
 
 

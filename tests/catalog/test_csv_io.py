@@ -6,16 +6,16 @@ from pathlib import Path
 import pytest
 
 from catalog.csv_io import (
-    INGREDIENT_COLUMNS,
+    FOOD_COLUMNS,
     MAX_CSV_BYTES,
     TOOL_COLUMNS,
     CatalogFileError,
-    IngredientRow,
+    FoodRow,
     ToolRow,
     decode_upload,
-    export_ingredients,
+    export_foods,
     export_tools,
-    parse_ingredients,
+    parse_foods,
     parse_tools,
     sanitize_cell,
     unsanitize_cell,
@@ -24,16 +24,16 @@ from catalog.csv_io import (
 pytestmark = pytest.mark.unit
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(INGREDIENT_COLUMNS[:-1])  # files without the optional aisle column
-GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false"
+HEADER = ",".join(FOOD_COLUMNS)
+GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry"
 
 
-def ingredients(*lines: str) -> str:
+def foods(*lines: str) -> str:
     return "\n".join([HEADER, *lines]) + "\n"
 
 
-def test_the_starter_ingredient_file_parses_without_errors() -> None:
-    result = parse_ingredients((STARTER / "ingredients.csv").read_text(encoding="utf-8"))
+def test_the_starter_food_file_parses_without_errors() -> None:
+    result = parse_foods((STARTER / "foods.csv").read_text(encoding="utf-8"))
     assert result.errors == ()
     keys = {row.key for row in result.rows}
     assert len(result.rows) >= 100
@@ -47,8 +47,8 @@ def test_the_starter_tool_file_parses_without_errors() -> None:
 
 
 def test_a_good_row_becomes_a_typed_row() -> None:
-    row = parse_ingredients(ingredients(GOOD)).rows[0]
-    assert row == IngredientRow(
+    row = parse_foods(foods(GOOD)).rows[0]
+    assert row == FoodRow(
         key="flour",
         name_en="Wheat flour",
         name_fr="Farine de blé",
@@ -58,12 +58,13 @@ def test_a_good_row_becomes_a_typed_row() -> None:
         default_shelf_life_days=365,
         default_pack_size=Decimal("1000"),
         always_available=False,
+        aisle="pantry",
     )
 
 
 def test_empty_optional_cells_become_none_and_always_available_defaults_to_false() -> None:
-    text = f"{','.join(INGREDIENT_COLUMNS[:-2])}\nsalt,Salt,Sel,level,level,pantry,,\n"
-    row = parse_ingredients(text).rows[0]
+    text = f"{','.join(FOOD_COLUMNS)}\nsalt,Salt,Sel,level,level,pantry,,,,other\n"
+    row = parse_foods(text).rows[0]
     assert (row.default_shelf_life_days, row.default_pack_size, row.always_available) == (
         None,
         None,
@@ -74,47 +75,56 @@ def test_empty_optional_cells_become_none_and_always_available_defaults_to_false
 @pytest.mark.parametrize(
     ("line", "field"),
     [
-        ("flour,Wheat flour,Farine de blé,weight,g,attic,365,1000,false", "default_location"),
-        ("flour,Wheat flour,Farine de blé,weight,ml,pantry,365,1000,false", "unit"),
-        ("flour,Wheat flour,Farine de blé,mass,g,pantry,365,1000,false", "measure_type"),
-        ("flour,Wheat flour,,weight,g,pantry,365,1000,false", "name_fr"),
-        ("flour,,Farine,weight,g,pantry,365,1000,false", "name_en"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,soon,1000,false", "default_shelf_life_days"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,-5,1000,false", "default_shelf_life_days"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,365,1.2345,false", "default_pack_size"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,365,lots,false", "default_pack_size"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,365,1000,maybe", "always_available"),
-        ("salt,Salt,Sel,level,level,pantry,,500,false", "default_pack_size"),
-        ("Bad Key!,Wheat flour,Farine,weight,g,pantry,365,1000,false", "key"),
-        (",Wheat flour,Farine,weight,g,pantry,365,1000,false", "key"),
+        (
+            "flour,Wheat flour,Farine de blé,weight,g,attic,365,1000,false,pantry",
+            "default_location",
+        ),
+        ("flour,Wheat flour,Farine de blé,weight,ml,pantry,365,1000,false,pantry", "unit"),
+        ("flour,Wheat flour,Farine de blé,mass,g,pantry,365,1000,false,pantry", "measure_type"),
+        ("flour,Wheat flour,,weight,g,pantry,365,1000,false,pantry", "name_fr"),
+        ("flour,,Farine,weight,g,pantry,365,1000,false,pantry", "name_en"),
+        (
+            "flour,Wheat flour,Farine,weight,g,pantry,soon,1000,false,pantry",
+            "default_shelf_life_days",
+        ),
+        (
+            "flour,Wheat flour,Farine,weight,g,pantry,-5,1000,false,pantry",
+            "default_shelf_life_days",
+        ),
+        ("flour,Wheat flour,Farine,weight,g,pantry,365,1.2345,false,pantry", "default_pack_size"),
+        ("flour,Wheat flour,Farine,weight,g,pantry,365,lots,false,pantry", "default_pack_size"),
+        ("flour,Wheat flour,Farine,weight,g,pantry,365,1000,maybe,pantry", "always_available"),
+        ("salt,Salt,Sel,level,level,pantry,,500,false,pantry", "default_pack_size"),
+        ("Bad Key!,Wheat flour,Farine,weight,g,pantry,365,1000,false,pantry", "key"),
+        (",Wheat flour,Farine,weight,g,pantry,365,1000,false,pantry", "key"),
     ],
 )
 def test_a_bad_row_is_reported_with_its_line_and_field_and_left_out(line: str, field: str) -> None:
-    result = parse_ingredients(ingredients(GOOD.replace("flour", "rice", 1), line))
+    result = parse_foods(foods(GOOD.replace("flour", "rice", 1), line))
     assert [row.key for row in result.rows] == ["rice"]
     assert len(result.errors) == 1
     assert (result.errors[0].line, result.errors[0].field) == (3, field)
 
 
 def test_a_row_with_the_wrong_number_of_fields_is_reported() -> None:
-    result = parse_ingredients(ingredients("flour,Wheat flour"))
+    result = parse_foods(foods("flour,Wheat flour"))
     assert result.rows == ()
     assert result.errors[0].field == "row"
 
 
 def test_a_repeated_key_is_reported_on_its_second_line() -> None:
-    result = parse_ingredients(ingredients(GOOD, GOOD))
+    result = parse_foods(foods(GOOD, GOOD))
     assert len(result.rows) == 1
     assert (result.errors[0].line, result.errors[0].field) == (3, "key")
 
 
 def test_blank_lines_are_ignored() -> None:
-    assert len(parse_ingredients(ingredients(GOOD, "", " , , ,")).rows) == 1
+    assert len(parse_foods(foods(GOOD, "", " , , ,")).rows) == 1
 
 
 def test_a_missing_column_rejects_the_whole_file_and_names_it() -> None:
     with pytest.raises(CatalogFileError, match="name_fr"):
-        parse_ingredients("key,name_en\nflour,Flour\n")
+        parse_foods("key,name_en\nflour,Flour\n")
 
 
 def test_an_empty_file_is_rejected() -> None:
@@ -152,9 +162,9 @@ def test_ordinary_cells_are_left_alone(value: str) -> None:
     assert unsanitize_cell(value) == value
 
 
-def test_exporting_and_importing_ingredients_loses_nothing() -> None:
-    original = parse_ingredients((STARTER / "ingredients.csv").read_text(encoding="utf-8")).rows
-    again = parse_ingredients(export_ingredients(original))
+def test_exporting_and_importing_foods_loses_nothing() -> None:
+    original = parse_foods((STARTER / "foods.csv").read_text(encoding="utf-8")).rows
+    again = parse_foods(export_foods(original))
     assert again.errors == ()
     assert again.rows == original
 
@@ -178,32 +188,32 @@ def test_a_cell_larger_than_the_csv_module_allows_is_a_file_error_not_a_crash() 
         parse_tools(f"key,name_en,name_fr\npan,{huge},Poele\n")
 
 
-# --- The optional aisle column ---
+# --- The aisle column ---
 
 
-def test_a_file_without_the_aisle_column_leaves_aisles_alone() -> None:
-    (row,) = parse_ingredients(ingredients(GOOD)).rows
-    assert row.aisle is None
+def test_every_column_is_required_so_an_old_format_file_is_rejected() -> None:
+    old = "key,name_en,name_fr,measure_type,unit,default_location,"
+    old += "default_shelf_life_days,default_pack_size\n"
+    with pytest.raises(CatalogFileError, match="Missing columns: always_available, aisle"):
+        parse_foods(old + "flour,Flour,Farine,weight,g,pantry,365,1000\n")
 
 
 def test_an_aisle_is_read_and_exported_again() -> None:
-    header = ",".join(INGREDIENT_COLUMNS)
-    text = f"{header}\n{GOOD},pantry\n"
-    (row,) = parse_ingredients(text).rows
+    (row,) = parse_foods(foods(GOOD)).rows
     assert row.aisle == "pantry"
-    exported = export_ingredients([row])
-    assert exported.splitlines()[0] == header and exported.splitlines()[1].endswith(",pantry")
-    assert parse_ingredients(exported).rows == (row,)
+    exported = export_foods([row])
+    assert exported.splitlines()[0] == HEADER and exported.splitlines()[1].endswith(",pantry")
+    assert parse_foods(exported).rows == (row,)
 
 
-def test_an_unknown_aisle_is_reported_with_its_line() -> None:
-    header = ",".join(INGREDIENT_COLUMNS)
-    result = parse_ingredients(f"{header}\n{GOOD},aisle3\n")
-    assert result.rows == ()
-    assert [(error.line, error.field) for error in result.errors] == [(2, "aisle")]
+def test_an_unknown_or_empty_aisle_is_reported_with_its_line() -> None:
+    for bad in ("aisle3", ""):
+        result = parse_foods(foods(GOOD.rsplit(",", 1)[0] + "," + bad))
+        assert result.rows == ()
+        assert [(error.line, error.field) for error in result.errors] == [(2, "aisle")]
 
 
-def test_every_starter_ingredient_has_an_aisle_but_a_few() -> None:
-    result = parse_ingredients((STARTER / "ingredients.csv").read_text(encoding="utf-8"))
+def test_every_starter_food_has_an_aisle_but_a_few() -> None:
+    result = parse_foods((STARTER / "foods.csv").read_text(encoding="utf-8"))
     unplaced = {row.key for row in result.rows if row.aisle == "other"}
     assert unplaced == {"water", "cooked_rice", "cooked_pasta"}

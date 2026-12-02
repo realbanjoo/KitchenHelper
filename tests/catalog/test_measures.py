@@ -23,6 +23,7 @@ def test_each_measure_type_has_exactly_one_unit() -> None:
         MeasureType.WEIGHT: "g",
         MeasureType.VOLUME: "ml",
         MeasureType.COUNT: "item",
+        MeasureType.PORTIONS: "portion",
         MeasureType.LEVEL: "level",
     }
 

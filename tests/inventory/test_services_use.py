@@ -26,7 +26,7 @@ def stock(
     values: dict[str, Any] = {
         "actor": actor,
         "household": household,
-        "ingredient": ingredient,
+        "food": ingredient,
         "amount": Decimal(amount) if amount is not None else None,
         "level": None,
         "location": "pantry",

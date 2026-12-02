@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from django.test import Client
 
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput
 from tests.helpers import household_url as hh
@@ -35,8 +35,7 @@ def recipe(ana: Any, household: Any, flour: Any) -> Any:
 def stock_line(household: Any, flour: Any) -> StockItem:
     return StockItem.objects.create(
         household=household,
-        kind=StockKind.INGREDIENT,
-        ingredient=flour,
+        food=flour,
         amount=Decimal(500),
         location="pantry",
     )
@@ -76,7 +75,7 @@ def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent
             hh("inventory:add", household),
             "Add to stock",
         ),
-        hh("inventory:custom_new", household): (hh("inventory:add", household), "Add to stock"),
+        hh("inventory:food_new", household): (hh("inventory:add", household), "Add to stock"),
         hh("inventory:add_dish", household): (hh("inventory:add", household), "Add to stock"),
         hh("inventory:edit", household, item_id=stock_line.pk): (
             hh("inventory:stock", household),

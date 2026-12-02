@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client
 from playwright.sync_api import Browser, expect
 
-from catalog.models import Ingredient
+from catalog.models import Food
 from households import services as household_services
 from inventory.models import StockItem
 from plans.models import PlanEntry
@@ -26,7 +26,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
         email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
     )
     household = household_services.create_household(creator=cook, name="Casa Dupont")
-    milk = Ingredient.objects.create(
+    milk = Food.objects.create(
         key="milk",
         name_en="Milk",
         name_fr="Lait",
@@ -96,7 +96,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
     amount.press("Enter")  # Enter saves the form
     expect(page.get_by_text("Added to your stock: Milk 1 l.")).to_be_visible()
     expect(page.get_by_text("Nothing to buy")).to_be_visible()
-    lot = StockItem.objects.get(household=household, ingredient=milk)
+    lot = StockItem.objects.get(household=household, food=milk)
     assert (lot.amount, lot.location) == (Decimal(1000), "pantry")
 
     page.locator("nav.tabs").get_by_role("link", name="Plan", exact=True).click()

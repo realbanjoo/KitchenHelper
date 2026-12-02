@@ -12,7 +12,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from playwright.sync_api import Browser, Page, expect
 
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from households import services as household_services
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
@@ -29,7 +29,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
         email="ana@example.org", display_name="Ana", password=PASSWORD
     )
     household_services.create_household(creator=cook, name="Casa Dupont")
-    Ingredient.objects.create(
+    Food.objects.create(
         key="flour",
         name_en="Wheat flour",
         name_fr="Farine de blé",
@@ -89,7 +89,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
 
     # A custom item: Enter in its name goes on to the add form.
     page.get_by_role("link", name="Add to stock").click()
-    page.get_by_role("link", name="Add something that is not in the list").click()
+    page.get_by_role("link", name="Add food that is not in the list").click()
     page.fill('input[name="name"]', "Zaatar")
     enter(page, 'input[name="name"]')
     expect(page.get_by_role("heading", name="Add Zaatar")).to_be_visible()

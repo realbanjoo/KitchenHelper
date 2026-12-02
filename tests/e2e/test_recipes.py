@@ -10,7 +10,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from playwright.sync_api import Browser, Page, expect
 
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from households import services as household_services
 from recipes.models import Recipe, RecipeIngredient
 
@@ -31,7 +31,7 @@ def test_the_recipe_journey_works_in_a_real_browser(browser: Browser, live_serve
         email="ana@example.org", display_name="Ana", password=PASSWORD
     )
     household_services.create_household(creator=cook, name="Casa Dupont")
-    flour = Ingredient.objects.create(
+    flour = Food.objects.create(
         key="flour",
         name_en="Wheat flour",
         name_fr="Farine de blé",
@@ -46,7 +46,7 @@ def test_the_recipe_journey_works_in_a_real_browser(browser: Browser, live_serve
         key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
     )
     RecipeIngredient.objects.create(
-        recipe=pancakes, position=1, ingredient=flour, quantity=Decimal("200")
+        recipe=pancakes, position=1, food=flour, quantity=Decimal("200")
     )
 
     base = live_server.url  # type: ignore[attr-defined]

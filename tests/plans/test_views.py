@@ -88,7 +88,7 @@ def test_an_item_that_is_covered_says_so(
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=flour,
+        food=flour,
         amount=D(500),
         level=None,
         location="pantry",

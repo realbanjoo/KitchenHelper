@@ -61,10 +61,10 @@ def all_valid(parts: tuple[Any, ...]) -> bool:
 def test_a_complete_recipe_becomes_a_recipe_input_and_blank_rows_are_dropped() -> None:
     parts = bound(
         ingredients=[
-            {"ingredient": "Wheat flour", "amount": "250"},
+            {"food": "Wheat flour", "amount": "250"},
             {},  # a blank row
             {
-                "ingredient": "Salt",
+                "food": "Salt",
                 "measure_quantity": "1",
                 "measure_name": "pinch",
                 "note": "fine",
@@ -93,7 +93,7 @@ def test_a_complete_recipe_becomes_a_recipe_input_and_blank_rows_are_dropped() -
 
 def test_amounts_accept_a_decimal_comma_in_french() -> None:
     with translation.override("fr"):
-        parts = bound(ingredients=[{"ingredient": "Farine", "amount": "1,5"}])
+        parts = bound(ingredients=[{"food": "Farine", "amount": "1,5"}])
         assert all_valid(parts)
     assert forms.recipe_input(*parts).ingredients[0].amount == D("1.5")
 
@@ -121,9 +121,9 @@ def test_bad_header_values_are_refused(header: dict[str, str]) -> None:
         {"amount": "100"},  # an amount with no ingredient
         {"measure_name": "pot"},
         {"note": "to taste"},
-        {"ingredient": "Flour", "amount": "lots"},
-        {"ingredient": "Flour", "amount": "-5"},
-        {"ingredient": "Flour", "amount": "1.2345"},
+        {"food": "Flour", "amount": "lots"},
+        {"food": "Flour", "amount": "-5"},
+        {"food": "Flour", "amount": "1.2345"},
     ],
 )
 def test_a_half_filled_or_unreadable_ingredient_row_is_an_error(row: dict[str, str]) -> None:
@@ -166,7 +166,7 @@ def test_editing_shows_the_recipes_rows_filled_in_plus_a_few_empty_ones(
     assert header.initial["name"] == "My cake" and header.initial["keeps_days"] == 2
     first = ing.forms[0].initial
     assert (
-        first["ingredient"],
+        first["food"],
         first["amount"],
         first["measure_quantity"],
         first["measure_name"],
@@ -243,7 +243,7 @@ def test_the_ingredient_and_tool_name_suggestions_are_in_the_active_language(
     from catalog.measures import MeasureType
     from inventory import services as inventory_services
 
-    inventory_services.create_custom_ingredient(
+    inventory_services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     with translation.override("fr"):

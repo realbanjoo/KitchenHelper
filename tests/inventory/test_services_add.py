@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from catalog.measures import Level, MeasureType
+from catalog.models import Food
 from households.errors import PermissionDeniedError
 from inventory import services
 from inventory.errors import (
@@ -16,7 +17,7 @@ from inventory.errors import (
     ItemNotFoundError,
     LimitReachedError,
 )
-from inventory.models import CustomIngredient, EventKind, KnownDish, StockEvent, StockItem
+from inventory.models import EventKind, StockEvent, StockItem
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -27,7 +28,7 @@ def add(actor: Any, household: Any, ingredient: Any, **overrides: Any) -> StockI
     values: dict[str, Any] = {
         "actor": actor,
         "household": household,
-        "ingredient": ingredient,
+        "food": ingredient,
         "amount": Decimal("500"),
         "level": None,
         "location": "pantry",
@@ -108,20 +109,20 @@ def test_outsiders_cannot_add_but_admins_can(
     assert add(make_admin(), household, flour).household_id == household.pk
 
 
-def test_a_custom_ingredient_can_be_stocked_only_in_its_own_household(
+def test_a_household_food_can_be_stocked_only_in_its_own_household(
     ana: Any, marc: Any, household: Any, other_household: Any
 ) -> None:
-    custom = services.create_custom_ingredient(
+    custom = services.create_food(
         actor=marc, household=other_household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     with pytest.raises(ItemNotFoundError):
         add(ana, household, custom, amount=Decimal(80))
     item = add(marc, other_household, custom, amount=Decimal(80))
-    assert item.custom_ingredient == custom
+    assert item.food == custom
 
 
-def test_creating_a_custom_ingredient_sets_the_unit_from_its_type(ana: Any, household: Any) -> None:
-    custom = services.create_custom_ingredient(
+def test_creating_a_food_sets_the_unit_from_its_type(ana: Any, household: Any) -> None:
+    custom = services.create_food(
         actor=ana,
         household=household,
         name="  Chili oil ",
@@ -129,7 +130,12 @@ def test_creating_a_custom_ingredient_sets_the_unit_from_its_type(ana: Any, hous
         default_location="cellar",
         default_shelf_life_days=180,
     )
-    assert (custom.name, custom.unit, custom.default_location, custom.default_shelf_life_days) == (
+    assert (
+        custom.name_en,
+        custom.unit,
+        custom.default_location,
+        custom.default_shelf_life_days,
+    ) == (
         "Chili oil",
         "ml",
         "cellar",
@@ -137,22 +143,24 @@ def test_creating_a_custom_ingredient_sets_the_unit_from_its_type(ana: Any, hous
     )
 
 
-def test_custom_ingredient_names_must_be_new_and_non_empty(ana: Any, household: Any) -> None:
-    services.create_custom_ingredient(
+def test_food_names_must_be_new_and_non_empty(ana: Any, household: Any) -> None:
+    services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     with pytest.raises(DuplicateNameError):
-        services.create_custom_ingredient(
+        services.create_food(
             actor=ana, household=household, name=" zaatar ", measure_type=MeasureType.COUNT
         )
     with pytest.raises(InvalidQuantityError):
-        services.create_custom_ingredient(
+        services.create_food(
             actor=ana, household=household, name="   ", measure_type=MeasureType.COUNT
         )
-    assert CustomIngredient.objects.count() == 1
+    assert Food.objects.filter(household=household).count() == 1
 
 
-def test_adding_a_dish_stores_portions_and_remembers_the_name(ana: Any, household: Any) -> None:
+def test_adding_a_dish_stores_portions_of_a_household_food_of_that_name(
+    ana: Any, household: Any
+) -> None:
     dish = services.add_dish(
         actor=ana,
         household=household,
@@ -161,9 +169,9 @@ def test_adding_a_dish_stores_portions_and_remembers_the_name(ana: Any, househol
         location="fridge",
         expiry_date=EXPIRY,
     )
-    assert (dish.name, dish.amount, dish.kind) == ("Pad thai", Decimal(2), "dish")
-    assert KnownDish.objects.get().name == "Pad thai"
-    services.add_dish(
+    assert (dish.display_name, dish.amount) == ("Pad thai", Decimal(2))
+    assert dish.food.measure_type == "portions" and dish.food.household == household
+    again = services.add_dish(
         actor=ana,
         household=household,
         name="PAD THAI",
@@ -171,7 +179,25 @@ def test_adding_a_dish_stores_portions_and_remembers_the_name(ana: Any, househol
         location="freezer",
         expiry_date=None,
     )
-    assert KnownDish.objects.count() == 1  # the same dish is not listed twice
+    assert again.food == dish.food  # the same food, not a second one
+    assert Food.objects.filter(household=household).count() == 1
+
+
+def test_a_dish_cannot_reuse_the_name_of_a_food_that_is_not_counted_in_portions(
+    ana: Any, household: Any
+) -> None:
+    services.create_food(
+        actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
+    )
+    with pytest.raises(DuplicateNameError):
+        services.add_dish(
+            actor=ana,
+            household=household,
+            name="zaatar",
+            portions=Decimal(1),
+            location="fridge",
+            expiry_date=None,
+        )
 
 
 def test_a_dish_needs_a_name_and_a_positive_number_of_portions(ana: Any, household: Any) -> None:
@@ -230,7 +256,7 @@ def test_names_and_notes_have_a_server_side_length_limit(
 ) -> None:
     too_long = "x" * (services.MAX_NAME_LENGTH + 1)
     with pytest.raises(InvalidQuantityError):
-        services.create_custom_ingredient(
+        services.create_food(
             actor=ana, household=household, name=too_long, measure_type=MeasureType.WEIGHT
         )
     with pytest.raises(InvalidQuantityError):
@@ -260,7 +286,7 @@ def test_a_household_cannot_grow_without_limit(
     ana: Any, household: Any, flour: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(services, "MAX_STOCK_LINES", 2)
-    monkeypatch.setattr(services, "MAX_CUSTOM_INGREDIENTS", 1)
+    monkeypatch.setattr(services, "MAX_HOUSEHOLD_FOODS", 2)
     add(ana, household, flour)
     services.add_dish(
         actor=ana,
@@ -281,61 +307,29 @@ def test_a_household_cannot_grow_without_limit(
             location="fridge",
             expiry_date=None,
         )
-    services.create_custom_ingredient(
+    services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     with pytest.raises(LimitReachedError):
-        services.create_custom_ingredient(
+        services.create_food(
             actor=ana, household=household, name="Sumac", measure_type=MeasureType.WEIGHT
         )
 
 
-def test_a_dish_entered_again_with_other_capitals_reuses_the_known_dish_and_refreshes_it(
-    ana: Any, household: Any
-) -> None:
-    from datetime import timedelta
-
-    from django.utils import timezone
-
-    from inventory.models import KnownDish
-
-    first = services.add_dish(
-        actor=ana,
-        household=household,
-        name="Pad thai",
-        portions=Decimal(2),
-        location="fridge",
-        expiry_date=None,
-    )
-    KnownDish.objects.update(last_used=timezone.now() - timedelta(days=30))
-    services.add_dish(
-        actor=ana,
-        household=household,
-        name="PAD THAI",
-        portions=Decimal(1),
-        location="fridge",
-        expiry_date=None,
-    )
-    known = KnownDish.objects.get()
-    assert known.name == "Pad thai" and known.last_used > timezone.now() - timedelta(days=1)
-    assert first.name == "Pad thai"
-
-
-def test_a_known_dish_created_by_a_concurrent_request_is_reused_not_an_error(
+def test_a_dish_created_by_a_concurrent_request_is_reused_not_an_error(
     ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from inventory.models import KnownDish
-
-    real = KnownDish.objects.get_or_create
+    real = services.create_food
     calls = []
 
-    def racing(*args: Any, **kwargs: Any) -> Any:
-        if not calls:  # another request inserts the same name just before ours
+    def racing(**kwargs: Any) -> Any:
+        if not calls:  # another request creates the same food just before ours
             calls.append(1)
-            KnownDish.objects.create(household=household, name="Pad thai")
-        return real(*args, **kwargs)
+            real(actor=ana, household=household, name="Pad thai", measure_type=MeasureType.PORTIONS)
+            raise DuplicateNameError("already there")
+        return real(**kwargs)
 
-    monkeypatch.setattr(KnownDish.objects, "get_or_create", racing)
+    monkeypatch.setattr(services, "create_food", racing)
     services.add_dish(
         actor=ana,
         household=household,
@@ -344,4 +338,4 @@ def test_a_known_dish_created_by_a_concurrent_request_is_reused_not_an_error(
         location="fridge",
         expiry_date=None,
     )
-    assert KnownDish.objects.count() == 1
+    assert Food.objects.filter(household=household).count() == 1

@@ -93,7 +93,7 @@ def stock(actor: Any, household: Any, ingredient: Any, amount: str) -> None:
     inventory_services.add_stock(
         actor=actor,
         household=household,
-        ingredient=ingredient,
+        food=ingredient,
         amount=D(amount),
         level=None,
         location="pantry",
@@ -149,14 +149,14 @@ def test_always_available_ingredients_are_never_short(ana: Any, household: Any, 
 @pytest.mark.integration
 @pytest.mark.django_db
 def test_custom_ingredients_are_counted_apart_from_catalog_ones(ana: Any, household: Any) -> None:
-    sauce = inventory_services.create_custom_ingredient(
+    sauce = inventory_services.create_food(
         actor=ana, household=household, name="Tomato sauce", measure_type=MeasureType.WEIGHT
     )
     recipe = make_recipe(ana, household, "Pasta", (IngredientInput("Tomato sauce", D(200)),))
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=sauce,
+        food=sauce,
         amount=D(150),
         level=None,
         location="fridge",
@@ -165,7 +165,7 @@ def test_custom_ingredients_are_counted_apart_from_catalog_ones(ana: Any, househ
     plan(household, recipe)
     (only,) = run(household).values()
     assert [(s.label, s.missing) for s in only.short] == [("Tomato sauce", D(50))]
-    assert only.short[0].custom_ingredient == sauce and only.short[0].ingredient is None
+    assert only.short[0].custom_ingredient == sauce and only.short[0].food is None
 
 
 @pytest.mark.integration
@@ -178,7 +178,7 @@ def test_level_ingredients_follow_their_level(ana: Any, household: Any, salt: An
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.A_BIT,
         location="pantry",

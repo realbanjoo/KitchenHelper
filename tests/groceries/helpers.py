@@ -41,7 +41,7 @@ def stock(actor: Any, household: Any, ingredient: Any, amount: str, **extra: Any
     values: dict[str, Any] = {
         "actor": actor,
         "household": household,
-        "ingredient": ingredient,
+        "food": ingredient,
         "amount": D(amount),
         "level": None,
         "location": "pantry",

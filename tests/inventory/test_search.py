@@ -13,7 +13,7 @@ def catalog_item(key: str, en: str, fr: str, *, always: bool = False) -> Candida
 
 
 def custom_item(item_id: int, name: str) -> Candidate:
-    return Candidate("custom", str(item_id), name, name, "Custom")
+    return Candidate("household", str(item_id), name, name, "Custom")
 
 
 CATALOG = [
@@ -62,14 +62,14 @@ def test_always_available_ingredients_are_never_offered() -> None:
     assert labels("eau", language="fr") == []
 
 
-def test_custom_items_are_found_and_marked() -> None:
+def test_own_foods_are_found_and_marked() -> None:
     found = search_choices(
         query="gran", language="en", candidates=[*CATALOG, custom_item(7, "Granola")]
     )
-    assert [(c.kind, c.ref, c.label) for c in found] == [("custom", "7", "Granola")]
+    assert [(c.kind, c.ref, c.label) for c in found] == [("household", "7", "Granola")]
 
 
-def test_an_empty_query_lists_only_custom_items_alphabetically() -> None:
+def test_an_empty_query_lists_only_the_households_own_foods_alphabetically() -> None:
     result = search_choices(
         query="  ",
         language="en",

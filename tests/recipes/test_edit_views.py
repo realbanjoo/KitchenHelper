@@ -54,7 +54,7 @@ def test_the_create_page_shows_the_form_with_suggestions(
     client.force_login(ana)
     page = client.get(url("create", household)).content.decode()
     assert 'name="name"' in page and 'name="ing-TOTAL_FORMS"' in page
-    assert '<datalist id="ingredient-names">' in page and "Wheat flour" in page
+    assert '<datalist id="food-names">' in page and "Wheat flour" in page
     assert '<datalist id="tool-names">' in page
 
 
@@ -87,7 +87,7 @@ def test_a_mistake_keeps_what_was_typed_and_names_the_row(
     )
     page = response.content.decode()
     assert response.status_code == 200 and not Recipe.objects.filter(household=household).exists()
-    assert "Unobtainium" in page and 'value="Crumble"' in page and "Ingredient 1" in page
+    assert "Unobtainium" in page and 'value="Crumble"' in page and "Food 1" in page
     assert "Add a custom ingredient" in page and "next=" in page
 
 
@@ -108,7 +108,7 @@ def test_a_duplicate_name_is_refused(client: Client, ana: Any, household: Any) -
 def test_a_level_ingredient_with_an_amount_is_refused(
     client: Client, ana: Any, household: Any
 ) -> None:
-    inventory_services.create_custom_ingredient(
+    inventory_services.create_food(
         actor=ana, household=household, name="Spice mix", measure_type=MeasureType.LEVEL
     )
     client.force_login(ana)
@@ -119,7 +119,7 @@ def test_a_level_ingredient_with_an_amount_is_refused(
 
 
 def test_a_custom_ingredient_can_be_used(client: Client, ana: Any, household: Any) -> None:
-    inventory_services.create_custom_ingredient(
+    inventory_services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     client.force_login(ana)
@@ -127,7 +127,7 @@ def test_a_custom_ingredient_can_be_used(client: Client, ana: Any, household: An
         url("create", household), post_data(**{"ing-1-ingredient": "Zaatar", "ing-1-amount": "5"})
     )
     recipe = Recipe.objects.get(household=household)
-    assert recipe.ingredients.filter(custom_ingredient__name="Zaatar").exists()
+    assert recipe.ingredients.filter(food__name_en="Zaatar").exists()
 
 
 def test_editing_shows_the_saved_values_and_replaces_them(
@@ -202,7 +202,7 @@ def test_copying_leads_to_the_edit_page(client: Client, ana: Any, household: Any
 
 
 def custom_url(household: Any, next_url: str = "") -> str:
-    base = reverse("inventory:custom_new", kwargs={"household_id": household.pk})
+    base = reverse("inventory:food_new", kwargs={"household_id": household.pk})
     return f"{base}?next={next_url}" if next_url else base
 
 

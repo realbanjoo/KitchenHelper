@@ -10,16 +10,16 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 
-from catalog.csv_io import INGREDIENT_COLUMNS
-from catalog.models import Ingredient, Tool
+from catalog.csv_io import FOOD_COLUMNS
+from catalog.models import Food, Tool
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(INGREDIENT_COLUMNS[:-1])  # files without the optional aisle column
-FLOUR = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false"
-RICE = "rice,Rice,Riz,weight,g,pantry,730,1000,false"
-BAD = "oats,Oats,Avoine,weight,g,attic,365,500,false"
+HEADER = ",".join(FOOD_COLUMNS)
+FLOUR = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry"
+RICE = "rice,Rice,Riz,weight,g,pantry,730,1000,false,pantry"
+BAD = "oats,Oats,Avoine,weight,g,attic,365,500,false,pantry"
 
 
 @pytest.fixture
@@ -30,10 +30,10 @@ def admin_client(client: Client, make_admin: Callable[..., Any]) -> Client:
 
 def csv_file(*lines: str, header: str = HEADER) -> SimpleUploadedFile:
     body = "\n".join([header, *lines]) + "\n"
-    return SimpleUploadedFile("ingredients.csv", body.encode(), content_type="text/csv")
+    return SimpleUploadedFile("foods.csv", body.encode(), content_type="text/csv")
 
 
-def import_url(kind: str = "ingredient") -> str:
+def import_url(kind: str = "food") -> str:
     return reverse(f"admin:catalog_{kind}_import_csv")
 
 
@@ -44,7 +44,7 @@ def upload(client: Client, file: SimpleUploadedFile, *, check: bool = False, **f
     return client.post(import_url(), data)
 
 
-def make_flour(**overrides: Any) -> Ingredient:
+def make_flour(**overrides: Any) -> Food:
     fields: dict[str, Any] = {
         "key": "flour",
         "name_en": "Wheat flour",
@@ -56,22 +56,22 @@ def make_flour(**overrides: Any) -> Ingredient:
         "default_pack_size": Decimal("1000"),
     }
     fields.update(overrides)
-    return Ingredient.objects.create(**fields)
+    return Food.objects.create(**fields)
 
 
 # --- Export --------------------------------------------------------------------------------------
 
 
-def test_the_export_action_downloads_the_selected_ingredients_as_csv(admin_client: Client) -> None:
+def test_the_export_action_downloads_the_selected_foods_as_csv(admin_client: Client) -> None:
     flour = make_flour()
     response = admin_client.post(
-        reverse("admin:catalog_ingredient_changelist"),
+        reverse("admin:catalog_food_changelist"),
         {"action": "export_selected_csv", "_selected_action": [str(flour.pk)]},
     )
     assert response["Content-Type"].startswith("text/csv")
     assert "attachment" in response["Content-Disposition"]
     lines = response.content.decode().splitlines()
-    assert lines[0] == ",".join(INGREDIENT_COLUMNS)  # the export includes the aisle
+    assert lines[0] == ",".join(FOOD_COLUMNS)  # the export includes the aisle
     assert lines[1].startswith("flour,Wheat flour")
 
 
@@ -104,34 +104,34 @@ def test_a_check_only_run_previews_the_file_and_changes_nothing(admin_client: Cl
     response = upload(admin_client, csv_file(FLOUR, RICE), check=True)
     assert response.status_code == 200
     assert "2 new" in response.content.decode()
-    assert Ingredient.objects.count() == 0
+    assert Food.objects.count() == 0
 
 
 def test_an_import_creates_the_new_rows(admin_client: Client) -> None:
     upload(admin_client, csv_file(FLOUR, RICE))
-    assert Ingredient.objects.count() == 2
+    assert Food.objects.count() == 2
 
 
 def test_a_file_with_errors_changes_nothing_not_even_its_good_rows(admin_client: Client) -> None:
     response = upload(admin_client, csv_file(FLOUR, BAD))
     page = response.content.decode()
     assert "default_location" in page
-    assert Ingredient.objects.count() == 0
+    assert Food.objects.count() == 0
 
 
 def test_a_file_with_missing_columns_is_refused_with_a_message(admin_client: Client) -> None:
     response = upload(admin_client, csv_file("flour,Flour", header="key,name_en"))
     assert "name_fr" in response.content.decode()
-    assert Ingredient.objects.count() == 0
+    assert Food.objects.count() == 0
 
 
 def test_existing_rows_are_kept_unless_the_update_box_is_ticked(admin_client: Client) -> None:
     make_flour()
-    edited = "flour,Wheat flour,Farine,weight,g,pantry,7,1000,false"
+    edited = "flour,Wheat flour,Farine,weight,g,pantry,7,1000,false,pantry"
     upload(admin_client, csv_file(edited))
-    assert Ingredient.objects.get(key="flour").default_shelf_life_days == 365
+    assert Food.objects.get(key="flour").default_shelf_life_days == 365
     upload(admin_client, csv_file(edited), update_existing="on")
-    assert Ingredient.objects.get(key="flour").default_shelf_life_days == 7
+    assert Food.objects.get(key="flour").default_shelf_life_days == 7
 
 
 def test_tools_can_be_imported_too(admin_client: Client) -> None:
@@ -147,10 +147,10 @@ def test_the_fetch_button_seeds_from_the_configured_source(
     admin_client: Client, settings: Any
 ) -> None:
     settings.CATALOG_DIR = str(STARTER)
-    response = admin_client.post(reverse("admin:catalog_ingredient_fetch_github"), follow=True)
+    response = admin_client.post(reverse("admin:catalog_food_fetch_github"), follow=True)
     assert response.status_code == 200
-    assert Ingredient.objects.count() >= 100
-    assert "ingredients:" in response.content.decode().lower()  # the admin capitalises messages
+    assert Food.objects.count() >= 100
+    assert "foods:" in response.content.decode().lower()  # the admin capitalises messages
 
 
 def test_the_fetch_button_says_so_when_no_source_is_configured(
@@ -166,7 +166,7 @@ def test_the_fetch_button_needs_post_and_an_admin(
     client: Client, make_user: Callable[..., Any]
 ) -> None:
     client.force_login(make_user(is_staff=True))
-    assert client.post(reverse("admin:catalog_ingredient_fetch_github")).status_code == 403
+    assert client.post(reverse("admin:catalog_food_fetch_github")).status_code == 403
 
 
 def test_the_import_page_has_the_safe_check_button_first_so_enter_never_imports(
@@ -179,4 +179,4 @@ def test_the_import_page_has_the_safe_check_button_first_so_enter_never_imports(
 
 def test_enter_in_the_form_without_pressing_import_only_checks(admin_client: Client) -> None:
     response = admin_client.post(import_url(), {"file": csv_file(FLOUR, RICE)})
-    assert response.status_code == 200 and Ingredient.objects.count() == 0
+    assert response.status_code == 200 and Food.objects.count() == 0

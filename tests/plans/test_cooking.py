@@ -10,7 +10,7 @@ from django.utils import timezone
 from catalog.measures import Level
 from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
-from inventory.models import EventKind, StockEvent, StockItem, StockKind
+from inventory.models import EventKind, StockEvent, StockItem
 from plans import cooking
 from plans.cooking import CookInput, ExtraLine, StoredPortions
 from plans.errors import AlreadyDoneError, EntryNotFoundError, InvalidEntryError
@@ -61,7 +61,7 @@ def put(
     return inventory_services.add_stock(
         actor=actor,
         household=household,
-        ingredient=ingredient,
+        food=ingredient,
         amount=D(amount) if amount else None,
         level=level,
         location="pantry",
@@ -70,14 +70,12 @@ def put(
 
 
 def stocked(household: Any, ingredient: Any) -> Decimal:
-    rows = StockItem.objects.filter(household=household, ingredient=ingredient)
+    rows = StockItem.objects.filter(household=household, food=ingredient)
     return sum((row.amount or D(0) for row in rows), D(0))
 
 
 def line_ids(recipe: Recipe) -> dict[str, int]:
-    return {
-        line.ingredient.name_en: line.pk for line in recipe.ingredients.select_related("ingredient")
-    }
+    return {line.food.name_en: line.pk for line in recipe.ingredients.select_related("food")}
 
 
 def cooked(actor: Any, household: Any, entry: PlanEntry, **kw: Any) -> cooking.CookResult:
@@ -276,7 +274,7 @@ def test_a_meal_prep_stores_the_portions_with_their_recipe_and_expiry(
     cooked(
         ana, household, entry, stored=(StoredPortions(8, "fridge", suggestion.stored.expiry_date),)
     )
-    dish = StockItem.objects.get(household=household, kind=StockKind.DISH)
+    dish = StockItem.objects.get(household=household, food__measure_type="portions")
     assert (dish.name, dish.amount, dish.location, dish.expiry_date, dish.source_recipe) == (
         "Pancakes",
         D(8),
@@ -300,7 +298,9 @@ def test_prepared_portions_can_be_split_between_places(
             StoredPortions(0, "pantry", None),  # a row left at zero stores nothing
         ),
     )
-    places = dict(StockItem.objects.filter(kind=StockKind.DISH).values_list("location", "amount"))
+    places = dict(
+        StockItem.objects.filter(food__measure_type="portions").values_list("location", "amount")
+    )
     assert places == {"fridge": D(5), "freezer": D(3)}
     assert [line.text for line in result.stored] == ["5 portions", "3 portions"]
 
@@ -336,7 +336,7 @@ def test_bad_input_changes_nothing(ana: Any, household: Any, pancakes: Recipe, f
     entry.refresh_from_db()
     assert (
         entry.status == Status.PLANNED
-        and not StockItem.objects.filter(kind=StockKind.DISH).exists()
+        and not StockItem.objects.filter(food__measure_type="portions").exists()
     )
 
 
@@ -400,7 +400,7 @@ def test_a_level_step_skips_a_line_that_is_already_out_and_uses_one_with_stock(
     out = inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.OUT,
         location="pantry",
@@ -409,7 +409,7 @@ def test_a_level_step_skips_a_line_that_is_already_out_and_uses_one_with_stock(
     plenty = inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.FULL,
         location="pantry",
@@ -433,7 +433,7 @@ def test_a_level_step_uses_the_earliest_expiring_line_and_undated_lines_last(
     undated = inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.FULL,
         location="pantry",
@@ -442,7 +442,7 @@ def test_a_level_step_uses_the_earliest_expiring_line_and_undated_lines_last(
     dated = inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.FULL,
         location="pantry",
@@ -465,7 +465,7 @@ def test_an_extra_level_line_that_is_already_out_is_reported_not_raised(
     out = inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.OUT,
         location="pantry",

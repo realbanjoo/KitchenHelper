@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from catalog.measures import Level
 from inventory import services as inventory_services
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.models import Recipe
@@ -67,7 +67,7 @@ def put(actor: Any, household: Any, ingredient: Any, amount: str) -> None:
     inventory_services.add_stock(
         actor=actor,
         household=household,
-        ingredient=ingredient,
+        food=ingredient,
         amount=D(amount),
         level=None,
         location="pantry",
@@ -76,13 +76,11 @@ def put(actor: Any, household: Any, ingredient: Any, amount: str) -> None:
 
 
 def ids(recipe: Recipe) -> dict[str, int]:
-    return {
-        line.ingredient.name_en: line.pk for line in recipe.ingredients.select_related("ingredient")
-    }
+    return {line.food.name_en: line.pk for line in recipe.ingredients.select_related("food")}
 
 
 def total(household: Any, ingredient: Any) -> Decimal:
-    rows = StockItem.objects.filter(household=household, ingredient=ingredient)
+    rows = StockItem.objects.filter(household=household, food=ingredient)
     return sum((row.amount or D(0) for row in rows), D(0))
 
 
@@ -226,7 +224,7 @@ def test_level_extra_and_stored_rows_are_applied(
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.FULL,
         location="pantry",
@@ -258,14 +256,14 @@ def test_level_extra_and_stored_rows_are_applied(
         },
     )
     client.post(url("cook", household, entry), data)
-    assert StockItem.objects.get(household=household, ingredient=salt).level == Level.A_LOT
+    assert StockItem.objects.get(household=household, food=salt).level == Level.A_LOT
     leftovers.refresh_from_db()
     assert leftovers.amount == D(2)
     stored = dict(
         StockItem.objects.filter(source_recipe=pancakes).values_list("location", "amount")
     )
     assert stored == {"fridge": D(5), "freezer": D(3)}
-    assert StockItem.objects.filter(household=household, kind=StockKind.DISH).count() == 3
+    assert StockItem.objects.filter(household=household, food__measure_type="portions").count() == 3
 
 
 def test_a_mistake_keeps_what_was_typed_and_changes_nothing(

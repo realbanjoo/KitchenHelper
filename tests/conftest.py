@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.utils import translation
 
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from households import services as household_services
 
 DEFAULT_PASSWORD = "correct-horse-battery-staple"  # test placeholder, not a real secret
@@ -104,7 +104,7 @@ def other_household(marc: Any) -> Any:
     return household_services.create_household(creator=marc, name="Chez Marc")
 
 
-def _ingredient(key: str, en: str, fr: str, measure: str, unit: str, **extra: Any) -> Ingredient:
+def _ingredient(key: str, en: str, fr: str, measure: str, unit: str, **extra: Any) -> Food:
     values: dict[str, Any] = {
         "name_en": en,
         "name_fr": fr,
@@ -113,11 +113,11 @@ def _ingredient(key: str, en: str, fr: str, measure: str, unit: str, **extra: An
         "default_location": "pantry",
     }
     values.update(extra)
-    return Ingredient.objects.create(key=key, **values)
+    return Food.objects.create(key=key, **values)
 
 
 @pytest.fixture
-def flour(db: None) -> Ingredient:
+def flour(db: None) -> Food:
     return _ingredient(
         "flour",
         "Wheat flour",
@@ -130,7 +130,7 @@ def flour(db: None) -> Ingredient:
 
 
 @pytest.fixture
-def milk(db: None) -> Ingredient:
+def milk(db: None) -> Food:
     return _ingredient(
         "milk",
         "Milk",
@@ -144,17 +144,17 @@ def milk(db: None) -> Ingredient:
 
 
 @pytest.fixture
-def onion(db: None) -> Ingredient:
+def onion(db: None) -> Food:
     return _ingredient("onion", "Onion", "Oignon", "count", "item", default_shelf_life_days=30)
 
 
 @pytest.fixture
-def salt(db: None) -> Ingredient:
+def salt(db: None) -> Food:
     return _ingredient("salt", "Salt", "Sel", "level", "level")
 
 
 @pytest.fixture
-def water(db: None) -> Ingredient:
+def water(db: None) -> Food:
     return _ingredient("water", "Water", "Eau", "volume", "ml", always_available=True)
 
 

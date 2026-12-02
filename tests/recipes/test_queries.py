@@ -142,7 +142,7 @@ def test_the_detail_is_in_the_active_language_for_catalog_recipes(
     RecipeIngredient.objects.create(
         recipe=recipe,
         position=1,
-        ingredient=flour,
+        food=flour,
         quantity=D(250),
         measure_quantity=D(2),
         measure_en="cup",

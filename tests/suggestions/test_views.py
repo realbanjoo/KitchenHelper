@@ -99,7 +99,7 @@ def test_an_expiring_dish_links_to_planning_it_and_levels_at_out_have_no_link(
         expiry_date=TODAY + timedelta(days=1),
     )  # fmt: skip
     inventory_services.add_stock(
-        actor=ana, household=household, ingredient=salt, amount=None, level=Level.OUT,
+        actor=ana, household=household, food=salt, amount=None, level=Level.OUT,
         location="pantry", expiry_date=TODAY + timedelta(days=1),
     )  # fmt: skip
     client.force_login(ana)

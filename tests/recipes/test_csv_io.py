@@ -13,9 +13,7 @@ pytestmark = pytest.mark.unit
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
 
 RECIPES = "key,name_en,name_fr,servings,prep_minutes,cook_minutes,keeps_days\n"
-LINES = (
-    "recipe_key,ingredient_key,quantity,measure_quantity,measure_en,measure_fr,note_en,note_fr\n"
-)
+LINES = "recipe_key,food_key,quantity,measure_quantity,measure_en,measure_fr,note_en,note_fr\n"
 STEPS = "recipe_key,step,text_en,text_fr\n"
 TOOLS = "recipe_key,tool_key,required\n"
 
@@ -62,7 +60,7 @@ def test_a_good_recipe_becomes_typed_data_with_positions() -> None:
     assert (recipe.key, recipe.name_fr, recipe.servings) == ("pancakes", "Crêpes", 4)
     assert (recipe.prep_minutes, recipe.cook_minutes, recipe.keeps_days) == (10, 20, 2)
     line = recipe.ingredients[0]
-    assert (line.position, line.ingredient_key, line.quantity) == (1, "flour", Decimal(250))
+    assert (line.position, line.food_key, line.quantity) == (1, "flour", Decimal(250))
     assert (recipe.steps[0].position, recipe.steps[0].text_fr) == (1, "Mélanger.")
     assert (recipe.tools[0].tool_key, recipe.tools[0].required) == ("pan", True)
 
@@ -94,7 +92,7 @@ def test_a_display_measure_and_a_level_line_without_an_amount_are_read() -> None
         ("lines", "pancakes,flour,1.2345,,,,,\n", "recipe_ingredients.csv:quantity"),
         ("lines", "pancakes,flour,250,3,,,,\n", "recipe_ingredients.csv:measure_en"),
         ("lines", "pancakes,flour,250,,pot,pot,,\n", "recipe_ingredients.csv:measure_quantity"),
-        ("lines", "pancakes,Bad Key,250,,,,,\n", "recipe_ingredients.csv:ingredient_key"),
+        ("lines", "pancakes,Bad Key,250,,,,,\n", "recipe_ingredients.csv:food_key"),
         ("steps", 'pancakes,1,"Mix.",\n', "recipe_steps.csv:text_fr"),
         ("steps", 'pancakes,one,"Mix.","Mélanger."\n', "recipe_steps.csv:step"),
         ("tools", "pancakes,pan,maybe\n", "recipe_tools.csv:required"),
@@ -183,7 +181,7 @@ def test_a_file_with_missing_columns_is_rejected_whole() -> None:
     with pytest.raises(CatalogFileError, match="recipe_ingredients.csv: .*recipe_key"):
         parse_recipe_files(
             recipes=RECIPES + GOOD_RECIPE,
-            ingredients="ingredient_key,quantity\nflour,1\n",
+            ingredients="food_key,quantity\nflour,1\n",
             steps=STEPS,
             tools=TOOLS,
         )

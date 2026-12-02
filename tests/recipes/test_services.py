@@ -7,7 +7,7 @@ import pytest
 from django.utils import translation
 
 from catalog.measures import MeasureType
-from catalog.models import Ingredient
+from catalog.models import Food
 from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
 from recipes import services
@@ -15,7 +15,7 @@ from recipes.errors import (
     InvalidRecipeError,
     LimitReachedError,
     RecipeNotFoundError,
-    UnknownIngredientError,
+    UnknownFoodError,
 )
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
@@ -27,7 +27,7 @@ D = Decimal
 
 def line(text: str, amount: str | None = "100", **extra: Any) -> IngredientInput:
     return IngredientInput(
-        ingredient=text,
+        food=text,
         amount=D(amount) if amount is not None else None,
         measure_quantity=extra.get("measure_quantity"),
         measure_name=extra.get("measure_name", ""),
@@ -68,44 +68,44 @@ def catalog(flour: Any, milk: Any, salt: Any, water: Any, onion: Any, pan: Any, 
 def test_an_ingredient_is_found_by_either_name_ignoring_case_and_accents(
     household: Any, flour: Any, text: str
 ) -> None:
-    assert services.Names(household).ingredient(text) == flour
+    assert services.Names(household).food(text) == flour
 
 
 def test_a_households_custom_ingredient_is_found_but_another_households_is_not(
     ana: Any, marc: Any, household: Any, other_household: Any
 ) -> None:
-    mine = inventory_services.create_custom_ingredient(
+    mine = inventory_services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
-    inventory_services.create_custom_ingredient(
+    inventory_services.create_food(
         actor=marc, household=other_household, name="Secret sauce", measure_type=MeasureType.VOLUME
     )
-    assert services.Names(household).ingredient("zaatar") == mine
-    with pytest.raises(UnknownIngredientError):
-        services.Names(household).ingredient("Secret sauce")
+    assert services.Names(household).food("zaatar") == mine
+    with pytest.raises(UnknownFoodError):
+        services.Names(household).food("Secret sauce")
 
 
 def test_the_catalog_wins_when_a_custom_item_has_the_same_name(
     ana: Any, household: Any, flour: Any
 ) -> None:
-    inventory_services.create_custom_ingredient(
+    inventory_services.create_food(
         actor=ana, household=household, name="Wheat flour", measure_type=MeasureType.COUNT
     )
-    assert services.Names(household).ingredient("Wheat flour") == flour
+    assert services.Names(household).food("Wheat flour") == flour
 
 
 def test_an_unknown_or_empty_name_is_an_error_that_names_what_was_typed(household: Any) -> None:
-    with pytest.raises(UnknownIngredientError, match="Unobtainium"):
-        services.Names(household).ingredient("Unobtainium")
-    with pytest.raises(UnknownIngredientError):
-        services.Names(household).ingredient("   ")
+    with pytest.raises(UnknownFoodError, match="Unobtainium"):
+        services.Names(household).food("Unobtainium")
+    with pytest.raises(UnknownFoodError):
+        services.Names(household).food("   ")
 
 
 def test_always_available_ingredients_like_water_can_be_used_in_recipes(
     ana: Any, household: Any
 ) -> None:
     recipe = create(ana, household, ingredients=(line("Water", "500"),))
-    assert recipe.ingredients.get().ingredient.key == "water"
+    assert recipe.ingredients.get().food.key == "water"
 
 
 def test_tools_are_found_by_name_and_unknown_names_become_the_households_own(
@@ -130,7 +130,7 @@ def test_a_recipe_is_created_with_its_lines_in_order(ana: Any, household: Any) -
     )
     assert (recipe.prep_minutes, recipe.cook_minutes, recipe.keeps_days) == (15, 40, 3)
     lines = list(recipe.ingredients.order_by("position"))
-    assert [(i.position, i.ingredient.key, i.quantity) for i in lines] == [
+    assert [(i.position, i.food.key, i.quantity) for i in lines] == [
         (1, "flour", D(250)),
         (2, "milk", D(200)),
         (3, "salt", None),
@@ -198,7 +198,7 @@ def test_outsiders_cannot_create_but_admins_can(marc: Any, household: Any, make_
 def test_an_amount_ingredient_needs_a_sensible_amount(
     ana: Any, household: Any, amount: str | None
 ) -> None:
-    with pytest.raises(InvalidRecipeError, match="Ingredient 1"):
+    with pytest.raises(InvalidRecipeError, match="Food 1"):
         create(ana, household, ingredients=(line("Wheat flour", amount),))
 
 
@@ -233,7 +233,7 @@ def test_a_level_ingredient_may_carry_a_display_measure(ana: Any, household: Any
 
 
 def test_an_unknown_ingredient_is_reported_with_its_line_number(ana: Any, household: Any) -> None:
-    with pytest.raises(UnknownIngredientError, match="Ingredient 2"):
+    with pytest.raises(UnknownFoodError, match="Food 2"):
         create(ana, household, ingredients=(line("Wheat flour"), line("Dragon egg")))
     assert not Recipe.objects.exists()  # nothing half saved
 
@@ -249,9 +249,9 @@ def test_steps_need_text_within_the_limit(
 def test_long_names_and_notes_are_refused(ana: Any, household: Any) -> None:
     with pytest.raises(InvalidRecipeError):
         create(ana, household, name="x" * 121)
-    with pytest.raises(InvalidRecipeError, match="Ingredient 1"):
+    with pytest.raises(InvalidRecipeError, match="Food 1"):
         create(ana, household, ingredients=(line("Wheat flour", note="n" * 201),))
-    with pytest.raises(InvalidRecipeError, match="Ingredient 1"):
+    with pytest.raises(InvalidRecipeError, match="Food 1"):
         create(
             ana,
             household,
@@ -301,13 +301,13 @@ def test_updating_replaces_the_lines_and_keeps_the_recipe(ana: Any, household: A
         ),
     )
     assert updated.pk == recipe.pk and updated.name_en == "Better cake" and updated.servings == 8
-    assert [i.ingredient.key for i in updated.ingredients.all()] == ["milk"]
+    assert [i.food.key for i in updated.ingredients.all()] == ["milk"]
     assert not updated.steps.exists() and not updated.tools.exists()
 
 
 def test_a_failed_update_changes_nothing(ana: Any, household: Any) -> None:
     recipe = create(ana, household)
-    with pytest.raises(UnknownIngredientError):
+    with pytest.raises(UnknownFoodError):
         services.update_recipe(
             actor=ana,
             household=household,
@@ -377,7 +377,7 @@ def make_catalog_recipe(flour: Any, salt: Any, pan: Any) -> Recipe:
     RecipeIngredient.objects.create(
         recipe=recipe,
         position=1,
-        ingredient=flour,
+        food=flour,
         quantity=D(250),
         measure_quantity=D(2),
         measure_en="cup",
@@ -385,7 +385,7 @@ def make_catalog_recipe(flour: Any, salt: Any, pan: Any) -> Recipe:
         note_en="sifted",
         note_fr="tamisée",
     )
-    RecipeIngredient.objects.create(recipe=recipe, position=2, ingredient=salt)
+    RecipeIngredient.objects.create(recipe=recipe, position=2, food=salt)
     RecipeStep.objects.create(recipe=recipe, position=1, text_en="Mix.", text_fr="Mélanger.")
     RecipeTool.objects.create(recipe=recipe, tool=pan, required=True)
     return recipe
@@ -444,7 +444,7 @@ def test_ingredients_in_use_are_never_lost_when_a_recipe_is_deleted(
 ) -> None:
     recipe = create(ana, household)
     services.delete_recipe(actor=ana, household=household, recipe=recipe)
-    assert Ingredient.objects.filter(pk=flour.pk).exists()
+    assert Food.objects.filter(pk=flour.pk).exists()
 
 
 def test_a_double_tapped_copy_picks_the_next_free_name_instead_of_failing(

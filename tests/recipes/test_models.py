@@ -87,9 +87,7 @@ def test_a_line_points_at_exactly_one_ingredient(household: Any, flour: Any) -> 
     custom = CustomIngredient.objects.create(
         household=household, name="Zaatar", measure_type="weight", unit="g"
     )
-    RecipeIngredient.objects.create(
-        recipe=recipe, position=1, ingredient=flour, quantity=Decimal(200)
-    )
+    RecipeIngredient.objects.create(recipe=recipe, position=1, food=flour, quantity=Decimal(200))
     RecipeIngredient.objects.create(
         recipe=recipe, position=2, custom_ingredient=custom, quantity=Decimal(5)
     )
@@ -97,7 +95,7 @@ def test_a_line_points_at_exactly_one_ingredient(household: Any, flour: Any) -> 
         RecipeIngredient.objects.create(recipe=recipe, position=3, quantity=Decimal(1))
     with pytest.raises(IntegrityError), transaction.atomic():
         RecipeIngredient.objects.create(
-            recipe=recipe, position=3, ingredient=flour, custom_ingredient=custom
+            recipe=recipe, position=3, food=flour, custom_ingredient=custom
         )
 
 
@@ -108,7 +106,7 @@ def test_a_level_ingredient_line_has_no_amount_and_may_have_a_display_measure(
     line = RecipeIngredient.objects.create(
         recipe=recipe,
         position=1,
-        ingredient=salt,
+        food=salt,
         measure_quantity=Decimal("0.5"),
         measure_en="pot",
     )
@@ -127,18 +125,14 @@ def test_bad_lines_are_rejected(household: Any, flour: Any, fields: dict[str, An
     recipe = custom_recipe(household)
     values = {"quantity": Decimal(1), **fields}
     with pytest.raises(IntegrityError), transaction.atomic():
-        RecipeIngredient.objects.create(recipe=recipe, position=1, ingredient=flour, **values)
+        RecipeIngredient.objects.create(recipe=recipe, position=1, food=flour, **values)
 
 
 def test_positions_are_unique_within_a_recipe(household: Any, flour: Any) -> None:
     recipe = custom_recipe(household)
-    RecipeIngredient.objects.create(
-        recipe=recipe, position=1, ingredient=flour, quantity=Decimal(1)
-    )
+    RecipeIngredient.objects.create(recipe=recipe, position=1, food=flour, quantity=Decimal(1))
     with pytest.raises(IntegrityError), transaction.atomic():
-        RecipeIngredient.objects.create(
-            recipe=recipe, position=1, ingredient=flour, quantity=Decimal(2)
-        )
+        RecipeIngredient.objects.create(recipe=recipe, position=1, food=flour, quantity=Decimal(2))
     RecipeStep.objects.create(recipe=recipe, position=1, text_en="Mix")
     with pytest.raises(IntegrityError), transaction.atomic():
         RecipeStep.objects.create(recipe=recipe, position=1, text_en="Bake")
@@ -168,9 +162,7 @@ def test_lines_follow_their_recipe_and_ingredients_in_use_are_protected(
     household: Any, flour: Any
 ) -> None:
     recipe = custom_recipe(household)
-    RecipeIngredient.objects.create(
-        recipe=recipe, position=1, ingredient=flour, quantity=Decimal(1)
-    )
+    RecipeIngredient.objects.create(recipe=recipe, position=1, food=flour, quantity=Decimal(1))
     with pytest.raises(ProtectedError):
         flour.delete()
     recipe.delete()

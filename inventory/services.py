@@ -189,13 +189,18 @@ def dish_food(*, actor: User, household: Household, name: str, location: str = "
     cleaned = clean_name(name, missing=_("Give the dish a name."))
     found = Food.objects.filter(household=household, name_en__iexact=cleaned).first()
     if found is None:
-        return create_food(
-            actor=actor,
-            household=household,
-            name=cleaned,
-            measure_type=MeasureType.PORTIONS,
-            default_location=location,
-        )
+        try:
+            return create_food(
+                actor=actor,
+                household=household,
+                name=cleaned,
+                measure_type=MeasureType.PORTIONS,
+                default_location=location,
+            )
+        except DuplicateNameError:  # a concurrent request created it just now: use that one
+            found = Food.objects.filter(household=household, name_en__iexact=cleaned).first()
+            if found is None:
+                raise
     if found.measure_type != MeasureType.PORTIONS:
         raise DuplicateNameError(
             _("You already have a food with this name that is not counted in portions.")

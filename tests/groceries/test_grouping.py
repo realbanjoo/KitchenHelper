@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from django.utils import timezone, translation
 
-from catalog.models import Ingredient
+from catalog.models import Food
 from groceries import queries
 from plans.models import Kind
 from recipes.services import IngredientInput, ToolInput
@@ -26,20 +26,20 @@ def fixed_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def shop(flour: Any, milk: Any, onion: Any) -> dict[str, Any]:
-    Ingredient.objects.filter(pk=flour.pk).update(aisle="pantry")
-    Ingredient.objects.filter(pk=milk.pk).update(aisle="dairy_eggs")
-    Ingredient.objects.filter(pk=onion.pk).update(aisle="produce")
+    Food.objects.filter(pk=flour.pk).update(aisle="pantry")
+    Food.objects.filter(pk=milk.pk).update(aisle="dairy_eggs")
+    Food.objects.filter(pk=onion.pk).update(aisle="produce")
     return {"flour": flour, "milk": milk, "onion": onion}
 
 
 def test_lines_group_by_aisle_in_walk_order_and_sort_by_name(
     ana: Any, household: Any, shop: dict[str, Any]
 ) -> None:
-    Ingredient.objects.create(
+    Food.objects.create(
         key="eggplant", name_en="Eggplant", name_fr="Aubergine", measure_type="count",
         unit="item", default_location="fridge", aisle="produce",
     )  # fmt: skip
-    Ingredient.objects.create(
+    Food.objects.create(
         key="endive", name_en="Endive", name_fr="Épinard", measure_type="count",
         unit="item", default_location="fridge", aisle="produce",
     )  # fmt: skip
@@ -110,7 +110,7 @@ def test_ready_meals_and_running_out_stay_out_of_both_groupings(
     from inventory import services as inventory_services
 
     inventory_services.add_stock(
-        actor=ana, household=household, ingredient=salt, amount=None, level=Level.OUT,
+        actor=ana, household=household, food=salt, amount=None, level=Level.OUT,
         location="pantry", expiry_date=None,
     )  # fmt: skip
     plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
@@ -134,7 +134,7 @@ def test_grouping_never_changes_the_signature(
 def test_an_unexpected_aisle_value_is_shown_with_other_not_dropped(
     ana: Any, household: Any, shop: dict[str, Any]
 ) -> None:
-    Ingredient.objects.filter(pk=shop["flour"].pk).update(aisle="attic")
+    Food.objects.filter(pk=shop["flour"].pk).update(aisle="attic")
     plan(household, recipe(ana, household, "Bread", (IngredientInput("Wheat flour", D(300)),)))
     (group,) = queries.by_aisle(queries.grocery_list(household))
     assert group.aisle == "other" and [line.label for line in group.lines] == ["Wheat flour"]
