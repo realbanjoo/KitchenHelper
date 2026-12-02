@@ -43,34 +43,30 @@ def recipe_output(**fields: Any) -> dict[str, Any]:
     return {"output_food": food, "output_amount": 4, **fields}
 
 
-def buy_food(household: Any, name: str = "Pizza") -> Any:
-    """A household food measured in portions, to plan buying (or to add as a bought item)."""
-    from catalog.models import Food
-
-    found, _ = Food.objects.get_or_create(
-        household=household,
-        name_en=name,
-        defaults={
-            "measure_type": "portions",
-            "unit": "portion",
-            "default_location": "fridge",
-        },
-    )
-    return found
-
-
-def buy_entry(household: Any, name: str = "Pizza", amount: str = "2", **fields: Any) -> Any:
-    """A planned "buy food" item, built directly."""
-    from decimal import Decimal
-
+def planned_cook(household: Any, name: str = "Gratin", **fields: Any) -> Any:
+    """A planned "cook" item for a new household recipe with no ingredients."""
     from plans.models import Kind, PlanEntry
+    from recipes.models import Recipe
 
-    food = buy_food(household, name)
+    recipe = Recipe.objects.create(household=household, name_en=name, **recipe_output())
     values: dict[str, Any] = {
         "household": household,
-        "kind": Kind.BUY,
-        "food": food,
-        "quantity": Decimal(amount),
+        "kind": Kind.COOK,
+        "recipe": recipe,
+        "title": name,
+        "servings": 2,
+    }
+    values.update(fields)
+    return PlanEntry.objects.create(**values)
+
+
+def bare_stock_entry(household: Any, name: str = "Dish", **fields: Any) -> Any:
+    """A planned "eat from stock" item that points at no stock line."""
+    from plans.models import Kind, PlanEntry
+
+    values: dict[str, Any] = {
+        "household": household,
+        "kind": Kind.STOCK,
         "title": name,
         "servings": 1,
     }

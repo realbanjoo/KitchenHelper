@@ -18,7 +18,7 @@ from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput
-from tests.helpers import buy_entry
+from tests.helpers import bare_stock_entry
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -372,7 +372,7 @@ def test_impossible_input_is_refused(
 def test_only_cook_and_prep_items_with_a_recipe_can_be_cooked(
     ana: Any, household: Any, pancakes: Recipe
 ) -> None:
-    bought = buy_entry(household)
+    bought = bare_stock_entry(household)
     with pytest.raises(InvalidEntryError):
         cooked(ana, household, bought)
     orphan = planned(household, pancakes)

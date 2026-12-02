@@ -13,7 +13,7 @@ from catalog.models import CatalogChange, Food, Tool
 from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
 from plans.models import PlanEntry
 from recipes.models import Recipe, RecipeIngredient, RecipeTool
-from tests.helpers import buy_entry, recipe_output
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -93,8 +93,6 @@ def test_promote_with_a_unit_change_scales_every_amount_once(root: Any, househol
     food = custom_food(household, default_pack_size=Decimal("250"))
     line, past = stock(household, food, "500"), event(household, food, "100")
     recipe = recipe_with(household, food, "200")
-    entry = buy_entry(household, "Cheese", "300")
-    PlanEntry.objects.filter(pk=entry.pk).update(food=food)
     recipe.output_food = food
     recipe.output_amount = Decimal("400")
     recipe.save()
@@ -112,8 +110,6 @@ def test_promote_with_a_unit_change_scales_every_amount_once(root: Any, househol
     assert recipe.ingredients.get().quantity == Decimal("400")
     recipe.refresh_from_db()
     assert recipe.output_amount == Decimal("800")
-    entry.refresh_from_db()
-    assert entry.quantity == Decimal("600")
 
 
 @pytest.mark.parametrize("factor", [None, Decimal("0"), Decimal("-1")])
@@ -254,9 +250,7 @@ def test_merge_sums_lines_of_the_same_recipe(root: Any, household: Any, flour: F
     assert (line.food_id, line.quantity) == (flour.pk, Decimal("500"))
 
 
-def test_merge_moves_a_recipes_output_and_a_planned_buy(
-    root: Any, household: Any, flour: Food
-) -> None:
+def test_merge_moves_a_recipes_output(root: Any, household: Any, flour: Food) -> None:
     source = custom_food(household, "Flour")
     recipe = Recipe.objects.create(
         household=household,
@@ -264,14 +258,11 @@ def test_merge_moves_a_recipes_output_and_a_planned_buy(
         output_food=source,
         output_amount=Decimal("100"),
     )
-    entry = buy_entry(household, "Flour", "3")
-    PlanEntry.objects.filter(pk=entry.pk).update(food=source, quantity=Decimal("3"))
 
     curation.merge_foods(actor=root, sources=[source], target=flour)
 
     recipe.refresh_from_db()
-    entry.refresh_from_db()
-    assert recipe.output_food_id == flour.pk and entry.food_id == flour.pk
+    assert recipe.output_food_id == flour.pk
 
 
 def test_merge_refuses_wrong_targets_and_sources(

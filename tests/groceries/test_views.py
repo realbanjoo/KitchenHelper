@@ -11,7 +11,7 @@ from catalog.measures import Level
 from inventory import services as inventory_services
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe
-from tests.helpers import app_urls, buy_entry
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -49,13 +49,12 @@ def test_the_list_shows_each_section_with_amounts_and_who_needs_what(
         location="pantry",
         expiry_date=None,
     )
-    buy_entry(household, "Pizza", "2")
     client.force_login(ana)
     page = client.get(url("list", household)).content.decode()
     for heading in ("To buy", "Running out", "Tools"):
         assert f"<h2>{heading}</h2>" in page
     assert "Wheat flour" in page and "300 g needed" in page and "for Bread" in page
-    assert "Salt" in page and "Pizza" in page and "for Pizza" in page and "Pan" in page
+    assert "Salt" in page and "Pan" in page
     assert page.count("<button") >= 1 and "Add ticked items to stock" in page
 
 

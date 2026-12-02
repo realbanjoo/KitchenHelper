@@ -26,16 +26,12 @@
   {% if item.entry.kind == 'stock' and not item.entry.stock_item_id %}
     <p class="notice">{% trans "That dish is no longer in your stock." %}</p>
   {% endif %}
-  {% trans "Cooked" as t_cooked %}{% trans "Eaten" as t_eaten %}{% trans "Done" as t_done %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}
+  {% trans "Cooked" as t_cooked %}{% trans "Eaten" as t_eaten %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}
   <div class="actions">
     {% if item.can_cook and item.has_recipe %}
       <a class="button secondary" href="{% url 'plans:cook' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_cooked }} {{ item.entry.title }}">{{ t_cooked }}</a>
     {% elif item.can_eat %}
       <a class="button secondary" href="{% url 'plans:eat' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_eaten }} {{ item.entry.title }}">{{ t_eaten }}</a>
-    {% elif item.can_finish %}
-      <form method="post" action="{% url 'plans:done' household_id=household.pk entry_id=item.entry.pk %}" class="inline-form" data-offline-queue>
-        {% csrf_token %}{% blocktrans with name=item.entry.title asvar done_label %}Done: {{ name }}{% endblocktrans %}{% url 'plans:plan' household_id=household.pk as plan_url %}{% include "core/_offline_fields.html" with offline_label=done_label offline_next=plan_url %}<button type="submit" class="secondary" aria-label="{{ t_done }} {{ item.entry.title }}">{{ t_done }}</button>
-      </form>
     {% endif %}
     <a class="button quiet" href="{% url 'plans:edit' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_edit }} {{ item.entry.title }}">{{ t_edit }}</a>
     <a class="button quiet danger-text" href="{% url 'plans:delete' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_remove }} {{ item.entry.title }}">{{ t_remove }}</a>

@@ -9,7 +9,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import MeasureType
-from inventory.defaults import format_portions, plain_decimal
+from inventory.defaults import format_portions
 from inventory.models import StockItem
 from plans.models import MAX_NOTE_LENGTH, MAX_PORTIONS, MAX_TITLE_LENGTH, Kind, PlanEntry
 from plans.services import EntryInput
@@ -62,32 +62,6 @@ class EntryForm(forms.Form):
                 "stock_item": forms.ChoiceField(label=_("Dish"), choices=[("", "—"), *choices]),
                 **self.fields,
             }
-        else:
-            self.fields.pop("servings")  # buying: an amount of a food, not portions
-            self.fields = {
-                "food_name": forms.CharField(
-                    label=_("Food"),
-                    max_length=MAX_TITLE_LENGTH,
-                    widget=forms.TextInput(
-                        attrs={"list": "food-names", "autocomplete": "off", "enterkeyhint": "next"}
-                    ),
-                ),
-                "quantity": forms.DecimalField(
-                    label=_("Amount (g, ml or pieces; portions for a dish)"),
-                    localize=True,
-                    min_value=Decimal("0.001"),
-                    max_digits=10,
-                    decimal_places=3,
-                    widget=forms.TextInput(
-                        attrs={
-                            "inputmode": "decimal",
-                            "autocomplete": "off",
-                            "enterkeyhint": "done",
-                        }
-                    ),
-                ),
-                **self.fields,
-            }
 
     def to_input(self) -> EntryInput:
         data = self.cleaned_data
@@ -96,8 +70,6 @@ class EntryForm(forms.Form):
             kind=self.kind,
             servings=data.get("servings") or 1,
             recipe_name=data.get("recipe_name", ""),
-            food_name=data.get("food_name", ""),
-            quantity=data.get("quantity"),
             note=data.get("note", ""),
             stock_item_id=int(stock_id) if stock_id else None,
         )
@@ -107,8 +79,6 @@ def initial_for(entry: PlanEntry) -> dict[str, Any]:
     """The values to show when changing a saved item."""
     return {
         "recipe_name": entry.title,
-        "food_name": entry.title,
-        "quantity": plain_decimal(entry.quantity) if entry.quantity is not None else None,
         "stock_item": str(entry.stock_item_id) if entry.stock_item_id else "",
         "servings": entry.servings,
         "note": entry.note,

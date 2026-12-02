@@ -1,7 +1,8 @@
-"""Browser test of the food plan: buy a food, and cooked food a planned meal prep will make.
+"""Browser test of the food plan: cooked food a planned meal prep will make.
 
-Plan a bowl that needs cooked rice and a rice batch (meal prep): the bowl is not short. Plan buying
-flour and see it on the grocery list. Cook the batch, see the rice in stock, then cook the bowl.
+Plan a bowl that needs cooked rice and a rice batch (meal prep): the bowl is not short.
+Cook the batch, see the rice in stock, then cook the bowl. Purchases are never planned: the
+grocery list comes from the plan and shopping is recorded there.
 """
 
 from decimal import Decimal
@@ -94,17 +95,10 @@ def test_planned_rice_feeds_the_bowl_and_buying_reaches_the_list(
     expect(page.get_by_text("Short:")).to_have_count(0)
     no_sideways_scroll(page, "plan")
 
-    # Plan buying more flour: it joins the grocery list.
-    page.goto(f"{plan}add/?kind=buy")
-    page.fill('input[name="food_name"]', "wheat flour")
-    page.fill('input[name="quantity"]', "750")
-    page.press('input[name="quantity"]', "Enter")
-    expect(page.get_by_text("750 g")).to_be_visible()
+    # What the plan lacks is on the grocery list (shopping is recorded there, never planned).
     page.set_viewport_size({"width": 320, "height": 640})
-    no_sideways_scroll(page, "plan with a purchase")
+    no_sideways_scroll(page, "plan")
     page.goto(f"{base}/h/{household.pk}/groceries/")
-    expect(page.get_by_text("Wheat flour").first).to_be_visible()
-    expect(page.get_by_text("750 g needed")).to_be_visible()
     no_sideways_scroll(page, "grocery list")
 
     # Cook the batch (meal prep keeps all of it), then the bowl takes rice from stock.

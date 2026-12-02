@@ -16,7 +16,7 @@
         {% if preview %}
           <input type="hidden" name="expected" value="{{ preview.token }}">
           <h2>{% trans "Preview" %}</h2>
-          <p>{% blocktrans with stock=preview.stock_lines lines=preview.recipe_lines events=preview.events plan=preview.plan_entries houses=preview.households %}Will update {{ stock }} stock lines, {{ lines }} recipe lines, {{ events }} history entries and {{ plan }} planned items in {{ houses }} households.{% endblocktrans %}</p>
+          <p>{% blocktrans with stock=preview.stock_lines lines=preview.recipe_lines events=preview.events houses=preview.households %}Will update {{ stock }} stock lines, {{ lines }} recipe lines and {{ events }} history entries in {{ houses }} households.{% endblocktrans %}</p>
           <p class="help">{% trans "A conversion cannot be undone. Restore a backup if it was wrong." %}</p>
           <input type="submit" name="confirm" value="{% trans 'Confirm' %}" class="default">
         {% else %}
