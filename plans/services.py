@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import MeasureType
+from catalog.models import Food, visible_foods
 from core.i18n import normalize
 from households.models import Household
 from inventory import removal
@@ -43,6 +44,7 @@ from recipes.models import Recipe
 logger = logging.getLogger(__name__)
 
 MAX_PLANNED = 60
+MAX_BUY_AMOUNT = Decimal(99999)
 RECIPE_KINDS = (Kind.COOK, Kind.PREP)
 
 
@@ -56,6 +58,8 @@ class EntryInput:
     free_text: str = ""
     note: str = ""
     stock_item_id: int | None = None
+    food_name: str = ""
+    quantity: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +78,8 @@ class _Fields:
     title: str
     servings: int
     note: str
+    food: Food | None = None
+    quantity: Decimal | None = None
 
 
 def _resolve_recipe(household: Household, text: str) -> Recipe:
@@ -90,6 +96,33 @@ def _resolve_recipe(household: Household, text: str) -> Recipe:
     )
 
 
+def _resolve_food(household: Household, text: str) -> Food:
+    """The food a typed name means, in either language (the catalog's wins a name clash)."""
+    wanted = normalize(text)
+    if wanted:
+        visible = Food.objects.filter(visible_foods(household))
+        for food in sorted(visible, key=lambda found: (found.household_id is not None, found.pk)):
+            if wanted in (normalize(food.name_en), normalize(food.name_fr)):
+                return food
+    raise InvalidEntryError(
+        _("“%(name)s” is not in the food list. Pick one from the suggestions.")
+        % {"name": text.strip()}
+    )
+
+
+def _buy_fields(household: Household, data: EntryInput, note: str) -> _Fields:
+    food = _resolve_food(household, data.food_name)
+    if food.always_available or food.measure_type == MeasureType.LEVEL:
+        raise InvalidEntryError(
+            _("%(name)s is not bought by amount. It shows on the list when it runs out.")
+            % {"name": food.display_name}
+        )
+    quantity = data.quantity
+    if quantity is None or not Decimal(0) < quantity <= MAX_BUY_AMOUNT:
+        raise InvalidEntryError(_("Give an amount above zero."))
+    return _Fields(data.kind, None, None, food.display_name, 1, note, food, quantity)
+
+
 def _title(text: str) -> str:
     cleaned = text.strip()
     if not cleaned or len(cleaned) > MAX_TITLE_LENGTH:
@@ -102,7 +135,7 @@ def _title(text: str) -> str:
 def _validated(household: Household, data: EntryInput) -> _Fields:
     if data.kind not in Kind.values:
         raise InvalidEntryError(_("Choose what to plan."))
-    if not 1 <= data.servings <= MAX_PORTIONS:
+    if data.kind != Kind.BUY and not 1 <= data.servings <= MAX_PORTIONS:
         raise InvalidEntryError(
             _("Portions must be between 1 and %(max)d.") % {"max": MAX_PORTIONS}
         )
@@ -111,6 +144,8 @@ def _validated(household: Household, data: EntryInput) -> _Fields:
         raise InvalidEntryError(
             _("Keep the note under %(max)d characters.") % {"max": MAX_NOTE_LENGTH}
         )
+    if data.kind == Kind.BUY:
+        return _buy_fields(household, data, note)
     if data.kind in RECIPE_KINDS:
         recipe = _resolve_recipe(household, data.recipe_name)
         title = recipe.name_for(translation.get_language())
@@ -154,6 +189,8 @@ def create_entry(*, actor: User, household: Household, data: EntryInput) -> Plan
         kind=fields.kind,
         recipe=fields.recipe,
         stock_item=fields.stock_item,
+        food=fields.food,
+        quantity=fields.quantity,
         title=fields.title,
         servings=fields.servings,
         note=fields.note,
@@ -171,6 +208,7 @@ def update_entry(
     current = planned_entry(household, entry)
     fields = _validated(household, data)
     current.kind, current.recipe, current.stock_item = fields.kind, fields.recipe, fields.stock_item
+    current.food, current.quantity = fields.food, fields.quantity
     current.title, current.servings, current.note = fields.title, fields.servings, fields.note
     current.save()
     return current
@@ -194,10 +232,10 @@ def finish(household: Household, entry: PlanEntry) -> PlanEntry:
 
 @transaction.atomic
 def mark_done(*, actor: User, household: Household, entry: PlanEntry) -> PlanEntry:
-    """Finish a bought meal. It changes no stock: that happens when it is bought (grocery list)."""
+    """Finish a buy item. It changes no stock: that happens when it is bought (grocery list)."""
     check_access(actor=actor, household=household)
     current = planned_entry(household, entry)
-    if current.kind != Kind.BOUGHT:
+    if current.kind != Kind.BUY:
         raise InvalidEntryError(_("Cook it, or eat it from stock, to finish this item."))
     return finish(household, current)
 

@@ -52,13 +52,6 @@
         </section>
       {% endif %}
 
-      {% if form.meal_rows %}
-        <section class="section">
-          <h2>{% trans "Ready meals" %}</h2>
-          {% for row in form.meal_rows %}{% include "groceries/_row.html" %}{% endfor %}
-        </section>
-      {% endif %}
-
       {% if group != "recipe" and form.tool_rows %}
         <section class="section">
           <h2>{% trans "Tools" %}</h2>

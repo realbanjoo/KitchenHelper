@@ -10,12 +10,11 @@ from django.utils import timezone
 from catalog.measures import Level
 from groceries import queries, services
 from groceries.errors import InvalidShoppingError, StaleListError
-from groceries.services import BoughtIngredient, BoughtMeal, ShoppingInput
+from groceries.services import BoughtIngredient, ShoppingInput
 from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
 from inventory.errors import InvalidQuantityError
 from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
-from plans import services as plan_services
 from plans.models import Kind, PlanEntry, Status
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe
@@ -139,27 +138,37 @@ def test_an_amount_for_a_level_ingredient_is_refused(ana: Any, household: Any, s
         record(ana, household, ingredients=(BoughtIngredient(line.key, D(5), "pantry", None),))
 
 
-# --- Ready meals and tools -------------------------------------------------------------------
+# --- Buy items and tools ---------------------------------------------------------------------
 
 
-def test_a_bought_ready_meal_becomes_a_dish_and_the_plan_item_eats_from_stock(
-    ana: Any, household: Any
+def buy_item(household: Any, food: Any, amount: str, **fields: Any) -> PlanEntry:
+    return plan(
+        household, None, kind=Kind.BUY, title=food.name_en, servings=1,
+        food=food, quantity=D(amount), **fields,
+    )  # fmt: skip
+
+
+def test_buying_a_planned_food_adds_stock_and_finishes_the_plan_item(
+    ana: Any, household: Any, flour: Any
 ) -> None:
-    pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
-    record(ana, household, meals=(BoughtMeal(pizza.pk, D(2), "fridge", LATER),))
-    dish = StockItem.objects.get(household=household, food__measure_type="portions")
-    assert (dish.display_name, dish.amount, dish.location, dish.expiry_date) == (
-        "Pizza",
-        D(2),
-        "fridge",
-        LATER,
-    )
-    pizza.refresh_from_db()
-    assert (pizza.kind, pizza.stock_item, pizza.status) == (Kind.STOCK, dish, Status.PLANNED)
-    assert dish.food.household == household and dish.food.name_en == "Pizza"
-    assert queries.grocery_list(household).meals == ()
-    plan_services.eat_from_stock(actor=ana, household=household, entry=pizza)
-    assert not StockItem.objects.filter(pk=dish.pk).exists()
+    item = buy_item(household, flour, "500")
+    line = queries.grocery_list(household).ingredients[0]
+    assert (line.label, line.missing, line.needed_for) == ("Wheat flour", D(500), ("Wheat flour",))
+    record(ana, household, ingredients=(BoughtIngredient(line.key, D(500), "pantry", LATER),))
+    (lot,) = lots(household, flour)
+    assert (lot.amount, lot.location, lot.expiry_date) == (D(500), "pantry", LATER)
+    item.refresh_from_db()
+    assert item.status == Status.DONE
+    assert queries.grocery_list(household).ingredients == ()
+
+
+def test_a_planned_purchase_adds_to_what_a_recipe_is_short_of(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    plan(household, bread(ana, household))  # needs 300 g
+    buy_item(household, flour, "200")
+    (line,) = queries.grocery_list(household).ingredients
+    assert line.missing == D(500) and set(line.needed_for) == {"Bread", "Wheat flour"}
 
 
 def test_a_catalog_tool_becomes_owned_and_a_custom_tool_is_added(
@@ -210,20 +219,6 @@ def test_a_custom_ingredient_of_another_household_is_refused(
     assert not StockItem.objects.exists()
 
 
-def test_meals_must_be_planned_bought_items_of_this_household(
-    ana: Any, marc: Any, household: Any, other_household: Any, flour: Any
-) -> None:
-    theirs = plan(other_household, None, kind=Kind.BOUGHT, title="Theirs")
-    done = plan(
-        household, None, kind=Kind.BOUGHT, title="Done", status=Status.DONE, done_at=timezone.now()
-    )
-    cooking = plan(household, bread(ana, household))
-    for entry in (theirs, done, cooking):
-        with pytest.raises(StaleListError):
-            record(ana, household, meals=(BoughtMeal(entry.pk, D(1), "fridge", None),))
-    assert not StockItem.objects.exists()
-
-
 def test_buying_twice_applies_it_once(ana: Any, household: Any, flour: Any) -> None:
     plan(household, bread(ana, household))
     line = queries.grocery_list(household).ingredients[0]
@@ -239,7 +234,7 @@ def test_one_failing_line_rolls_everything_back(
 ) -> None:
     plan(household, bread(ana, household))
     plan(household, recipe(ana, household, "Salty", (IngredientInput("Salt", None),)))
-    pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza")
+    pizza = buy_item(household, flour, "100")
     listed = {line.label: line for line in queries.grocery_list(household).ingredients}
     with pytest.raises(InvalidQuantityError):
         record(
@@ -249,11 +244,10 @@ def test_one_failing_line_rolls_everything_back(
                 BoughtIngredient(listed["Salt"].key, None, "pantry", None),
                 BoughtIngredient(listed["Wheat flour"].key, D(-5), "pantry", None),
             ),
-            meals=(BoughtMeal(pizza.pk, D(2), "fridge", None),),
         )
     assert not StockItem.objects.exists()
     pizza.refresh_from_db()
-    assert pizza.kind == Kind.BOUGHT
+    assert pizza.status == Status.PLANNED
 
 
 def test_a_full_stock_rolls_back_the_whole_trip(
@@ -285,5 +279,5 @@ def test_outsiders_cannot_record_shopping(marc: Any, household: Any) -> None:
 
 def test_an_empty_trip_changes_nothing(ana: Any, household: Any) -> None:
     result = record(ana, household)
-    assert result.ingredients == result.meals == result.tools == ()
+    assert result.ingredients == result.tools == ()
     assert PlanEntry.objects.count() == 0
