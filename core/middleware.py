@@ -57,4 +57,5 @@ class PrefetchMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         request.kh_prefetch = request.headers.get("X-KH-Prefetch") == "1"  # type: ignore[attr-defined]
+        request.kh_prefetch_on = bool(settings.OFFLINE_PREFETCH)  # type: ignore[attr-defined]
         return self.get_response(request)

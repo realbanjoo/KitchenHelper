@@ -1,7 +1,7 @@
 // Keep the pages one tap away ready for when there is no signal. The service worker saves every
 // page fetched this way. Quiet: idle time only, a few pages at a time, never in data-saver mode.
 (function () {
-  if (!document.body.hasAttribute('data-user') || !navigator.onLine) { return; }
+  if (!document.body.hasAttribute('data-prefetch') || !navigator.onLine) { return; }
   if (!/^\/h\/[0-9a-f-]{36}\//.test(location.pathname)) { return; }
   if (navigator.connection && navigator.connection.saveData) { return; }
 

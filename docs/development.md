@@ -119,12 +119,19 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 ## Offline (`core/static/core/sw.js`)
 
-The service worker keeps only the grocery list and plan pages (`/h/<id>/groceries/`, `/h/<id>/plan/`),
-only when the answer is a plain 200 (never a redirect, so a sign-in page is not saved under a
-household address), and the app's own `/static/` files. Anything else goes to the network. Ticks on
-the list are kept in `localStorage` under the list's signature. Saving is online-only on purpose:
-the server must re-check that the list has not changed. Signing out clears the saved pages and ticks.
-Bump `PAGES` or `STATIC` in `sw.js` only when the cache format changes.
+The service worker saves household pages (`SAVED_PAGE`: `/households/` and `/h/<id>/` stock,
+recipes, plan, groceries, tools, more) except pages that create or invite (`NEVER_SAVED`) and any
+page with a query other than `group`. Only plain 200 HTML answers are saved, never a redirect (so a
+sign-in page is not stored under a household address). Network first, copies refreshed on every
+visit, at most `MAX_PAGES`, oldest dropped first. The saved copy has no flash messages and carries
+`<meta name="kh-saved">` (read by the banner). `offline-prefetch.js` fetches pages one and two taps
+away (sends `X-KH-Prefetch: 1`; `PrefetchMiddleware` keeps those requests from using up flash
+messages) at idle time. Ticks on the grocery list are kept in `localStorage` under the list's
+signature. Signing out, or seeing any signed-out page, clears saved pages and ticks.
+Bump `PAGES` or `STATIC` in `sw.js` only when the cache format changes. A new page worth keeping
+offline needs its path in `SAVED_PAGE` and in `WANTED` (`offline-prefetch.js`), and a GET with no
+side effects. Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
+off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`.
 
 ## Errors and logging
 

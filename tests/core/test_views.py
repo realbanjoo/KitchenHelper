@@ -1,5 +1,6 @@
 """Tests for the core views: health check, web app manifest and service worker."""
 
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -140,3 +141,17 @@ def test_pages_carry_the_signed_in_user_for_the_prefetcher(client: Client) -> No
     assert "data-user" not in client.get("/accounts/login/").content.decode()
     client.force_login(ana)
     assert f'data-user="{ana.pk}"' in client.get("/households/").content.decode()
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_background_prefetch_can_be_switched_off(client: Client, settings: Any) -> None:
+    from django.contrib.auth import get_user_model
+
+    ana = get_user_model().objects.create_user(
+        email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
+    )
+    client.force_login(ana)
+    assert "data-prefetch" in client.get("/households/").content.decode()
+    settings.OFFLINE_PREFETCH = False
+    assert "data-prefetch" not in client.get("/households/").content.decode()

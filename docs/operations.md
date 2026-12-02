@@ -94,12 +94,18 @@ docker compose up -d
 
 Try this once now, before you need it.
 
-## Lists in a shop with poor signal
+## Using the app without signal
 
-Open **Groceries** (and the **Plan**) once with a connection. The phone keeps a copy. Without
-signal the page still opens, shows "You are offline", and lets you tick items; ticks stay on the
-phone. **Saving needs a connection**, so tick in the shop and tap "Add ticked items to stock"
-when the signal is back. Signing out removes the saved pages and ticks from the phone.
+Open the app once with a connection. The phone saves the pages of your household (Stock, Recipes,
+Plan, Groceries, Tools, More, the "Use / Move / Discard / Cooked" pages and recipe details) and
+quietly refreshes them in the background whenever you are online. Without signal every tab opens,
+a banner says when the copy was saved, and you can tick items on the grocery list (ticks stay on
+the phone). The installed app opens on your list of households.
+
+**Things you change still need a connection** for now: saving, using stock, moving, throwing away
+and so on fail without signal. Signing out removes all saved pages and ticks from the phone.
+To stop the background saving (for example to save mobile data on a shared server), set
+`KH_OFFLINE_PREFETCH=false` in `.env`; pages you open are still saved.
 
 ## People and access
 

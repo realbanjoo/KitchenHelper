@@ -1,9 +1,9 @@
 """Browser test: after a visit, every tab and the action pages open without a connection."""
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client
 from playwright.sync_api import Browser, expect
@@ -16,7 +16,10 @@ from tests.e2e.saved_pages import wait_until_saved
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
 
-def test_every_tab_and_action_page_opens_offline(browser: Browser, live_server: object) -> None:
+def test_every_tab_and_action_page_opens_offline(
+    browser: Browser, live_server: object, settings: Any
+) -> None:
+    settings.OFFLINE_PREFETCH = True
     cook = get_user_model().objects.create_user(
         email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
     )
