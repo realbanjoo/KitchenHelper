@@ -29,6 +29,24 @@ class StockRow:
     expiry: ExpiryStatus
     source: str = ""  # the recipe a prepared dish was cooked from
 
+    @property
+    def _soon(self) -> bool:
+        return self.expiry.state == "soon"
+
+    @property
+    def use_key(self) -> str:
+        """The ingredient key (as in the plan and the grocery list) of a line expiring soon."""
+        item = self.item
+        if not self._soon or item.kind != StockKind.INGREDIENT or item.level == Level.OUT:
+            return ""
+        if item.ingredient_id is not None:
+            return f"i:{item.ingredient_id}"
+        return f"c:{item.custom_ingredient_id}"
+
+    @property
+    def is_dish_soon(self) -> bool:
+        return self._soon and self.item.kind == StockKind.DISH
+
 
 def _row(item: StockItem, today: date) -> StockRow:
     if item.kind == StockKind.DISH and item.amount is not None:

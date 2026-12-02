@@ -59,7 +59,8 @@ class RecipeDetail:
     missing_required: tuple[str, ...]
 
 
-def _visible(household: Household) -> Q:
+def visible(household: Household) -> Q:
+    """Recipes a household can use: the catalog's and its own."""
     return Q(household__isnull=True) | Q(household=household)
 
 
@@ -71,7 +72,7 @@ def recipes_for_household(
     One database query; the search ignores case, accents and language (the lists are small).
     """
     lang = language if language is not None else translation.get_language()
-    recipes = Recipe.objects.filter(_visible(household))
+    recipes = Recipe.objects.filter(visible(household))
     if scope == "mine":
         recipes = recipes.filter(household=household)
     elif scope == "catalog":
@@ -93,7 +94,7 @@ def recipes_for_household(
 def visible_recipe(household: Household, recipe_id: int) -> Recipe:
     """A catalog recipe or one of the household's own, else ``RecipeNotFoundError``."""
     try:
-        return Recipe.objects.get(_visible(household), pk=recipe_id)
+        return Recipe.objects.get(visible(household), pk=recipe_id)
     except Recipe.DoesNotExist:
         raise RecipeNotFoundError("That recipe does not exist.") from None
 

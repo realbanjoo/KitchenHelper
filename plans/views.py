@@ -20,6 +20,7 @@ from plans.models import Kind, PlanEntry, Status
 from recipes import queries as recipe_queries
 from recipes.errors import RecipeNotFoundError
 from recipes.scaling import clamp_servings
+from suggestions import queries as suggestions
 
 KIND_CHOICES = (
     (Kind.COOK, _("Cook a recipe")),
@@ -65,7 +66,13 @@ class PlanPageView(HouseholdMemberRequiredMixin, View):
 
 class PlanView(PlanPageView):
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        return self.page(request, "plans/plan.html", plan=queries.plan_view(self.household))
+        return self.page(
+            request,
+            "plans/plan.html",
+            plan=queries.plan_view(self.household),
+            use_soon=suggestions.use_soon(self.household),
+            show_all_url=request.path,
+        )
 
 
 class EntryFormView(PlanPageView):

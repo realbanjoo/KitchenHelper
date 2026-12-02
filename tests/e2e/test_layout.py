@@ -4,6 +4,7 @@ Set KH_E2E_SHOTS to a folder to also keep a screenshot of every page and size.
 """
 
 import os
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client
+from django.utils import timezone
 from playwright.sync_api import Browser, Page
 
 from catalog.models import Ingredient, Tool
@@ -73,6 +75,26 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         amount=Decimal(800),
         location="pantry",
     )
+    eggs = Ingredient.objects.create(
+        key="eggs", name_en="Eggs", name_fr="Oeufs", measure_type="count", unit="item",
+        default_location="fridge", default_shelf_life_days=14, default_pack_size=Decimal(6),
+    )  # fmt: skip
+    StockItem.objects.create(  # expiring tomorrow: the Use soon card shows on Stock and Plan
+        household=household,
+        kind=StockKind.INGREDIENT,
+        ingredient=eggs,
+        amount=Decimal(6),
+        location="fridge",
+        expiry_date=timezone.localdate() + timedelta(days=1),
+    )
+    recipe_services.create_recipe(
+        actor=cook,
+        household=household,
+        data=RecipeInput(
+            "Omelette with a long enough name to wrap on a phone", 2, 5, 5, 1,
+            (IngredientInput("Eggs", Decimal(3)),), (StepInput("Beat and fry."),), (),
+        ),
+    )  # fmt: skip
     recipe = recipe_services.create_recipe(
         actor=cook,
         household=household,

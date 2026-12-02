@@ -216,6 +216,10 @@ EXPECT: no pending migrations, all green, coverage at least 80%.
 | Two PRs touch `plan.html` and `_item.html` | Low | Conflicts | A merges before B starts |
 | `inventory` importing suggestions breaks its layering | Low | Cycles | Import inside the view method; `suggestions` is queries-only; add a runtime import test |
 
+## Progress
+- Part A (Use soon on Plan and Stock): implemented, see `.claude/PRPs/reports/kitchenhelper-smart-suggestions-part-a-report.md`.
+- Part B (cooked future stock): not started.
+
 ## Notes
 - Part A has no migration and no catalog change; ship it first so the friends can judge usefulness (the phase's success signal).
 - The success metric "judged useful by the friends" needs real use: consider asking after a week.

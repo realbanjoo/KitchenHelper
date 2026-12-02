@@ -101,6 +101,13 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Navigation:** the bar is Stock, Recipes, Plan, Groceries, More. "More" holds Tools and Members (`households/more.html`).
 - Matching planned cooked output against needs is Phase 6.
 
+## Suggestions (`suggestions/`)
+
+- **Queries only, read-only**: `suggestions.queries.use_soon(household, only=None)` returns what expires within `EXPIRING_SOON_DAYS` (3), whether the plan uses it, up to 5 recipe ideas and expiring prepared dishes, or None when there is nothing to say. A fixed number of queries. It never adds or changes anything: the "Add to the plan" links open the existing add form pre-filled (`?kind=cook&recipe=<id>`).
+- **Used by the plan** means the planned cook and prep items need at least what the expiring lines hold (`plans.coverage.plan_needs`, built on the same `needs_of` as the shortfall engine); less is "partly" (the leftover is shown), none is "unused".
+- **Ideas** are the catalog's and the household's own recipes not already planned, ranked by how many expiring ingredients they use, then how many ingredients stock lacks, then name.
+- **Where it shows**: the Plan page and the Stock page share `suggestions/_use_soon.html`. On Stock, a line expiring soon has "Cook with this" (`?use=<ingredient key>`, validated against the expiring keys) that limits the card to that ingredient. `inventory` imports `suggestions` inside the view method so it never depends on recipes or plans at import time.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

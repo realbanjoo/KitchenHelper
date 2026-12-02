@@ -69,12 +69,17 @@ class StockListView(StockPageView):
         wanted = request.GET.get("where", "")
         where = wanted if wanted in {place.value for place in StorageLocation} else ""
         places = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
+        # Imported here: inventory never depends on recipes or plans at import time.
+        from suggestions import queries as suggestions
+
         return self.page(
             request,
             "inventory/stock.html",
             rows=queries.stock_for_household(self.household, location=where or None),
             where=where,
             places=places,
+            use_soon=suggestions.use_soon(self.household, only=request.GET.get("use")),
+            show_all_url=f"{request.path}?where={where}" if where else request.path,
         )
 
 
