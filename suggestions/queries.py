@@ -23,7 +23,7 @@ from inventory.defaults import EXPIRING_SOON_DAYS, format_portions, format_quant
 from inventory.models import StockItem
 from plans import coverage
 from plans.coverage import stock_key, stock_of
-from plans.models import Kind, PlanEntry, Status
+from plans.models import PlanEntry, Status
 from recipes import queries as recipe_queries
 from recipes.models import Recipe
 
@@ -55,7 +55,7 @@ class Idea:
 
 @dataclass(frozen=True)
 class DishSoon:
-    """A prepared dish that expires within days and is not planned to be eaten."""
+    """A prepared dish that expires within days."""
 
     item: StockItem
     name: str
@@ -70,7 +70,6 @@ class UseSoon:
     dishes: tuple[DishSoon, ...]
     only_label: str = ""  # set when the card is limited to one food
     keys: frozenset[str] = frozenset()  # every flagged food, whatever the card is limited to
-    dish_ids: frozenset[int] = frozenset()
 
 
 @dataclass
@@ -198,9 +197,6 @@ def _ideas(
 
 
 def _dishes(household: Household, today: date) -> tuple[DishSoon, ...]:
-    planned = PlanEntry.objects.filter(
-        household=household, kind=Kind.STOCK, status=Status.PLANNED, stock_item__isnull=False
-    ).values_list("stock_item_id", flat=True)
     lines = (
         StockItem.objects.filter(
             household=household,
@@ -208,7 +204,6 @@ def _dishes(household: Household, today: date) -> tuple[DishSoon, ...]:
             expiry_date__gte=today,
             expiry_date__lte=today + timedelta(days=EXPIRING_SOON_DAYS),
         )
-        .exclude(pk__in=planned)
         .select_related("food")
         .order_by("expiry_date", "food__name_en")
     )
@@ -246,9 +241,7 @@ def use_soon(
     wanted = {item.key: held[item.key] for item in flagged}
     planned_recipes = {entry.recipe_id for entry in entries if entry.recipe_id is not None}
     ideas = _ideas(household, wanted, planned_recipes, coverage.planned_outputs(entries))
-    all_dishes = _dishes(household, day)
-    dishes = () if only_label else all_dishes
+    dishes = () if only_label else _dishes(household, day)
     if not (flagged or dishes):
         return None
-    dish_ids = frozenset(dish.item.pk for dish in all_dishes)
-    return UseSoon(tuple(flagged), ideas, dishes, only_label, all_keys, dish_ids)
+    return UseSoon(tuple(flagged), ideas, dishes, only_label, all_keys)

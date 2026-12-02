@@ -1,8 +1,7 @@
-"""Pages for cooking an item and for eating a prepared dish."""
+"""Pages for cooking a planned item."""
 
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import Any
 
 from django.contrib import messages
@@ -13,11 +12,11 @@ from django.utils.translation import gettext as _
 
 from core.errors import DomainError
 from households.errors import PermissionDeniedError
-from inventory.defaults import format_portions, plain_decimal
+from inventory.defaults import plain_decimal
 from inventory.queries import stock_for_household
-from plans import cook_forms, cooking, services
+from plans import cook_forms, cooking
 from plans.errors import AlreadyDoneError
-from plans.models import Kind, PlanEntry
+from plans.models import Kind
 from plans.views import PlanPageView
 from recipes.scaling import clamp_servings
 
@@ -143,69 +142,3 @@ class CookView(PlanPageView):
             messages.warning(
                 request, _("Not in stock: %(items)s.") % {"items": _lines(result.missing)}
             )
-
-
-class EatView(PlanPageView):
-    """Eat portions of a prepared dish that is in stock."""
-
-    def entry_or_none(self, request: HttpRequest, entry_id: int) -> PlanEntry | None:
-        try:
-            entry = self.open_entry(entry_id)
-        except AlreadyDoneError as error:
-            self.fail(request, error)
-            return None
-        if entry.kind != Kind.STOCK or entry.stock_item is None:
-            messages.error(request, _("That dish is no longer in your stock."))
-            return None
-        return entry
-
-    def show(
-        self, request: HttpRequest, entry: PlanEntry, form: cook_forms.EatForm
-    ) -> HttpResponse:
-        line = entry.stock_item
-        amount = line.amount if line is not None else None
-        return self.page(
-            request,
-            "plans/eat.html",
-            entry=entry,
-            form=form,
-            in_stock=format_portions(amount or Decimal(0)),
-            back_url=self.url("plan"),
-            back_label=_("Plan"),
-        )
-
-    def get(self, request: HttpRequest, household_id: Any, entry_id: int) -> HttpResponse:
-        entry = self.entry_or_none(request, entry_id)
-        if entry is None:
-            return redirect(self.url("plan"))
-        return self.show(request, entry, cook_forms.EatForm(initial={"portions": entry.servings}))
-
-    def post(self, request: HttpRequest, household_id: Any, entry_id: int) -> HttpResponse:
-        entry = self.entry_or_none(request, entry_id)
-        if entry is None:
-            return redirect(self.url("plan"))
-        form = cook_forms.EatForm(request.POST)
-        if not form.is_valid():
-            return self.show(request, entry, form)
-        try:
-            result = services.eat_from_stock(
-                actor=self.user,
-                household=self.household,
-                entry=entry,
-                portions=form.cleaned_data["portions"],
-            )
-        except DomainError as error:
-            self.fail(request, error)
-            return redirect(self.url("plan"))
-        messages.success(
-            request,
-            _("Eaten: %(name)s, %(portions)s.")
-            % {"name": entry.title, "portions": format_portions(result.eaten)},
-        )
-        if result.missing > 0:
-            messages.warning(
-                request,
-                _("Not in stock: %(name)s %(portions)s.")
-                % {"name": entry.title, "portions": format_portions(result.missing)},
-            )
-        return redirect(self.url("plan"))

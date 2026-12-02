@@ -209,18 +209,3 @@ class CookForm(forms.Form):
         return CookInput(
             data["servings_cooked"], MappingProxyType(amounts), frozenset(levels), extras, stored
         )
-
-
-class EatForm(forms.Form):
-    """How many portions of a prepared dish were eaten."""
-
-    portions = forms.DecimalField(
-        label=_("Portions eaten"),
-        localize=True,
-        min_value=Decimal("0.001"),
-        max_digits=AMOUNT_DIGITS,
-        decimal_places=AMOUNT_PLACES,
-        widget=forms.TextInput(
-            attrs={"inputmode": "decimal", "autocomplete": "off", "enterkeyhint": "done"}
-        ),
-    )

@@ -181,15 +181,13 @@ def test_only_limits_the_card_to_one_ingredient(
 # --- Prepared dishes ---
 
 
-def test_an_expiring_dish_is_offered_unless_it_is_already_planned(ana: Any, household: Any) -> None:
-    dish = inventory_services.add_dish(
+def test_an_expiring_dish_is_offered(ana: Any, household: Any) -> None:
+    inventory_services.add_dish(
         actor=ana, household=household, name="Lasagne", portions=D(2), location="fridge",
         expiry_date=days(1),
     )  # fmt: skip
     (shown,) = soon(household).dishes
     assert shown.name == "Lasagne" and shown.when == "tomorrow"
-    plan(household, None, kind=Kind.STOCK, title="Lasagne", servings=1, stock_item=dish)
-    assert soon(household) is None
 
 
 def test_a_fixed_number_of_queries(

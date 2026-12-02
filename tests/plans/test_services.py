@@ -1,6 +1,5 @@
 """Tests for the planning rules: add, change and remove items, mark them done, eat from stock."""
 
-from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -8,8 +7,6 @@ import pytest
 from django.utils import translation
 
 from households.errors import PermissionDeniedError
-from inventory import services as inventory_services
-from inventory.models import StockItem
 from plans import services
 from plans.errors import (
     AlreadyDoneError,
@@ -42,20 +39,6 @@ def cook(name: str = "Pain de campagne", portions: int = 4, **kw: Any) -> EntryI
 
 def add(actor: Any, household: Any, data: EntryInput) -> PlanEntry:
     return services.create_entry(actor=actor, household=household, data=data)
-
-
-def dish(actor: Any, household: Any, portions: str = "4") -> StockItem:
-    return inventory_services.add_dish(
-        actor=actor,
-        household=household,
-        name="Lasagne",
-        portions=D(portions),
-        location="fridge",
-        expiry_date=date(2027, 1, 1),
-    )
-
-
-# --- Adding ----------------------------------------------------------------------------------
 
 
 def test_a_cook_item_resolves_the_recipe_by_name_in_either_language_without_accents(
@@ -113,11 +96,10 @@ def test_nobody_can_plan_a_purchase(ana: Any, household: Any, flour: Any) -> Non
         add(ana, household, EntryInput(kind="buy"))
 
 
-def eaten(ana: Any, household: Any) -> PlanEntry:
-    """A planned dish from stock, eaten: a done plan item."""
-    line = dish(ana, household, "1")
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=1))
-    services.eat_from_stock(actor=ana, household=household, entry=item)
+def finished(ana: Any, household: Any) -> PlanEntry:
+    """A planned cook item that has been finished: a done plan item."""
+    item = add(ana, household, cook())
+    services.finish(household, item)
     item.refresh_from_db()
     return item
 
@@ -126,7 +108,7 @@ def test_done_items_do_not_count_against_the_limit(
     ana: Any, household: Any, bread: Recipe, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(services, "MAX_PLANNED", 1)
-    eaten(ana, household)
+    finished(ana, household)
     add(ana, household, cook())
 
 
@@ -151,7 +133,7 @@ def test_an_item_can_be_changed_while_it_is_planned(
 def test_a_done_item_cannot_be_changed_but_can_be_deleted(
     ana: Any, household: Any, bread: Recipe
 ) -> None:
-    done = eaten(ana, household)
+    done = finished(ana, household)
     with pytest.raises(AlreadyDoneError):
         services.update_entry(actor=ana, household=household, entry=done, data=cook())
     services.delete_entry(actor=ana, household=household, entry=done)
@@ -173,65 +155,15 @@ def test_another_households_entry_cannot_be_changed_or_deleted(
 
 
 def test_the_done_list_is_kept_short(
-    ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
+    ana: Any, household: Any, bread: Recipe, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from plans import pruning
 
     monkeypatch.setattr(pruning, "KEEP_DONE", 2)
     monkeypatch.setattr(services, "KEEP_DONE", 2)
     for _ in range(4):
-        eaten(ana, household)
+        finished(ana, household)
     assert PlanEntry.objects.filter(household=household, status=Status.DONE).count() == 2
-
-
-def test_eating_from_stock_uses_the_planned_portions_and_marks_it_done(
-    ana: Any, household: Any
-) -> None:
-    line = dish(ana, household, "4")
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=3))
-    result = services.eat_from_stock(actor=ana, household=household, entry=item)
-    line.refresh_from_db()
-    assert (result.eaten, result.missing) == (D(3), D(0)) and line.amount == D(1)
-    item.refresh_from_db()
-    assert item.status == Status.DONE
-
-
-def test_eating_takes_what_is_left_and_never_blocks(ana: Any, household: Any) -> None:
-    line = dish(ana, household, "2")
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=5))
-    result = services.eat_from_stock(actor=ana, household=household, entry=item)
-    assert (result.eaten, result.missing) == (D(2), D(3))
-    assert not StockItem.objects.filter(pk=line.pk).exists()
-
-
-def test_eating_a_different_number_of_portions_than_planned(ana: Any, household: Any) -> None:
-    line = dish(ana, household, "4")
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=3))
-    result = services.eat_from_stock(actor=ana, household=household, entry=item, portions=D(1))
-    assert result.eaten == D(1)
-
-
-def test_a_dish_that_has_gone_cannot_be_eaten(ana: Any, household: Any) -> None:
-    line = dish(ana, household)
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=1))
-    line.delete()
-    item.refresh_from_db()
-    with pytest.raises(InvalidEntryError):
-        services.eat_from_stock(actor=ana, household=household, entry=item)
-
-
-def test_eating_twice_is_refused(ana: Any, household: Any) -> None:
-    line = dish(ana, household)
-    item = add(ana, household, EntryInput(kind=Kind.STOCK, stock_item_id=line.pk, servings=1))
-    services.eat_from_stock(actor=ana, household=household, entry=item)
-    with pytest.raises(AlreadyDoneError):
-        services.eat_from_stock(actor=ana, household=household, entry=item)
-
-
-def test_only_stock_items_are_eaten(ana: Any, household: Any, bread: Recipe) -> None:
-    item = add(ana, household, cook())
-    with pytest.raises(InvalidEntryError):
-        services.eat_from_stock(actor=ana, household=household, entry=item)
 
 
 def test_when_a_household_recipe_and_a_catalog_recipe_share_a_name_the_households_wins(

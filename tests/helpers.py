@@ -58,17 +58,3 @@ def planned_cook(household: Any, name: str = "Gratin", **fields: Any) -> Any:
     }
     values.update(fields)
     return PlanEntry.objects.create(**values)
-
-
-def bare_stock_entry(household: Any, name: str = "Dish", **fields: Any) -> Any:
-    """A planned "eat from stock" item that points at no stock line."""
-    from plans.models import Kind, PlanEntry
-
-    values: dict[str, Any] = {
-        "household": household,
-        "kind": Kind.STOCK,
-        "title": name,
-        "servings": 1,
-    }
-    values.update(fields)
-    return PlanEntry.objects.create(**values)

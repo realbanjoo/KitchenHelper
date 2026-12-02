@@ -18,3 +18,6 @@ New tests: migration test (buy rows deleted, cook rows kept, columns dropped), s
 
 ## Not verified
 PostgreSQL run of migrations 0004/0005; browser look at the plan and grocery pages after the change.
+
+## Follow-up: no planned "eat from stock" either
+User request: remove planning to eat from stock. Removed `Kind.STOCK`, `PlanEntry.stock_item`, `eat_from_stock`/`Eaten`, `EatView`/`EatForm`/`eat.html`, the `plans:eat` URL, the free-text path, and the "Plan to eat it" links in stock and "Eat soon" (the dish list stays as a reminder). Migrations `plans/0006_remove_stock_items` (deletes those items) and `0007_remove_stock_item_column`. Plans now hold only cook and meal prep items. A stored dish is eaten with *Use* on its stock line.

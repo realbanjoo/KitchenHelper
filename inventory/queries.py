@@ -41,10 +41,6 @@ class StockRow:
             return ""
         return f"f:{item.food_id}"
 
-    @property
-    def is_dish_soon(self) -> bool:
-        return self._soon and self.item.food.is_portions
-
 
 def _row(item: StockItem, today: date) -> StockRow:
     level = Level(item.level) if item.level else None

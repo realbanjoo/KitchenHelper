@@ -25,7 +25,6 @@ from suggestions import queries as suggestions
 KIND_CHOICES = (
     (Kind.COOK, _("Cook a recipe")),
     (Kind.PREP, _("Meal prep session")),
-    (Kind.STOCK, _("Eat a prepared dish from stock")),
 )
 
 

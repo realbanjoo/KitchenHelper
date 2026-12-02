@@ -91,7 +91,7 @@ def test_use_and_the_place_filter_combine(
     assert page  # no error whatever the combination
 
 
-def test_an_expiring_dish_links_to_planning_it_and_levels_at_out_have_no_link(
+def test_an_expiring_dish_is_listed_and_levels_at_out_have_no_link(
     client: Client, ana: Any, household: Any, salt: Any
 ) -> None:
     inventory_services.add_dish(
@@ -104,7 +104,7 @@ def test_an_expiring_dish_links_to_planning_it_and_levels_at_out_have_no_link(
     )  # fmt: skip
     client.force_login(ana)
     page = client.get(inventory("stock", household)).content.decode()
-    assert "Eat soon" in page and "Lasagne" in page and "Plan to eat it" in page
+    assert "Eat soon" in page and "Lasagne" in page and "Plan to eat it" not in page
     assert "Cook with this" not in page
 
 

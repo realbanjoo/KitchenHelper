@@ -1,7 +1,6 @@
 """Tests for the plan pages: the list, adding, changing, removing and finishing items."""
 
 import re
-from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -100,24 +99,14 @@ def test_an_item_that_is_covered_says_so(
     assert "Short:" not in page and "Covered by your stock" in page
 
 
-def test_each_kind_offers_its_own_main_action(
+def test_a_plan_item_offers_to_cook_it_and_nothing_to_finish_by_hand(
     client: Client, ana: Any, household: Any, bread: Recipe
 ) -> None:
     cook = planned(household, bread)
-    line = inventory_services.add_dish(
-        actor=ana,
-        household=household,
-        name="Lasagne",
-        portions=D(4),
-        location="fridge",
-        expiry_date=date(2027, 1, 1),
-    )
-    eat = planned(household, None, kind=Kind.STOCK, title="Lasagne", stock_item=line, servings=2)
     client.force_login(ana)
     page = client.get(url("plan", household)).content.decode()
     assert url("cook", household, entry_id=cook.pk) in page
-    assert url("eat", household, entry_id=eat.pk) in page
-    assert "/done/" not in page  # nothing to finish by hand: cooking and eating finish items
+    assert "/done/" not in page and "/eat/" not in page
 
 
 def test_recently_done_items_are_listed_apart_and_cannot_be_cooked_again(
@@ -149,8 +138,9 @@ def test_the_plan_page_uses_a_fixed_number_of_queries(
 def test_adding_starts_by_choosing_what_to_plan(client: Client, ana: Any, household: Any) -> None:
     client.force_login(ana)
     page = client.get(url("add", household)).content.decode()
-    for kind in ("cook", "prep", "stock"):
+    for kind in ("cook", "prep"):
         assert f"?kind={kind}" in page
+    assert "?kind=stock" not in page  # eating a dish is using it in stock, not a plan item
     assert "?kind=buy" not in page  # nobody plans a purchase: shopping is recorded on the list
     assert re.search(r'<p class="crumb"><a href="[^"]*/plan/">', page)
 
@@ -213,34 +203,6 @@ def test_there_is_no_buy_kind_to_plan(client: Client, ana: Any, household: Any) 
     )
     assert response["Location"] == url("add", household)
     assert not PlanEntry.objects.exists()
-
-
-def test_the_stock_form_lists_only_this_households_prepared_dishes(
-    client: Client, ana: Any, marc: Any, household: Any, other_household: Any
-) -> None:
-    mine = inventory_services.add_dish(
-        actor=ana,
-        household=household,
-        name="Lasagne",
-        portions=D(4),
-        location="fridge",
-        expiry_date=None,
-    )
-    inventory_services.add_dish(
-        actor=marc,
-        household=other_household,
-        name="Secret stew",
-        portions=D(2),
-        location="fridge",
-        expiry_date=None,
-    )
-    client.force_login(ana)
-    page = client.get(url("add", household) + "?kind=stock").content.decode()
-    assert "Lasagne" in page and "Secret stew" not in page
-    client.post(
-        url("add", household) + "?kind=stock", {"stock_item": str(mine.pk), "servings": "2"}
-    )
-    assert PlanEntry.objects.get().stock_item == mine
 
 
 def test_an_unknown_kind_goes_back_to_the_chooser(client: Client, ana: Any, household: Any) -> None:
