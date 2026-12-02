@@ -7,7 +7,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from catalog import queries
-from catalog.csv_io import FOOD_COLUMNS, export_foods, parse_foods
+from catalog.csv_io import FOOD_COLUMNS, CatalogFileError, export_foods, parse_foods
 from catalog.measures import MeasureType
 from catalog.models import Food
 from catalog.services import food_rows_from_db
@@ -123,12 +123,10 @@ def test_the_essential_flag_round_trips_through_the_catalog_file() -> None:
     assert FOOD_COLUMNS[-1] == "essential"
 
 
-def test_a_file_without_the_essential_column_still_reads() -> None:
+def test_a_file_without_the_essential_column_is_rejected() -> None:
     header = ",".join(FOOD_COLUMNS[:-1])
-    text = f"{header}\nflour,Flour,Farine,weight,g,pantry,,,false,pantry\n"
-    result = parse_foods(text)
-    assert result.errors == ()
-    assert result.rows[0].essential is False
+    with pytest.raises(CatalogFileError, match="essential"):
+        parse_foods(f"{header}\nflour,Flour,Farine,weight,g,pantry,,,false,pantry\n")
 
 
 def test_the_starter_catalog_flags_about_a_hundred_essentials() -> None:

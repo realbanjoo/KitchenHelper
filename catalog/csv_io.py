@@ -36,9 +36,8 @@ FOOD_COLUMNS = (
     "aisle",
     "essential",
 )
-OPTIONAL_FOOD_COLUMNS = ("essential",)
 TOOL_COLUMNS = ("key", "name_en", "name_fr")
-# Every column is required except the optional ones above (a missing one reads as false).
+# Every column is required: the catalog is complete (an old-format file is rejected, not read).
 
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -68,7 +67,7 @@ class FoodRow:
     default_pack_size: Decimal | None
     always_available: bool
     aisle: str
-    essential: bool = False
+    essential: bool
 
 
 @dataclass(frozen=True)
@@ -223,7 +222,7 @@ def _food(line: int, row: dict[str, str], seen: set[str]) -> tuple[FoodRow | Non
     pack_size = _pack_size(row["default_pack_size"], line, errors)
     always_available = _flag(row["always_available"], line, errors)
     aisle = _aisle(row["aisle"], line, errors)
-    essential = _flag(row.get("essential", ""), line, errors, "essential")
+    essential = _flag(row["essential"], line, errors, "essential")
     if essential and always_available:
         errors.append(
             RowError(line, "essential", _("An always-available food cannot be essential."))
@@ -256,8 +255,7 @@ def parse_foods(text: str) -> ParseResult[FoodRow]:
     rows: list[FoodRow] = []
     errors: list[RowError] = []
     seen: set[str] = set()
-    required = [c for c in FOOD_COLUMNS if c not in OPTIONAL_FOOD_COLUMNS]
-    for line, record in read_records(text, required):
+    for line, record in read_records(text, FOOD_COLUMNS):
         if record is None:
             errors.append(RowError(line, "row", _("This row has the wrong number of fields.")))
             continue

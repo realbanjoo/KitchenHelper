@@ -24,8 +24,8 @@ from catalog.csv_io import (
 pytestmark = pytest.mark.unit
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(FOOD_COLUMNS[:-1])  # the optional essential column left out
-GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry"
+HEADER = ",".join(FOOD_COLUMNS)
+GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry,false"
 
 
 def foods(*lines: str) -> str:
@@ -59,11 +59,12 @@ def test_a_good_row_becomes_a_typed_row() -> None:
         default_pack_size=Decimal("1000"),
         always_available=False,
         aisle="pantry",
+        essential=False,
     )
 
 
 def test_empty_optional_cells_become_none_and_always_available_defaults_to_false() -> None:
-    text = f"{','.join(FOOD_COLUMNS[:-1])}\nsalt,Salt,Sel,level,level,pantry,,,,other\n"
+    text = f"{','.join(FOOD_COLUMNS)}\nsalt,Salt,Sel,level,level,pantry,,,,other,\n"
     row = parse_foods(text).rows[0]
     assert (row.default_shelf_life_days, row.default_pack_size, row.always_available) == (
         None,
@@ -76,27 +77,39 @@ def test_empty_optional_cells_become_none_and_always_available_defaults_to_false
     ("line", "field"),
     [
         (
-            "flour,Wheat flour,Farine de blé,weight,g,attic,365,1000,false,pantry",
+            "flour,Wheat flour,Farine de blé,weight,g,attic,365,1000,false,pantry,false",
             "default_location",
         ),
-        ("flour,Wheat flour,Farine de blé,weight,ml,pantry,365,1000,false,pantry", "unit"),
-        ("flour,Wheat flour,Farine de blé,mass,g,pantry,365,1000,false,pantry", "measure_type"),
-        ("flour,Wheat flour,,weight,g,pantry,365,1000,false,pantry", "name_fr"),
-        ("flour,,Farine,weight,g,pantry,365,1000,false,pantry", "name_en"),
+        ("flour,Wheat flour,Farine de blé,weight,ml,pantry,365,1000,false,pantry,false", "unit"),
         (
-            "flour,Wheat flour,Farine,weight,g,pantry,soon,1000,false,pantry",
+            "flour,Wheat flour,Farine de blé,mass,g,pantry,365,1000,false,pantry,false",
+            "measure_type",
+        ),
+        ("flour,Wheat flour,,weight,g,pantry,365,1000,false,pantry,false", "name_fr"),
+        ("flour,,Farine,weight,g,pantry,365,1000,false,pantry,false", "name_en"),
+        (
+            "flour,Wheat flour,Farine,weight,g,pantry,soon,1000,false,pantry,false",
             "default_shelf_life_days",
         ),
         (
-            "flour,Wheat flour,Farine,weight,g,pantry,-5,1000,false,pantry",
+            "flour,Wheat flour,Farine,weight,g,pantry,-5,1000,false,pantry,false",
             "default_shelf_life_days",
         ),
-        ("flour,Wheat flour,Farine,weight,g,pantry,365,1.2345,false,pantry", "default_pack_size"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,365,lots,false,pantry", "default_pack_size"),
-        ("flour,Wheat flour,Farine,weight,g,pantry,365,1000,maybe,pantry", "always_available"),
-        ("salt,Salt,Sel,level,level,pantry,,500,false,pantry", "default_pack_size"),
-        ("Bad Key!,Wheat flour,Farine,weight,g,pantry,365,1000,false,pantry", "key"),
-        (",Wheat flour,Farine,weight,g,pantry,365,1000,false,pantry", "key"),
+        (
+            "flour,Wheat flour,Farine,weight,g,pantry,365,1.2345,false,pantry,false",
+            "default_pack_size",
+        ),
+        (
+            "flour,Wheat flour,Farine,weight,g,pantry,365,lots,false,pantry,false",
+            "default_pack_size",
+        ),
+        (
+            "flour,Wheat flour,Farine,weight,g,pantry,365,1000,maybe,pantry,false",
+            "always_available",
+        ),
+        ("salt,Salt,Sel,level,level,pantry,,500,false,pantry,false", "default_pack_size"),
+        ("Bad Key!,Wheat flour,Farine,weight,g,pantry,365,1000,false,pantry,false", "key"),
+        (",Wheat flour,Farine,weight,g,pantry,365,1000,false,pantry,false", "key"),
     ],
 )
 def test_a_bad_row_is_reported_with_its_line_and_field_and_left_out(line: str, field: str) -> None:
@@ -194,7 +207,9 @@ def test_a_cell_larger_than_the_csv_module_allows_is_a_file_error_not_a_crash() 
 def test_every_column_is_required_so_an_old_format_file_is_rejected() -> None:
     old = "key,name_en,name_fr,measure_type,unit,default_location,"
     old += "default_shelf_life_days,default_pack_size\n"
-    with pytest.raises(CatalogFileError, match="Missing columns: always_available, aisle"):
+    with pytest.raises(
+        CatalogFileError, match="Missing columns: always_available, aisle, essential"
+    ):
         parse_foods(old + "flour,Flour,Farine,weight,g,pantry,365,1000\n")
 
 
@@ -209,7 +224,7 @@ def test_an_aisle_is_read_and_exported_again() -> None:
 
 def test_an_unknown_or_empty_aisle_is_reported_with_its_line() -> None:
     for bad in ("aisle3", ""):
-        result = parse_foods(foods(GOOD.rsplit(",", 1)[0] + "," + bad))
+        result = parse_foods(foods(GOOD.rsplit(",", 2)[0] + "," + bad + ",false"))
         assert result.rows == ()
         assert [(error.line, error.field) for error in result.errors] == [(2, "aisle")]
 

@@ -28,6 +28,7 @@ def row(key: str = "flour", **overrides: object) -> FoodRow:
         "default_pack_size": Decimal("1000"),
         "always_available": False,
         "aisle": "other",
+        "essential": False,
     }
     fields.update(overrides)
     return FoodRow(**fields)  # type: ignore[arg-type]
