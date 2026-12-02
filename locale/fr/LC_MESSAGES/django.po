@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 13:16+0000\n"
+"POT-Creation-Date: 2026-12-02 13:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -493,7 +493,6 @@ msgid "Sign out"
 msgstr "Se déconnecter"
 
 #, python-format
-#| msgid "You are offline. Showing the last saved copy."
 msgid "You are offline. Showing the copy saved %(time)s."
 msgstr "Vous êtes hors ligne. Voici la copie enregistrée %(time)s."
 
@@ -509,12 +508,39 @@ msgstr "Masquer"
 msgid "Copied"
 msgstr "Copié"
 
+msgid "1 change waiting to be sent · Review"
+msgstr "1 modification en attente d'envoi · Voir"
+
+msgid "@n@ changes waiting to be sent · Review"
+msgstr "@n@ modifications en attente d'envoi · Voir"
+
+msgid "Waiting to be sent"
+msgstr "En attente d'envoi"
+
+#| msgid ""
+#| "You are offline. Your ticks are kept on this phone. Save when you are back "
+#| "online."
+msgid "Saved on your phone. It will be sent when you are back online."
+msgstr ""
+"Enregistré sur votre téléphone. Il sera envoyé au retour de la connexion."
+
+msgid "This change could not be applied."
+msgstr "Cette modification n'a pas pu être appliquée."
+
+#| msgid "This link no longer works"
+msgid "This item no longer exists."
+msgstr "Cet élément n'existe plus."
+
+msgid ""
+"Changes you made offline have not been sent yet and will be lost. Sign out "
+"anyway?"
+msgstr ""
+"Les modifications faites hors ligne n'ont pas encore été envoyées et seront "
+"perdues. Se déconnecter quand même ?"
+
 msgid "You are offline"
 msgstr "Vous êtes hors ligne"
 
-#| msgid ""
-#| "This page was not saved on your phone. Open it once with a connection and it"
-#| " will be there next time."
 msgid ""
 "This page was not saved on your phone. Open it once with a connection and it"
 " will be there next time. Pages one tap from the ones you open are saved for"
@@ -526,6 +552,38 @@ msgstr ""
 
 msgid "Try again"
 msgstr "Réessayer"
+
+#| msgid "Change this item"
+msgid "Changes to send"
+msgstr "Modifications à envoyer"
+
+#| msgid ""
+#| "You are offline. Your ticks are kept on this phone. Save when you are back "
+#| "online."
+msgid ""
+"Changes you made without a connection are kept on this phone and sent when "
+"you are back online."
+msgstr ""
+"Les modifications faites sans connexion sont gardées sur ce téléphone et "
+"envoyées au retour de la connexion."
+
+msgid "Nothing is waiting. Everything has been sent."
+msgstr "Rien n'est en attente. Tout a été envoyé."
+
+msgid "Made by another account. Sign in with it to send this."
+msgstr ""
+"Faite par un autre compte. Connectez-vous avec ce compte pour l'envoyer."
+
+msgid "Dismiss"
+msgstr "Ignorer"
+
+msgid "Send now"
+msgstr "Envoyer maintenant"
+
+msgid "You are offline. Changes are sent when the connection is back."
+msgstr ""
+"Vous êtes hors ligne. Les modifications sont envoyées au retour de la "
+"connexion."
 
 msgid "Inventory, recipes, meal plans and grocery lists for your household."
 msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
@@ -606,6 +664,9 @@ msgstr ""
 "Calculée à partir de votre planning et de votre stock, elle est donc "
 "toujours à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
 "enregistrez."
+
+msgid "Shopping"
+msgstr "Courses"
 
 msgid "Please fix the errors below."
 msgstr "Corrigez les erreurs ci-dessous."
@@ -1250,8 +1311,23 @@ msgstr "Possédé"
 msgid "Missing"
 msgstr "Manquant"
 
+#, python-format
+#| msgid "Remove %(name)s?"
+msgid "Remove the tool %(name)s"
+msgstr "Retirer l'outil %(name)s"
+
 msgid "Remove tool"
 msgstr "Retirer l'outil"
+
+#, python-format
+#| msgid "Mark as missing"
+msgid "Mark %(name)s as missing"
+msgstr "Marquer %(name)s comme manquant"
+
+#, python-format
+#| msgid "Mark as owned"
+msgid "Mark %(name)s as owned"
+msgstr "Marquer %(name)s comme possédé"
 
 msgid "Mark as missing"
 msgstr "Marquer comme manquant"
@@ -1563,6 +1639,11 @@ msgstr "Mangé"
 
 msgid "Remove"
 msgstr "Retirer"
+
+#, python-format
+#| msgid "Join %(name)s"
+msgid "Done: %(name)s"
+msgstr "Terminé : %(name)s"
 
 msgid "Add to the plan"
 msgstr "Ajouter au planning"

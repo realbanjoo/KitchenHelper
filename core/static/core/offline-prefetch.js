@@ -7,7 +7,7 @@
 
   var ID = '[0-9a-f-]{36}';
   var WANTED = new RegExp(
-    '^/households/$|^/h/' + ID + '/(' +
+    '^/households/$|^/sync/$|^/h/' + ID + '/(' +
     '(stock|recipes|plan|groceries|tools|more)/|stock/history/|recipes/\\d+/|' +
     'stock/\\d+/(used|move|discard)/|plan/\\d+/(cook|eat|remove)/)$'
   );

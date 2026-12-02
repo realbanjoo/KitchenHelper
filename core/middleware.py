@@ -1,12 +1,17 @@
 """Middleware shared by every app."""
 
+import secrets
+import uuid
 from collections.abc import Callable
 
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.utils import translation
+from django.utils.http import url_has_allowed_host_and_scheme
 
 HTTP_PAYLOAD_TOO_LARGE = 413
+PURGE_ONE_IN = 50
 
 
 class RequestSizeLimitMiddleware:
@@ -59,3 +64,61 @@ class PrefetchMiddleware:
         request.kh_prefetch = request.headers.get("X-KH-Prefetch") == "1"  # type: ignore[attr-defined]
         request.kh_prefetch_on = bool(settings.OFFLINE_PREFETCH)  # type: ignore[attr-defined]
         return self.get_response(request)
+
+
+class ProcessedRequestMiddleware:
+    """Apply a change once, however many times the phone sends it.
+
+    A form can carry ``kh_request_id``. The first time a signed-in person sends an id, the request
+    runs and the id is kept (only when the request worked: it redirected). A second request with
+    the same id is answered "already done" without running. A request that failed (a refusal, a
+    form with errors, a server error) leaves nothing behind, so it can be sent again.
+    """
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    @staticmethod
+    def _request_id(request: HttpRequest) -> uuid.UUID | None:
+        try:
+            return uuid.UUID(str(request.POST.get("kh_request_id", "")))
+        except ValueError:
+            return None
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        from core.models import ProcessedRequest, purge_old_requests
+
+        user = getattr(request, "user", None)
+        if request.method != "POST" or user is None or not user.is_authenticated:
+            return self.get_response(request)
+        request_id = self._request_id(request)
+        if request_id is None:
+            return self.get_response(request)
+        with transaction.atomic():
+            _, new = ProcessedRequest.objects.get_or_create(user=user, request_id=request_id)
+            if not new:
+                return self._already_done(request)
+            response = self.get_response(request)
+            if not 300 <= response.status_code < 400:
+                transaction.set_rollback(True)
+        if secrets.randbelow(PURGE_ONE_IN) == 0:
+            purge_old_requests()
+        return response
+
+    @staticmethod
+    def _already_done(request: HttpRequest) -> HttpResponse:
+        if request.headers.get("X-KH-Replay"):  # the phone reads this answer itself
+            return HttpResponse("Already done.", status=200, headers={"X-KH-Duplicate": "1"})
+        target = str(request.POST.get("kh_next", ""))
+        if not url_has_allowed_host_and_scheme(target, allowed_hosts=None) or target.startswith(
+            "//"
+        ):
+            target = "/"
+        return _see_other(target)
+
+
+def _see_other(target: str) -> HttpResponse:
+    response = HttpResponse(status=303)
+    response["Location"] = target
+    response["X-KH-Duplicate"] = "1"
+    return response

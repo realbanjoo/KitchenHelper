@@ -1,0 +1,10 @@
+{% comment %}
+Hidden fields that let the phone keep this change when there is no signal, and send it later.
+Give it offline_label (what to call the change) and offline_next (the page to go back to).
+The request id is filled in by offline-queue.js when the form is sent.
+{% endcomment %}
+<input type="hidden" name="kh_queue" value="1">
+<input type="hidden" name="kh_request_id" value="">
+<input type="hidden" name="kh_user" value="{{ user.pk }}">
+<input type="hidden" name="kh_label" value="{{ offline_label }}">
+<input type="hidden" name="kh_next" value="{{ offline_next }}">

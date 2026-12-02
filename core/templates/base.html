@@ -50,6 +50,7 @@
   {% block tabs %}{% endblock %}
   <main id="main" class="container">
     <p class="offline-banner" role="status" data-offline-banner data-saved="{% blocktrans with time='@time@' %}You are offline. Showing the copy saved {{ time }}.{% endblocktrans %}" hidden>{% trans "You are offline. Showing the last saved copy." %}</p>
+    {% if user.is_authenticated %}<p class="offline-pending" data-offline-pending hidden><a href="{% url 'core:sync' %}"></a></p>{% endif %}
     {% if messages and not request.kh_prefetch %}
       <ul class="messages">
         {% for message in messages %}
@@ -62,6 +63,17 @@
   </div>
   <script src="{% static 'core/ui.js' %}" defer
           data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}" data-copied="{% trans 'Copied' %}"></script>
+  <script src="{% static 'core/kh-idb.js' %}" defer></script>
+  {% if user.is_authenticated %}
+  <script src="{% static 'core/offline-queue.js' %}" defer
+          data-one="{% trans '1 change waiting to be sent · Review' %}"
+          data-many="{% trans '@n@ changes waiting to be sent · Review' %}"
+          data-waiting="{% trans 'Waiting to be sent' %}"
+          data-queued="{% trans 'Saved on your phone. It will be sent when you are back online.' %}"
+          data-failed="{% trans 'This change could not be applied.' %}"
+          data-gone="{% trans 'This item no longer exists.' %}"
+          data-confirm-logout="{% trans 'Changes you made offline have not been sent yet and will be lost. Sign out anyway?' %}"></script>
+  {% endif %}
   <script src="{% static 'core/sw-register.js' %}" defer></script>
   <script src="{% static 'core/offline-prefetch.js' %}" defer></script>
 </body>

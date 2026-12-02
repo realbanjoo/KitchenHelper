@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Changes to send" %} · KitchenHelper{% endblock %}
+{% block content %}
+  <h1>{% trans "Changes to send" %}</h1>
+  <p class="lead">{% trans "Changes you made without a connection are kept on this phone and sent when you are back online." %}</p>
+  <div data-sync-list class="stack"
+       data-empty="{% trans 'Nothing is waiting. Everything has been sent.' %}"
+       data-waiting="{% trans 'Waiting to be sent' %}"
+       data-someone-else="{% trans 'Made by another account. Sign in with it to send this.' %}"
+       data-dismiss="{% trans 'Dismiss' %}"></div>
+  <div class="actions">
+    <button type="button" data-sync-now>{% trans "Send now" %}</button>
+  </div>
+  <p class="muted" data-sync-offline hidden>{% trans "You are offline. Changes are sent when the connection is back." %}</p>
+{% endblock %}

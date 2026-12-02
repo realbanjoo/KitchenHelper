@@ -49,8 +49,11 @@
 
   // Signing out, or any page seen while signed out (expired session, someone else signing in),
   // forgets what was saved, so the next person never sees it.
+  window.khForget = forget;
   document.querySelectorAll('form[data-logout]').forEach(function (form) {
-    form.addEventListener('submit', forget);
+    form.addEventListener('submit', function () {
+      if (!window.khPending) { forget(); }  // with changes waiting, offline-queue.js asks first
+    });
   });
   if (document.body.hasAttribute('data-anonymous')) { forget(); }
 

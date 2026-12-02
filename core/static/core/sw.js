@@ -3,13 +3,15 @@
 // pages one tap away) so the app opens without signal, plus the app's own files. The network
 // always comes first: online you see the latest page and its copy is refreshed. Nothing is ever
 // sent from here.
+importScripts("/static/core/kh-idb.js"); // khQueue: the changes saved while offline
+
 const PAGES = "kh-pages-v1";
 const STATIC = "kh-static-v1";
 const OFFLINE = "/offline/";
 const HOUSEHOLDS = "/households/";
 const MAX_PAGES = 300; // oldest copies go first
 const SAVED_PAGE =
-  /^\/(households\/|h\/[0-9a-f-]{36}\/(stock|recipes|plan|groceries|tools|more)(\/.*)?)$/;
+  /^\/(households\/|sync\/|h\/[0-9a-f-]{36}\/(stock|recipes|plan|groceries|tools|more)(\/.*)?)$/;
 // Pages that create or change who is in the household, or hold one-off links, are never saved.
 const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join)(\/|$)/;
 
@@ -133,10 +135,56 @@ async function staticFile(request, waitUntil) {
   return copy || fresh;
 }
 
+// A quick action sent without signal is kept on the phone and sent later (see offline-queue.js).
+// Only forms that ask for it (kh_queue) are kept; every other failure is the browser's own.
+const QUEUEABLE_POST = /^\/h\/[0-9a-f-]{36}\//;
+
+function safeNext(next) {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+
+function newId() {
+  return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+}
+
+async function sendOrKeep(request) {
+  const copy = request.clone();
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const fields = new URLSearchParams(await copy.text());
+    if (fields.get("kh_queue") !== "1") {
+      return Response.error();
+    }
+    try {
+      await khQueue.add({
+        id: fields.get("kh_request_id") || newId(),
+        userId: fields.get("kh_user") || "",
+        url: new URL(request.url).pathname,
+        body: fields.toString(),
+        label: fields.get("kh_label") || "",
+        queuedAt: Date.now(),
+        status: "pending",
+        message: "",
+      });
+    } catch (storageError) {
+      return Response.error(); // not kept: say so rather than pretend
+    }
+    return Response.redirect(safeNext(fields.get("kh_next")) + "#queued", 303);
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) {
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+  if (request.method === "POST" && request.mode === "navigate" && QUEUEABLE_POST.test(url.pathname)) {
+    event.respondWith(sendOrKeep(request));
+    return;
+  }
+  if (request.method !== "GET") {
     return;
   }
   const prefetch = request.headers.get("X-KH-Prefetch") === "1";

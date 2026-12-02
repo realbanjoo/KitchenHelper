@@ -218,6 +218,7 @@ class DeleteView(PlanPageView):
                 "action_url": request.path,
                 "back_url": self.url("plan"),
                 "back_label": _("Plan"),
+                "offline_queue": True,  # a quick action: it can be saved without signal
             },
         )
 

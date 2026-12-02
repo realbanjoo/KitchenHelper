@@ -6,8 +6,9 @@
   {% include "core/_crumb.html" with href=back_url label=back_label|default:back_default %}
   <h1>{{ heading }}</h1>
   <p class="lead">{{ message }}</p>
-  <form method="post" action="{{ action_url }}" class="actions">
+  <form method="post" action="{{ action_url }}" class="actions"{% if offline_queue %} data-offline-queue{% endif %}>
     {% csrf_token %}
+    {% if offline_queue %}{% include "core/_offline_fields.html" with offline_label=heading offline_next=back_url %}{% endif %}
     <button type="submit" class="danger">{{ confirm_label }}</button>
     <a class="button secondary" href="{{ back_url }}">{% trans "Cancel" %}</a>
   </form>

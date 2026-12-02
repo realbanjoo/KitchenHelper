@@ -1,0 +1,79 @@
+"""Only the quick actions carry the fields that let the phone save them without signal."""
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.test import Client
+
+from inventory import services as inventory_services
+from tests.helpers import app_urls, buy_entry, household_url
+
+pytestmark = [pytest.mark.integration, pytest.mark.django_db]
+inventory = app_urls("inventory")
+FIELDS = ('name="kh_queue"', 'name="kh_request_id"', 'name="kh_user"', 'name="kh_label"')
+
+
+def has_fields(page: str) -> bool:
+    return all(field in page for field in FIELDS) and "data-offline-queue" in page
+
+
+@pytest.fixture
+def stock_line(ana: Any, household: Any, flour: Any) -> Any:
+    return inventory_services.add_stock(
+        actor=ana,
+        household=household,
+        food=flour,
+        amount=Decimal(500),
+        level=None,
+        location="pantry",
+        expiry_date=None,
+    )
+
+
+@pytest.mark.parametrize("name", ["used", "move", "discard"])
+def test_the_stock_actions_can_be_saved_offline(
+    client: Client, ana: Any, household: Any, stock_line: Any, name: str
+) -> None:
+    client.force_login(ana)
+    page = client.get(inventory(name, household, item_id=stock_line.pk)).content.decode()
+    assert has_fields(page)
+    assert f'value="{ana.pk}"' in page and inventory("stock", household) in page
+
+
+def test_the_tool_buttons_can_be_saved_offline(
+    client: Client, ana: Any, household: Any, pan: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(inventory("tools", household)).content.decode()
+    assert page.count('name="kh_queue"') >= 1 and "data-offline-queue" in page
+    # Adding a custom tool creates something, so it stays online-only.
+    add_form = page.split(inventory("tool_add", household))[1].split("</form>")[0]
+    assert "kh_queue" not in add_form
+
+
+def test_the_plan_buttons_and_the_shopping_list_can_be_saved_offline(
+    client: Client, ana: Any, household: Any
+) -> None:
+    entry = buy_entry(household)
+    client.force_login(ana)
+    plan = client.get(household_url("plans:plan", household)).content.decode()
+    assert 'name="kh_queue"' in plan
+    remove = client.get(household_url("plans:delete", household, entry_id=entry.pk))
+    assert has_fields(remove.content.decode())
+    groceries = client.get(household_url("groceries:list", household)).content.decode()
+    assert has_fields(groceries)
+
+
+def test_forms_that_create_or_manage_people_stay_online_only(
+    client: Client, ana: Any, household: Any, stock_line: Any
+) -> None:
+    client.force_login(ana)
+    for page in (
+        client.get(inventory("edit", household, item_id=stock_line.pk)),
+        client.get(household_url("households:more", household)),
+        client.get(household_url("households:leave", household)),
+        client.get(household_url("recipes:create", household)),
+        client.get(household_url("plans:add", household)),
+    ):
+        assert "kh_queue" not in page.content.decode()

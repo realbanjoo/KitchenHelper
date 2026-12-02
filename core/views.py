@@ -5,9 +5,10 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.utils.translation import gettext as _
@@ -77,6 +78,13 @@ def offline(request: HttpRequest) -> HttpResponse:
     """What the service worker shows when a page that was never saved is asked for offline."""
     # Standalone and the same for everyone: the worker saves one copy for all users of a phone.
     return HttpResponse(render_to_string("core/offline.html"))
+
+
+@login_required
+def sync(request: HttpRequest) -> HttpResponse:
+    """The changes saved on this phone while offline, and a button to send them. The list itself
+    is drawn by offline-queue.js from what the phone holds; the server knows nothing of it."""
+    return render(request, "core/sync.html")
 
 
 def server_error(request: HttpRequest) -> HttpResponse:
