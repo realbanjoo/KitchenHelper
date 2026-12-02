@@ -241,7 +241,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | 3 | Recipes | Recipe catalog, manual entry, ingredients linked to the catalog | complete (workbook import/export is a follow-up) | with 2 | 1 | `.claude/PRPs/plans/completed/kitchenhelper-recipes.plan.md`, report `.claude/PRPs/reports/kitchenhelper-recipes-report.md` |
 | 4 | Meal plan | Running plan including meal prep sessions, cooked entry pre-filled from the recipe | complete | - | 2, 3 | `.claude/PRPs/plans/completed/kitchenhelper-meal-plan.plan.md`, report `.claude/PRPs/reports/kitchenhelper-meal-plan-report.md` |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | complete | - | 4 | `.claude/PRPs/reports/kitchenhelper-grocery-list-report.md` |
-| 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, matching needs against cooked future stock | pending | with 7 | 5 | - |
+| 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, matching needs against cooked future stock | in-progress | with 7 | 5 | `.claude/PRPs/plans/kitchenhelper-smart-suggestions.plan.md` |
 | 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | pending | with 6 | 5 | - |
 | 8 | Catalog curation | Admins edit custom entries and merge them into the catalog | pending | with 4-7 | 3 | - |
 
