@@ -14,7 +14,7 @@ from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, ToolInput
-from tests.helpers import app_urls, buy_entry
+from tests.helpers import app_urls, planned_cook
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -73,7 +73,7 @@ def test_planned_items_show_in_the_order_added_with_what_is_short_and_missing(
     client: Client, ana: Any, household: Any, bread: Recipe
 ) -> None:
     planned(household, bread, servings=8)
-    buy_entry(household)
+    planned_cook(household, "Pizza")
     client.force_login(ana)
     page = client.get(url("plan", household)).content.decode()
     assert page.index("Pain de campagne") < page.index("Pizza")
@@ -113,12 +113,11 @@ def test_each_kind_offers_its_own_main_action(
         expiry_date=date(2027, 1, 1),
     )
     eat = planned(household, None, kind=Kind.STOCK, title="Lasagne", stock_item=line, servings=2)
-    bought = buy_entry(household)
     client.force_login(ana)
     page = client.get(url("plan", household)).content.decode()
     assert url("cook", household, entry_id=cook.pk) in page
     assert url("eat", household, entry_id=eat.pk) in page
-    assert f'action="{url("done", household, entry_id=bought.pk)}"' in page
+    assert "/done/" not in page  # nothing to finish by hand: cooking and eating finish items
 
 
 def test_recently_done_items_are_listed_apart_and_cannot_be_cooked_again(
@@ -150,8 +149,9 @@ def test_the_plan_page_uses_a_fixed_number_of_queries(
 def test_adding_starts_by_choosing_what_to_plan(client: Client, ana: Any, household: Any) -> None:
     client.force_login(ana)
     page = client.get(url("add", household)).content.decode()
-    for kind in ("cook", "prep", "stock", "buy"):
+    for kind in ("cook", "prep", "stock"):
         assert f"?kind={kind}" in page
+    assert "?kind=buy" not in page  # nobody plans a purchase: shopping is recorded on the list
     assert re.search(r'<p class="crumb"><a href="[^"]*/plan/">', page)
 
 
@@ -204,32 +204,14 @@ def test_unusable_portions_give_a_form_error(
     assert response.status_code == 200 and not PlanEntry.objects.exists()
 
 
-def test_buying_a_food_takes_a_name_and_an_amount(
-    client: Client, ana: Any, household: Any, flour: Any
-) -> None:
+def test_there_is_no_buy_kind_to_plan(client: Client, ana: Any, household: Any) -> None:
     client.force_login(ana)
     page = client.get(url("add", household) + "?kind=buy").content.decode()
-    assert 'name="food_name"' in page and 'name="quantity"' in page
-    assert 'id="food-names"' in page and "Wheat flour" in page and "servings" not in page
-    client.post(
+    assert "?kind=cook" in page and 'name="food_name"' not in page  # back to the choice
+    response = client.post(
         url("add", household) + "?kind=buy", {"food_name": "Wheat flour", "quantity": "500"}
     )
-    entry = PlanEntry.objects.get()
-    assert (entry.title, entry.food, entry.quantity) == ("Wheat flour", flour, 500)
-    shown = client.get(url("plan", household)).content.decode()
-    assert "Wheat flour" in shown and "500 g" in shown
-    form = client.get(url("edit", household, entry_id=entry.pk)).content.decode()
-    assert 'value="500"' in form
-
-
-def test_buying_an_unknown_food_keeps_the_form_with_a_message(
-    client: Client, ana: Any, household: Any
-) -> None:
-    client.force_login(ana)
-    response = client.post(
-        url("add", household) + "?kind=buy", {"food_name": "Moon cheese", "quantity": "1"}
-    )
-    assert response.status_code == 200 and "not in the food list" in response.content.decode()
+    assert response["Location"] == url("add", household)
     assert not PlanEntry.objects.exists()
 
 
@@ -285,7 +267,7 @@ def test_outsiders_cannot_add(client: Client, marc: Any, household: Any) -> None
     client.force_login(marc)
     assert (
         client.post(
-            url("add", household) + "?kind=buy", {"food_name": "x", "quantity": "1"}
+            url("add", household) + "?kind=cook", {"recipe_name": "x", "servings": "1"}
         ).status_code
         == 404
     )
@@ -323,12 +305,11 @@ def test_a_done_item_cannot_be_edited(
 def test_another_households_item_is_a_404_everywhere(
     client: Client, ana: Any, household: Any, other_household: Any, bread: Recipe
 ) -> None:
-    theirs = buy_entry(other_household, "Theirs")
+    theirs = planned_cook(other_household, "Theirs")
     client.force_login(ana)
     for name in ("edit", "delete"):
         assert client.get(url(name, household, entry_id=theirs.pk)).status_code == 404
     assert client.post(url("delete", household, entry_id=theirs.pk)).status_code == 404
-    assert client.post(url("done", household, entry_id=theirs.pk)).status_code == 404
     assert PlanEntry.objects.filter(pk=theirs.pk).exists()
 
 
@@ -342,17 +323,6 @@ def test_removing_asks_first_and_then_removes(
     response = client.post(url("delete", household, entry_id=item.pk))
     assert response["Location"] == url("plan", household)
     assert not PlanEntry.objects.filter(pk=item.pk).exists()
-
-
-def test_a_buy_item_is_finished_with_a_post(client: Client, ana: Any, household: Any) -> None:
-    item = buy_entry(household)
-    client.force_login(ana)
-    assert client.get(url("done", household, entry_id=item.pk)).status_code == 405
-    client.post(url("done", household, entry_id=item.pk))
-    item.refresh_from_db()
-    assert item.status == Status.DONE
-    again = client.post(url("done", household, entry_id=item.pk), follow=True)
-    assert "already done" in again.content.decode()
 
 
 def test_the_recipe_page_offers_to_plan_it(

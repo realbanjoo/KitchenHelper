@@ -16,9 +16,6 @@
     {% if recipe_names %}
       <datalist id="recipe-names">{% for name in recipe_names %}<option value="{{ name }}">{% endfor %}</datalist>
     {% endif %}
-    {% if food_names %}
-      <datalist id="food-names">{% for name in food_names %}<option value="{{ name }}">{% endfor %}</datalist>
-    {% endif %}
     <div class="actions">
       <button type="submit">{{ submit_label }}</button>
       <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>

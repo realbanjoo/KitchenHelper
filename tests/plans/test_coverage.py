@@ -13,7 +13,7 @@ from plans.coverage import Need, Stock
 from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, ToolInput
-from tests.helpers import buy_entry
+from tests.helpers import bare_stock_entry
 
 D = Decimal
 
@@ -178,7 +178,7 @@ def test_other_kinds_and_done_items_are_not_part_of_the_balance(
     from django.utils import timezone
 
     done = plan(household, recipe, status=Status.DONE, done_at=timezone.now())
-    bought = buy_entry(household, "Lasagne")
+    bought = bare_stock_entry(household, "Lasagne")
     cooking = plan(household, recipe)
     result = run(household)
     assert set(result) == {cooking.pk} and done.pk not in result and bought.pk not in result

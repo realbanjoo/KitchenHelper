@@ -117,9 +117,6 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         servings=8,
         title="Sunday pancakes with a rather long name to test wrapping",
     )
-    PlanEntry.objects.create(
-        household=household, kind="buy", food=flour, quantity=500, title="Wheat flour", servings=1
-    )
     base = live_server.url  # type: ignore[attr-defined]
     signed_in = Client()
     signed_in.force_login(cook)  # one session for every size: sign-in attempts are rate limited
@@ -130,7 +127,6 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         "recipes": f"/h/{hid}/recipes/",
         "plan": f"/h/{hid}/plan/",
         "plan-add": f"/h/{hid}/plan/add/?kind=cook",
-        "plan-buy": f"/h/{hid}/plan/add/?kind=buy",
         "cook": f"/h/{hid}/plan/{cooking.pk}/cook/",
         "recipe": f"/h/{hid}/recipes/{recipe.pk}/",
         "recipe-form": f"/h/{hid}/recipes/{recipe.pk}/edit/",

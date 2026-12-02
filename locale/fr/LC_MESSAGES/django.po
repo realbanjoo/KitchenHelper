@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:42+0000\n"
+"POT-Creation-Date: 2026-12-02 17:56+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -299,9 +299,6 @@ msgstr "une ligne de recette"
 msgid "the amount a recipe makes"
 msgstr "la quantité produite par une recette"
 
-msgid "a planned item"
-msgstr "un élément du plan"
-
 #, python-format
 msgid "%(food)s: %(what)s would lose precision or no longer fit."
 msgstr "%(food)s : %(what)s perdrait en précision ou ne tiendrait plus."
@@ -556,12 +553,11 @@ msgstr "Aperçu"
 
 #, python-format
 msgid ""
-"Will update %(stock)s stock lines, %(lines)s recipe lines, %(events)s "
-"history entries and %(plan)s planned items in %(houses)s households."
+"Will update %(stock)s stock lines, %(lines)s recipe lines and %(events)s "
+"history entries in %(houses)s households."
 msgstr ""
-"Va modifier %(stock)s lignes de stock, %(lines)s lignes de recette, "
-"%(events)s entrées d’historique et %(plan)s éléments du plan dans %(houses)s"
-" foyers."
+"Va modifier %(stock)s lignes de stock, %(lines)s lignes de recette et "
+"%(events)s entrées d’historique dans %(houses)s foyers."
 
 msgid "A conversion cannot be undone. Restore a backup if it was wrong."
 msgstr ""
@@ -1764,9 +1760,6 @@ msgstr "plus rien"
 msgid "one level lower"
 msgstr "un niveau en dessous"
 
-msgid "Amount (g, ml or pieces; portions for a dish)"
-msgstr "Quantité (g, ml ou pièces ; portions pour un plat)"
-
 msgid "Cook"
 msgstr "Cuisiner"
 
@@ -1775,9 +1768,6 @@ msgstr "Batch cooking"
 
 msgid "Eat from stock"
 msgstr "Manger du stock"
-
-msgid "Buy food"
-msgstr "Acheter un aliment"
 
 msgid "Planned"
 msgstr "Prévu"
@@ -1790,22 +1780,6 @@ msgid "“%(name)s” is not one of your recipes. Pick one from the suggestions.
 msgstr ""
 "« %(name)s » n'est pas une de vos recettes. Choisissez-en une dans les "
 "suggestions."
-
-#, python-format
-msgid "“%(name)s” is not in the food list. Pick one from the suggestions."
-msgstr ""
-"« %(name)s » n’est pas dans la liste des aliments. Choisissez-en un dans les"
-" suggestions."
-
-#, python-format
-msgid ""
-"%(name)s is not bought by amount. It shows on the list when it runs out."
-msgstr ""
-"%(name)s ne s’achète pas par quantité. Il apparaît sur la liste quand il est"
-" épuisé."
-
-msgid "Give an amount above zero."
-msgstr "Indiquez une quantité supérieure à zéro."
 
 #, python-format
 msgid "Give it a name of at most %(max)d characters."
@@ -1829,9 +1803,6 @@ msgstr "Cet élément est déjà fait."
 
 msgid "Your plan is full: cook or remove something first."
 msgstr "Votre planning est plein : cuisinez ou retirez d'abord quelque chose."
-
-msgid "Cook it, or eat it from stock, to finish this item."
-msgstr "Cuisinez-le, ou mangez-le depuis le stock, pour terminer cet élément."
 
 msgid "Only a dish from stock can be eaten this way."
 msgstr "Seul un plat du stock peut être mangé ainsi."
@@ -1865,10 +1836,6 @@ msgstr "Mangé"
 
 msgid "Remove"
 msgstr "Retirer"
-
-#, python-format
-msgid "Done: %(name)s"
-msgstr "Terminé : %(name)s"
 
 msgid "Add to the plan"
 msgstr "Ajouter au planning"
@@ -1976,9 +1943,6 @@ msgstr "Séance de batch cooking"
 msgid "Eat a prepared dish from stock"
 msgstr "Manger un plat préparé du stock"
 
-msgid "Buy a food"
-msgstr "Acheter un aliment"
-
 msgid "Saved to your plan."
 msgstr "Enregistré dans votre planning."
 
@@ -1994,9 +1958,6 @@ msgstr "Rien ne change dans votre stock."
 
 msgid "Removed from the plan."
 msgstr "Retiré du planning."
-
-msgid "Done."
-msgstr "Fait."
 
 msgid "This food is measured by feel: no amount."
 msgstr "Cet aliment se mesure au jugé : pas de quantité."

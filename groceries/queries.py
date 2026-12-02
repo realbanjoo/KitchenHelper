@@ -22,7 +22,7 @@ from inventory.defaults import Suggestion, format_quantity
 from inventory.models import StockItem
 from plans import coverage as plan_coverage
 from plans.coverage import stock_key
-from plans.models import Kind, PlanEntry, Status
+from plans.models import PlanEntry, Status
 
 
 @dataclass(frozen=True)
@@ -103,19 +103,6 @@ def _merge_shortages(
 ) -> dict[str, _Merged]:
     merged: dict[str, _Merged] = {}
     for entry in entries:
-        if (
-            entry.kind == Kind.BUY
-            and entry.food is not None
-            and entry.quantity is not None
-            and entry.food.measure_type != MeasureType.LEVEL
-            and not entry.food.always_available
-        ):  # a food changed to level or always at hand since it was planned is not listed
-            line = merged.setdefault(
-                stock_key(entry.food.pk), _Merged(entry.food, entry.food.display_name, None, [])
-            )
-            line.missing = (line.missing or Decimal(0)) + entry.quantity
-            if entry.title not in line.needed_for:
-                line.needed_for.append(entry.title)
         found = covered.get(entry.pk)
         for shortage in found.short if found else ():
             item = shortage.food
@@ -164,7 +151,7 @@ def grocery_list(household: Household, *, today: date | None = None) -> GroceryL
     day = today if today is not None else timezone.localdate()
     entries = list(
         PlanEntry.objects.filter(household=household, status=Status.PLANNED).select_related(
-            "recipe__output_food", "food"
+            "recipe__output_food"
         )
     )
     covered = plan_coverage.coverage(household, entries)

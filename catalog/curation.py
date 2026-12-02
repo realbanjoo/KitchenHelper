@@ -19,7 +19,6 @@ from catalog.models import KEY_VALIDATOR, CatalogChange, Food, Tool
 from core.errors import DomainError
 from core.i18n import normalize
 from inventory.models import OwnedTool, StockEvent, StockItem
-from plans.models import PlanEntry
 from recipes.models import Recipe, RecipeIngredient, RecipeTool
 
 PRECISION = Decimal("0.001")
@@ -40,7 +39,6 @@ class CurationPreview:
     events: int = 0
     recipe_lines: int = 0
     recipe_outputs: int = 0
-    plan_entries: int = 0
     households: int = 0
     problems: list[str] = field(default_factory=list)
 
@@ -51,7 +49,6 @@ class CurationPreview:
             self.events,
             self.recipe_lines,
             self.recipe_outputs,
-            self.plan_entries,
             self.households,
         )
         return ",".join(str(count) for count in counts)
@@ -60,8 +57,8 @@ class CurationPreview:
     def from_token(cls, token: str) -> "CurationPreview | None":
         try:
             numbers = [int(part) for part in token.split(",")]
-            stock, events, lines, outputs, plan, households = numbers
-            return cls(stock, events, lines, outputs, plan, households, [])
+            stock, events, lines, outputs, households = numbers
+            return cls(stock, events, lines, outputs, households, [])
         except (TypeError, ValueError):
             return None
 
@@ -111,12 +108,11 @@ def _source_rows(source: Food) -> dict[str, Any]:
         "events": StockEvent.objects.filter(food=source),
         "lines": RecipeIngredient.objects.filter(food=source),
         "outputs": Recipe.objects.filter(output_food=source),
-        "plan": PlanEntry.objects.filter(food=source),
     }
 
 
 def _usage(sources: Sequence[tuple[Food, Decimal]], target_measure: MeasureType) -> CurationPreview:
-    counts = dict.fromkeys(("stock", "events", "lines", "outputs", "plan"), 0)
+    counts = dict.fromkeys(("stock", "events", "lines", "outputs"), 0)
     households: set[Any] = set()
     problems: list[str] = []
     for source, factor in sources:
@@ -128,7 +124,6 @@ def _usage(sources: Sequence[tuple[Food, Decimal]], target_measure: MeasureType)
         households.update(rows["stock"].values_list("household_id", flat=True))
         households.update(rows["events"].values_list("household_id", flat=True))
         households.update(rows["lines"].values_list("recipe__household_id", flat=True))
-        households.update(rows["plan"].values_list("household_id", flat=True))
         if factor != ONE:
             problems += _rounding_problems(source, rows, factor)
     return CurationPreview(
@@ -136,7 +131,6 @@ def _usage(sources: Sequence[tuple[Food, Decimal]], target_measure: MeasureType)
         events=counts["events"],
         recipe_lines=counts["lines"],
         recipe_outputs=counts["outputs"],
-        plan_entries=counts["plan"],
         households=len(households - {None}),
         problems=problems,
     )
@@ -157,7 +151,6 @@ def _rounding_problems(source: Food, rows: Mapping[str, Any], factor: Decimal) -
         ("stock", "amount", _("a stock line")),
         ("lines", "quantity", _("a recipe line")),
         ("outputs", "output_amount", _("the amount a recipe makes")),
-        ("plan", "quantity", _("a planned item")),
     )
     for name, column, label in checks:
         for value in (
@@ -231,9 +224,6 @@ def _move(source: Food, target: Food, factor: Decimal) -> set[int]:
         recipe.output_food = target
         recipe.output_amount = _scaled(recipe.output_amount, factor)
         recipe.save(update_fields=["output_food", "output_amount", "updated_at"])
-    for entry in rows["plan"].select_for_update():
-        entry.food, entry.quantity = target, _scaled(entry.quantity, factor)
-        entry.save(update_fields=["food", "quantity"])
     return touched
 
 

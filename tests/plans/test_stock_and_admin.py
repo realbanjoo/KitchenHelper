@@ -13,7 +13,7 @@ from catalog.models import Food
 from inventory import consume
 from inventory import queries as stock_queries
 from recipes.models import Recipe
-from tests.helpers import buy_entry
+from tests.helpers import planned_cook
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -98,7 +98,7 @@ def admin_client(client: Client, make_admin: Callable[..., Any]) -> Client:
 def test_the_admin_lists_plan_items_but_cannot_add_or_change_them(
     admin_client: Client, household: Any
 ) -> None:
-    item = buy_entry(household)
+    item = planned_cook(household, "Pizza")
     listing = admin_client.get(reverse("admin:plans_planentry_changelist"))
     assert listing.status_code == 200 and "Pizza" in listing.content.decode()
     assert admin_client.get(reverse("admin:plans_planentry_add")).status_code == 403
