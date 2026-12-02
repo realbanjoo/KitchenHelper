@@ -67,6 +67,11 @@ age -r <recipient-public-key> -o backup.age ./backups-copy/kitchenhelper-<date>.
 rsync backup.age friend@their-machine:kitchenhelper-backups/
 ```
 
+**Is the backup running?** `docker compose ps` shows the `backup` service as `unhealthy` when the
+newest backup is older than `KH_BACKUP_MAX_AGE_HOURS` (default 36). It starts as "starting" for
+the first 26 hours, because no backup exists until the first night. To see why:
+`docker compose exec backup python manage.py check_backup`.
+
 Doing this once a week by hand is far better than never. The catalog itself can also be exported
 by an admin (**Ingredients, select all, Export selected as CSV**) and kept in a Git repository.
 
@@ -88,6 +93,13 @@ docker compose up -d
 4. Sign in and check the households and the catalog.
 
 Try this once now, before you need it.
+
+## Lists in a shop with poor signal
+
+Open **Groceries** (and the **Plan**) once with a connection. The phone keeps a copy. Without
+signal the page still opens, shows "You are offline", and lets you tick items; ticks stay on the
+phone. **Saving needs a connection**, so tick in the shop and tap "Add ticked items to stock"
+when the signal is back. Signing out removes the saved pages and ticks from the phone.
 
 ## People and access
 

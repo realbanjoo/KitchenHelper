@@ -117,6 +117,15 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Ideas** are the catalog's and the household's own recipes not already planned, ranked by how many expiring ingredients they use, then how many ingredients stock lacks, then name.
 - **Where it shows**: the Plan page and the Stock page share `suggestions/_use_soon.html`. On Stock, a line expiring soon has "Cook with this" (`?use=<ingredient key>`, validated against the expiring keys) that limits the card to that ingredient. `inventory` imports `suggestions` inside the view method so it never depends on recipes or plans at import time.
 
+## Offline (`core/static/core/sw.js`)
+
+The service worker keeps only the grocery list and plan pages (`/h/<id>/groceries/`, `/h/<id>/plan/`),
+only when the answer is a plain 200 (never a redirect, so a sign-in page is not saved under a
+household address), and the app's own `/static/` files. Anything else goes to the network. Ticks on
+the list are kept in `localStorage` under the list's signature. Saving is online-only on purpose:
+the server must re-check that the list has not changed. Signing out clears the saved pages and ticks.
+Bump `PAGES` or `STATIC` in `sw.js` only when the cache format changes.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

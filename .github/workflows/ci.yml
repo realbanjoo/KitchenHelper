@@ -42,3 +42,18 @@ jobs:
             -e KH_ALLOWED_HOSTS=localhost \
             -e KH_DATA_DIR=/tmp/data \
             --entrypoint python kitchenhelper:ci manage.py check
+
+  audit:
+    name: Known vulnerabilities in dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Audit the locked runtime dependencies
+        # Needs the network, so it is a CI job and not part of ./scripts/checks.sh.
+        run: |
+          python -m pip install uv pip-audit
+          uv export --no-dev --frozen --no-hashes --no-emit-project > requirements-audit.txt
+          pip-audit --disable-pip --no-deps -r requirements-audit.txt

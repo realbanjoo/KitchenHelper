@@ -11,7 +11,7 @@ import os
 import shutil
 import sqlite3
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -97,6 +97,22 @@ def create_backup(db_path: Path, backup_dir: Path, now: datetime) -> Path:
 def list_backups(backup_dir: Path) -> list[Path]:
     """Backups in the folder, oldest first (their names sort by time)."""
     return sorted(backup_dir.glob(f"{BACKUP_PREFIX}*{BACKUP_SUFFIX}"))
+
+
+def newest_backup_age(backup_dir: Path, now: datetime) -> timedelta | None:
+    """How old the newest backup is, read from its name (copying a file keeps the name).
+
+    None when there is no backup, or the newest name has no readable time.
+    """
+    backups = list_backups(backup_dir) if backup_dir.is_dir() else []
+    if not backups:
+        return None
+    stamp = backups[-1].name.removeprefix(BACKUP_PREFIX).removesuffix(BACKUP_SUFFIX)
+    try:
+        taken = datetime.strptime(stamp, TIMESTAMP_FORMAT).replace(tzinfo=UTC)
+    except ValueError:
+        return None
+    return now - taken
 
 
 def prune_backups(backup_dir: Path, keep: int) -> list[Path]:

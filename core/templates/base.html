@@ -36,7 +36,7 @@
               {% endfor %}
             </form>
             {% if user.is_authenticated %}
-              <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
+              <form action="{% url 'accounts:logout' %}" method="post" class="inline-form" data-logout>
                 {% csrf_token %}
                 <button type="submit" class="menu-item">{% trans "Sign out" %}</button>
               </form>
@@ -49,6 +49,7 @@
   <div class="layout">
   {% block tabs %}{% endblock %}
   <main id="main" class="container">
+    <p class="offline-banner" role="status" data-offline-banner hidden>{% trans "You are offline. Showing the last saved copy." %}</p>
     {% if messages %}
       <ul class="messages">
         {% for message in messages %}

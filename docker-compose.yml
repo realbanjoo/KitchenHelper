@@ -4,12 +4,20 @@
 # Add HTTPS with the bundled Caddy proxy:  docker compose --profile https up -d
 name: kitchenhelper
 
+# Keep Docker's own logs small: three files of 10 MB per service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   web:
     build: .
     # KH_IMAGE is only set by preview servers, so several previews keep separate images.
     image: ${KH_IMAGE:-kitchenhelper:local}
     restart: unless-stopped
+    logging: *logging
     env_file: .env
     # Set KH_BIND=127.0.0.1 when a reverse proxy runs on the same machine.
     ports:
@@ -24,6 +32,7 @@ services:
     # KH_IMAGE is only set by preview servers, so several previews keep separate images.
     image: ${KH_IMAGE:-kitchenhelper:local}
     restart: unless-stopped
+    logging: *logging
     # Only what the backup job needs: it never sees the GitHub token, the SMTP password or the
     # first admin's password. Values are read from .env.
     environment:
@@ -32,11 +41,18 @@ services:
       KH_TIME_ZONE: ${KH_TIME_ZONE:-UTC}
       KH_BACKUP_HOUR: ${KH_BACKUP_HOUR:-3}
       KH_BACKUP_KEEP: ${KH_BACKUP_KEEP:-14}
+      KH_BACKUP_MAX_AGE_HOURS: ${KH_BACKUP_MAX_AGE_HOURS:-36}
       KH_LOG_LEVEL: ${KH_LOG_LEVEL:-INFO}
     entrypoint: []
     command: ["python", "manage.py", "backup_scheduler"]
+    # Unhealthy (see `docker compose ps`) when the newest backup is too old. No backup exists
+    # until the first night, so the first check waits 26 hours.
     healthcheck:
-      disable: true
+      test: ["CMD", "python", "manage.py", "check_backup"]
+      interval: 1h
+      timeout: 30s
+      retries: 1
+      start_period: 26h
     depends_on:
       web:
         condition: service_healthy
@@ -49,6 +65,7 @@ services:
     profiles: ["https"]
     image: caddy:2
     restart: unless-stopped
+    logging: *logging
     depends_on:
       web:
         condition: service_healthy

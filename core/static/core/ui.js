@@ -32,6 +32,42 @@
     });
   });
 
+  // Offline grocery list: ticks are kept on this phone, saving waits for a connection.
+  document.querySelectorAll('form[data-offline-form]').forEach(function (form) {
+    var signature = form.querySelector('input[name="lines"]');
+    var prefix = 'kh-ticks:' + location.pathname + ':';
+    var key = prefix + (signature ? signature.value : '');
+    var boxes = form.querySelectorAll('input[type="checkbox"][name^="buy_"]');
+    var submit = form.querySelector('button[type="submit"]');
+    var note = form.querySelector('[data-offline-note]');
+    var store = function (action) {
+      try { return action(window.localStorage); } catch (error) { return null; }
+    };
+
+    store(function (storage) {
+      Object.keys(storage).forEach(function (other) {
+        if (other.indexOf(prefix) === 0 && other !== key) { storage.removeItem(other); }
+      });
+      var saved = JSON.parse(storage.getItem(key) || '[]');
+      boxes.forEach(function (box) { if (saved.indexOf(box.name) >= 0) { box.checked = true; } });
+    });
+    form.addEventListener('change', function () {
+      var ticked = [];
+      boxes.forEach(function (box) { if (box.checked) { ticked.push(box.name); } });
+      store(function (storage) { storage.setItem(key, JSON.stringify(ticked)); });
+    });
+    form.addEventListener('submit', function () {
+      store(function (storage) { storage.removeItem(key); });
+    });
+
+    var connection = function (offline) {
+      if (submit) { submit.disabled = offline; }
+      if (note) { note.hidden = !offline; }
+    };
+    document.addEventListener('kh:connection', function (event) { connection(event.detail.offline); });
+    connection(!navigator.onLine);
+  });
+
   // Copy button for the invite link.
   document.querySelectorAll('[data-copy-target]').forEach(function (button) {
     var field = document.getElementById(button.dataset.copyTarget);

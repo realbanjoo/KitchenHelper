@@ -1,12 +1,14 @@
 """Core views: home redirect, health check, web app manifest and service worker."""
 
 import logging
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import DatabaseError, connection
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -14,13 +16,7 @@ from django.views.i18n import set_language as django_set_language
 
 logger = logging.getLogger(__name__)
 
-SERVICE_WORKER_SCRIPT = """\
-// Minimal service worker so the app can be installed on a phone.
-// It does not cache anything: every request goes to the network.
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
-self.addEventListener("fetch", () => {});
-"""
+SERVICE_WORKER_SCRIPT = (Path(__file__).parent / "static" / "core" / "sw.js").read_text()
 
 
 def home(request: HttpRequest) -> HttpResponseRedirect:
@@ -75,3 +71,13 @@ def service_worker(request: HttpRequest) -> HttpResponse:
     response = HttpResponse(SERVICE_WORKER_SCRIPT, content_type="application/javascript")
     response["Cache-Control"] = "no-cache"
     return response
+
+
+def offline(request: HttpRequest) -> HttpResponse:
+    """What the service worker shows when a page that was never saved is asked for offline."""
+    return render(request, "core/offline.html")
+
+
+def server_error(request: HttpRequest) -> HttpResponse:
+    """The 500 page: no sign-in, database or site menu, since any of them may be the fault."""
+    return HttpResponse(render_to_string("500.html"), status=500)
