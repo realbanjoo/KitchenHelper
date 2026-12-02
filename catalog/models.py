@@ -4,6 +4,7 @@ Households can also have foods of their own (a ``Food`` with a household and one
 
 from typing import Any
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
@@ -190,3 +191,24 @@ class Tool(models.Model):
     @property
     def display_name(self) -> str:
         return self.name_for(translation.get_language())
+
+
+class CatalogChange(models.Model):
+    """A record of one curation step (promote or merge). Conversions cannot be undone, so this
+    says what was done, by whom, and how many rows moved."""
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    kind = models.CharField(max_length=30)
+    source = models.CharField(max_length=255)
+    target = models.CharField(max_length=255)
+    factor = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True)
+    counts = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.kind}: {self.source} -> {self.target}"

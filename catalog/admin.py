@@ -12,6 +12,7 @@ from django.urls import URLPattern, path, reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from catalog import curation_views
 from catalog.csv_io import (
     CatalogFileError,
     FoodRow,
@@ -152,6 +153,34 @@ class CatalogAdmin(admin.ModelAdmin):
         return reverse(f"admin:catalog_{name}_changelist")
 
 
+def _curation_urls(site: admin.AdminSite) -> list[URLPattern]:
+    """Curation pages: review, promote and merge what households created."""
+    wrap = site.admin_view
+    return [
+        path("curation/", wrap(curation_views.curation_list), name="catalog_curation"),
+        path(
+            "curation/food/<int:pk>/promote/",
+            wrap(curation_views.promote_food),
+            name="catalog_curation_promote_food",
+        ),
+        path(
+            "curation/food/<int:pk>/merge/",
+            wrap(curation_views.merge_food),
+            name="catalog_curation_merge_food",
+        ),
+        path(
+            "curation/recipe/<int:pk>/promote/",
+            wrap(curation_views.promote_recipe),
+            name="catalog_curation_promote_recipe",
+        ),
+        path(
+            "curation/tool/promote/",
+            wrap(curation_views.promote_tool),
+            name="catalog_curation_promote_tool",
+        ),
+    ]
+
+
 @admin.register(Food)
 class FoodAdmin(CatalogAdmin):
     kind_label = gettext_lazy("foods")  # type: ignore[assignment]
@@ -170,6 +199,9 @@ class FoodAdmin(CatalogAdmin):
     list_filter = ("measure_type", "default_location", "always_available", "aisle")
     ordering = ("key",)
     exclude = ("household",)
+
+    def get_urls(self) -> list[URLPattern]:
+        return _curation_urls(self.admin_site) + super().get_urls()
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Food]:
         """Only catalog foods: a household's own foods are not the admin's to edit here."""

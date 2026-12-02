@@ -91,6 +91,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Every recipe makes a food** (`output_food` + `output_amount`, the amount for the stated servings, in that food's unit; scaled with `scale_amount`). Without a choice a household recipe makes a portions food named like the recipe (`inventory.services.dish_food`, amount = servings). A catalog recipe's output must be a catalog food; level and always-at-hand foods cannot be outputs. A meal prep pre-fills storing all of the output, a plain cook none (`plans.cooking.default_output`); `inventory.consume.add_prepared` stores it as stock of that food with its `source_recipe`.
 - **Limits** (500 recipes per household, 80 food lines, 80 steps, 30 tools per recipe) are in `services.py`.
 - **Admin:** `recipes/admin.py` lists only catalog recipes and offers no household-only fields.
+- **Curation (`catalog/curation.py`):** admins promote household foods, recipes and tools into the catalog or merge foods into a catalog food. Every step has a `preview_*` and a confirm that re-checks the counts; it runs in one transaction, moves foreign keys before deleting sources (RESTRICT), and records a `CatalogChange`. Level and amount foods are never converted into each other. Pages are in `catalog/curation_views.py`, wired from `FoodAdmin.get_urls`.
 
 ## Plans (`plans/`)
 
