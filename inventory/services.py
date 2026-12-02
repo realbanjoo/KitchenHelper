@@ -9,12 +9,12 @@ from decimal import Decimal
 
 from django.db import IntegrityError, transaction
 from django.db.models import F, Q
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
 from catalog.models import Aisle, Food
+from core import clock
 from core.i18n import normalize
 from households import services as household_services
 from households.models import Household
@@ -77,7 +77,7 @@ def log_event(
         reason=reason,
         accepted_default=accepted_default,
         actor=actor,
-        created_at=timezone.now(),
+        created_at=clock.action_time(),
     )
 
 

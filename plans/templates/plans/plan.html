@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% trans "Plan" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{% trans "Plan" %}</h1>
@@ -8,6 +8,9 @@
   </div>
 
   {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
+
+  <div class="card-grid" data-overlay="plan" data-overlay-label="{% trans 'Not sent yet' %}"></div>
+  <script src="{% static 'core/offline-overlay.js' %}" defer></script>
 
   {% if plan.planned %}
     <p class="muted">{% trans "Items take from your stock in the order they were added." %} <a href="{% url 'groceries:list' household_id=household.pk %}">{% trans "See what to buy" %}</a></p>

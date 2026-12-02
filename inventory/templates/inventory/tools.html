@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% trans "Tools" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   {% url 'households:more' household_id=household.pk as more_url %}{% trans "More" as more_label %}
@@ -8,6 +8,8 @@
   <p class="lead">{% blocktrans %}You own {{ owned_count }} of {{ total_count }} tools.{% endblocktrans %}</p>
   <p class="muted">{% trans "Mark what you have in your kitchen. Recipes will warn you when a tool is missing." %}</p>
 
+  <div data-overlay="tool" data-overlay-label="{% trans 'Not sent yet' %}"></div>
+  <script src="{% static 'core/offline-overlay.js' %}" defer></script>
   {% for row in rows %}
     <div class="card tool-row">
       <span>
@@ -27,8 +29,10 @@
   {% endfor %}
 
   <h2>{% trans "Add a tool that is not in the list" %}</h2>
-  <form method="post" action="{% url 'inventory:tool_add' household_id=household.pk %}" class="stack">
+  <form method="post" action="{% url 'inventory:tool_add' household_id=household.pk %}" class="stack" data-offline-queue data-label-from="name">
     {% csrf_token %}
+    {% trans "New tool" as new_tool_label %}{% url 'inventory:tools' household_id=household.pk as tools_url %}{% include "core/_offline_fields.html" with offline_label=new_tool_label offline_next=tools_url %}
+    <input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="tool">
     <label>{% trans "Name" %} <input type="text" name="name" maxlength="120" required enterkeyhint="done"></label>
     <button type="submit">{% trans "Add tool" %}</button>
   </form>

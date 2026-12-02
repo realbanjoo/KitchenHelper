@@ -32,6 +32,9 @@
     form.addEventListener('submit', function () {
       var field = form.querySelector('input[name="kh_request_id"]');
       if (field && !field.value) { field.value = uuid(); }
+      // When it was done: a change sent later is dated from this, not from when it is sent.
+      var when = form.querySelector('input[name="kh_occurred_at"]');
+      if (when) { when.value = String(Date.now()); }
       // A form can name what it made in its waiting label: "New recipe: Pancakes".
       var from = form.getAttribute('data-label-from');
       var named = from && form.querySelector('[name="' + from + '"]');
