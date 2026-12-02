@@ -15,7 +15,7 @@ from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
 from inventory.errors import InvalidQuantityError
 from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
-from plans.models import Kind, PlanEntry, Status
+from plans.models import PlanEntry
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe
 
@@ -141,34 +141,16 @@ def test_an_amount_for_a_level_ingredient_is_refused(ana: Any, household: Any, s
 # --- Buy items and tools ---------------------------------------------------------------------
 
 
-def buy_item(household: Any, food: Any, amount: str, **fields: Any) -> PlanEntry:
-    return plan(
-        household, None, kind=Kind.BUY, title=food.name_en, servings=1,
-        food=food, quantity=D(amount), **fields,
-    )  # fmt: skip
-
-
-def test_buying_a_planned_food_adds_stock_and_finishes_the_plan_item(
+def test_buying_what_a_plan_is_short_of_adds_stock_and_empties_the_list(
     ana: Any, household: Any, flour: Any
 ) -> None:
-    item = buy_item(household, flour, "500")
+    plan(household, bread(ana, household))
     line = queries.grocery_list(household).ingredients[0]
-    assert (line.label, line.missing, line.needed_for) == ("Wheat flour", D(500), ("Wheat flour",))
+    assert (line.label, line.missing, line.needed_for) == ("Wheat flour", D(300), ("Bread",))
     record(ana, household, ingredients=(BoughtIngredient(line.key, D(500), "pantry", LATER),))
     (lot,) = lots(household, flour)
     assert (lot.amount, lot.location, lot.expiry_date) == (D(500), "pantry", LATER)
-    item.refresh_from_db()
-    assert item.status == Status.DONE
-    assert queries.grocery_list(household).ingredients == ()
-
-
-def test_a_planned_purchase_adds_to_what_a_recipe_is_short_of(
-    ana: Any, household: Any, flour: Any
-) -> None:
-    plan(household, bread(ana, household))  # needs 300 g
-    buy_item(household, flour, "200")
-    (line,) = queries.grocery_list(household).ingredients
-    assert line.missing == D(500) and set(line.needed_for) == {"Bread", "Wheat flour"}
+    assert queries.grocery_list(household).ingredients == ()  # the surplus stays in stock
 
 
 def test_a_catalog_tool_becomes_owned_and_a_custom_tool_is_added(
@@ -234,7 +216,6 @@ def test_one_failing_line_rolls_everything_back(
 ) -> None:
     plan(household, bread(ana, household))
     plan(household, recipe(ana, household, "Salty", (IngredientInput("Salt", None),)))
-    pizza = buy_item(household, flour, "100")
     listed = {line.label: line for line in queries.grocery_list(household).ingredients}
     with pytest.raises(InvalidQuantityError):
         record(
@@ -246,8 +227,6 @@ def test_one_failing_line_rolls_everything_back(
             ),
         )
     assert not StockItem.objects.exists()
-    pizza.refresh_from_db()
-    assert pizza.status == Status.PLANNED
 
 
 def test_a_full_stock_rolls_back_the_whole_trip(
@@ -283,12 +262,10 @@ def test_an_empty_trip_changes_nothing(ana: Any, household: Any) -> None:
     assert PlanEntry.objects.count() == 0
 
 
-def test_a_smaller_purchase_leaves_the_plan_item_planned(
+def test_a_smaller_purchase_leaves_the_rest_on_the_list(
     ana: Any, household: Any, flour: Any
 ) -> None:
-    item = buy_item(household, flour, "500")
+    plan(household, bread(ana, household))
     line = queries.grocery_list(household).ingredients[0]
     record(ana, household, ingredients=(BoughtIngredient(line.key, D(100), "pantry", None),))
-    item.refresh_from_db()
-    assert item.status == Status.PLANNED and item.quantity == D(400)  # the rest is still to buy
-    assert queries.grocery_list(household).ingredients[0].missing == D(400)
+    assert queries.grocery_list(household).ingredients[0].missing == D(200)

@@ -44,6 +44,27 @@ usually means the token or the repository name is wrong.
 An admin can also upload a CSV file under **Ingredients, Import CSV** (and the same for tools).
 A file with any error changes nothing.
 
+### Curating what households add
+
+Households can add foods, recipes and tools of their own. In the admin, open **Curation**
+(link in the top bar, admins only) to review them:
+
+- **Foods:** *Promote* makes a household food a catalog food: pick a key, both names and the
+  aisle. Stock, recipes, plan items and history keep pointing at it, so nothing moves. *Merge into…*
+  moves one household food (and, if you tick them, the same-name foods of other households) into an
+  existing catalog food. If the unit changes, enter the conversion ("1 old unit = N new units");
+  a level food cannot become an amount food or the other way round.
+- **Recipes:** a household recipe can be promoted only when its foods, its output food and its
+  tools are all in the catalog; the page lists what to add first.
+- **Tools:** promote a custom tool name to a catalog tool; every household that used the name is
+  re-linked.
+
+Every step shows a preview (how many stock lines, recipe lines, history entries and plan items in
+how many households) and changes nothing until you confirm. A conversion cannot be undone;
+the **History** tab says what was done, and a backup is the way back. Afterwards **export the
+catalog files** (Foods, Tools, Recipes) and commit them to the catalog repository so it keeps in
+step with the database.
+
 ## Backups
 
 A nightly backup runs inside the `backup` service at `KH_BACKUP_HOUR` (default 03:00, in `KH_TIME_ZONE`).

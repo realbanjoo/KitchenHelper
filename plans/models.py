@@ -1,4 +1,4 @@
-"""The plan: what a household intends to cook, eat from stock or buy, and for how many portions.
+"""The plan: what a household intends to cook, and for how many portions.
 
 There are no dates, weeks or meal slots: the plan is one running list in the order items were
 added. A planned item keeps a snapshot of its title, so deleting its recipe never loses it.
@@ -9,9 +9,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from catalog.models import Food
 from households.models import Household
-from inventory.models import StockItem
 from recipes.models import Recipe
 
 MAX_PORTIONS = 100
@@ -22,8 +20,6 @@ MAX_NOTE_LENGTH = 200
 class Kind(models.TextChoices):
     COOK = "cook", _("Cook")
     PREP = "prep", _("Meal prep")
-    STOCK = "stock", _("Eat from stock")
-    BUY = "buy", _("Buy food")
 
 
 class Status(models.TextChoices):
@@ -38,15 +34,6 @@ class PlanEntry(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices)
     recipe = models.ForeignKey(
         Recipe, null=True, blank=True, on_delete=models.SET_NULL, related_name="plan_entries"
-    )
-    stock_item = models.ForeignKey(
-        StockItem, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
-    food = models.ForeignKey(
-        Food, null=True, blank=True, on_delete=models.CASCADE, related_name="+"
-    )
-    quantity = models.DecimalField(
-        _("amount"), max_digits=10, decimal_places=3, null=True, blank=True
     )
     title = models.CharField(_("name"), max_length=MAX_TITLE_LENGTH)
     servings = models.PositiveSmallIntegerField(_("portions"))
@@ -68,17 +55,7 @@ class PlanEntry(models.Model):
                 name="plan_entry_portions_in_range",
             ),
             models.CheckConstraint(
-                condition=models.Q(
-                    kind__in=["cook", "prep"], stock_item__isnull=True, food__isnull=True
-                )
-                | models.Q(kind="stock", recipe__isnull=True, food__isnull=True)
-                | models.Q(
-                    kind="buy",
-                    recipe__isnull=True,
-                    stock_item__isnull=True,
-                    food__isnull=False,
-                    quantity__gt=0,
-                ),
+                condition=models.Q(kind__in=["cook", "prep"]),
                 name="plan_entry_kind_references",
             ),
             models.CheckConstraint(

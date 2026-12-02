@@ -14,10 +14,9 @@ from catalog.measures import Level
 from groceries import queries
 from inventory import services as inventory_services
 from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
-from plans.models import Kind, PlanEntry, Status
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe
-from tests.helpers import app_urls, buy_entry
+from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -32,8 +31,8 @@ def fixed_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def trip(ana: Any, household: Any, flour: Any, salt: Any, pan: Any) -> dict[str, Any]:
-    """A plan that needs flour, salt and a pan, plus a pizza to buy.
+def trip(ana: Any, household: Any, flour: Any, salt: Any, pan: Any, onion: Any) -> dict[str, Any]:
+    """A plan that needs flour, salt and a pan, plus onions.
 
     The dict also holds the form field names of each line: they come from the line's identity,
     never from its position, so they do not depend on the language.
@@ -42,16 +41,18 @@ def trip(ana: Any, household: Any, flour: Any, salt: Any, pan: Any) -> dict[str,
         ana,
         household,
         "Bread",
-        (IngredientInput("Wheat flour", D(300)), IngredientInput("Salt", None)),
+        (
+            IngredientInput("Wheat flour", D(300)),
+            IngredientInput("Salt", None),
+            IngredientInput("Onion", D(2)),
+        ),
         (ToolInput("Pan", True),),
     )
     plan(household, bread)
-    pizza = buy_entry(household, "Pizza", "2")
     return {
-        "pizza": pizza,
         "salt": f"f_{salt.pk}",
         "flour": f"f_{flour.pk}",
-        "meal": f"f_{pizza.food.pk}",
+        "meal": f"f_{onion.pk}",
         "tool": "t_pan",
     }
 
@@ -69,7 +70,7 @@ def posted(household: Any, trip: dict[str, Any], **overrides: str) -> dict[str, 
         f"expiry_{flour}": "2027-12-01",
         f"buy_{meal}": "on",
         f"amount_{meal}": "2",
-        f"place_{meal}": "fridge",
+        f"place_{meal}": "pantry",
         f"expiry_{meal}": "2026-12-04",
         f"buy_{tool}": "on",
     }
@@ -136,18 +137,22 @@ def test_the_grouping_is_remembered_and_both_groupings_are_one_form(
 
 
 def test_saving_the_suggestion_adds_everything_and_clears_the_list(
-    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any, pan: Any
+    client: Client,
+    ana: Any,
+    household: Any,
+    trip: dict[str, Any],
+    flour: Any,
+    pan: Any,
+    onion: Any,
 ) -> None:
     client.force_login(ana)
     response = client.post(url("list", household), posted(household, trip), follow=True)
     assert response.redirect_chain[-1][0] == url("list", household)
     page = response.content.decode()
-    assert "Wheat flour 1 kg" in page and "Pizza" in page
+    assert "Wheat flour 1 kg" in page and "Onion" in page
     (lot,) = StockItem.objects.filter(household=household, food=flour)
     assert (lot.amount, lot.location) == (D(1000), "pantry")
-    assert StockItem.objects.filter(
-        household=household, food__measure_type="portions", food__name_en="Pizza"
-    ).exists()
+    assert StockItem.objects.filter(household=household, food=onion).exists()
     assert OwnedTool.objects.filter(household=household, tool=pan).exists()
     assert StockEvent.objects.filter(kind=EventKind.SHOPPED, accepted_default=True).count() >= 1
     assert "Nothing to buy" in page
@@ -176,7 +181,7 @@ def test_the_user_can_edit_a_line_and_skip_others(
     left = queries.grocery_list(household)
     assert [tool.label for tool in left.tools] == ["Pan"] and len(
         left.ingredients
-    ) == 2  # flour still short, pizza
+    ) == 2  # flour still short, onion
 
 
 def test_ticking_nothing_is_an_error_and_changes_nothing(
@@ -273,7 +278,7 @@ def test_forged_fields_for_lines_that_are_not_on_the_list_are_ignored(
     client.force_login(ana)
     data = posted(household, trip, buy_f_9999="on", amount_f_9999="5", buy_t_nope="on")
     client.post(url("list", household), data)
-    assert StockItem.objects.filter(household=household).count() == 3  # flour, salt, pizza
+    assert StockItem.objects.filter(household=household).count() == 3  # flour, salt, onion
 
 
 def test_the_page_uses_a_fixed_number_of_queries(
@@ -289,14 +294,25 @@ def test_the_page_uses_a_fixed_number_of_queries(
         client.get(url("list", household))
 
 
-def test_the_plan_item_to_buy_is_done_once_the_food_is_bought(
-    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+def test_buying_less_than_needed_leaves_the_rest_on_the_list_and_buying_it_finishes(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], flour: Any
 ) -> None:
     client.force_login(ana)
-    client.post(url("list", household), posted(household, trip))
-    pizza = PlanEntry.objects.get(pk=trip["pizza"].pk)
-    assert pizza.status == Status.DONE and pizza.kind == Kind.BUY
-    assert StockItem.objects.filter(household=household, food=pizza.food).count() == 1
+    only_flour = {
+        "lines": queries.grocery_list(household).signature,
+        f"buy_{trip['flour']}": "on",
+        f"amount_{trip['flour']}": "100",
+        f"place_{trip['flour']}": "pantry",
+    }
+    client.post(url("list", household), only_flour)
+    (line,) = [row for row in queries.grocery_list(household).ingredients if row.item == flour]
+    assert line.missing == D(200)  # the plan still needs 200 g more
+
+    second = {**only_flour, "lines": queries.grocery_list(household).signature}
+    second[f"amount_{trip['flour']}"] = "200"
+    client.post(url("list", household), second)
+    left = queries.grocery_list(household)
+    assert all(row.item != flour for row in left.ingredients)  # shopping alone emptied the shortage
 
 
 def test_an_error_keeps_the_ticks_and_edits_and_opens_the_failing_details(

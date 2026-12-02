@@ -7,7 +7,8 @@ import pytest
 from django.test import Client
 
 from inventory import services as inventory_services
-from tests.helpers import app_urls, buy_entry, household_url
+from recipes.models import RecipeIngredient
+from tests.helpers import app_urls, household_url, planned_cook
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 inventory = app_urls("inventory")
@@ -52,13 +53,12 @@ def test_the_tool_buttons_can_be_saved_offline(
     assert "kh_queue" not in add_form
 
 
-def test_the_plan_buttons_and_the_shopping_list_can_be_saved_offline(
-    client: Client, ana: Any, household: Any
+def test_removing_a_plan_item_and_the_shopping_list_can_be_saved_offline(
+    client: Client, ana: Any, household: Any, flour: Any
 ) -> None:
-    entry = buy_entry(household)
+    entry = planned_cook(household)
+    RecipeIngredient.objects.create(recipe=entry.recipe, position=1, food=flour, quantity=100)
     client.force_login(ana)
-    plan = client.get(household_url("plans:plan", household)).content.decode()
-    assert 'name="kh_queue"' in plan
     remove = client.get(household_url("plans:delete", household, entry_id=entry.pk))
     assert has_fields(remove.content.decode())
     groceries = client.get(household_url("groceries:list", household)).content.decode()

@@ -14,7 +14,6 @@ from inventory import tools as inventory_tools
 from plans.models import Status
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe, stock
-from tests.helpers import buy_entry
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -171,18 +170,6 @@ def test_an_out_ingredient_the_plan_needs_is_listed_once_under_to_buy(
 
 
 # --- Ready meals and tools ---------------------------------------------------------------------
-
-
-def test_planned_purchases_are_lines_of_the_list_and_done_ones_are_not(
-    ana: Any, household: Any, flour: Any
-) -> None:
-    buy_entry(household, "Pizza", "2")
-    done = buy_entry(household, "Old", "1", status=Status.DONE, done_at=timezone.now())
-    (line,) = queries.grocery_list(household).ingredients
-    assert (line.label, line.missing, line.needed_for, line.text) == (
-        "Pizza", D(2), ("Pizza",), "2 portions",
-    )  # fmt: skip
-    assert done.status == Status.DONE
 
 
 def test_required_tools_the_household_lacks_are_listed_with_who_needs_them(

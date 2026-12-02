@@ -18,7 +18,6 @@ from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput
-from tests.helpers import buy_entry
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -332,86 +331,15 @@ def test_a_removed_recipe_or_a_wrong_kind_goes_back_to_the_plan_with_a_message(
     client: Client, ana: Any, household: Any, pancakes: Recipe
 ) -> None:
     orphan = planned(household, pancakes)
-    bought = buy_entry(household)
     pancakes.delete()
     client.force_login(ana)
-    for entry in (orphan, bought):
+    for entry in (orphan,):
         response = client.get(url("cook", household, entry), follow=True)
         assert response.redirect_chain[-1][0] == plan_url(household)
         assert (
             "cannot be cooked" in response.content.decode()
             or "Only a recipe" in response.content.decode()
         )
-
-
-# --- Eating from stock -----------------------------------------------------------------------
-
-
-@pytest.fixture
-def lasagne(ana: Any, household: Any) -> StockItem:
-    return inventory_services.add_dish(
-        actor=ana,
-        household=household,
-        name="Lasagne",
-        portions=D(4),
-        location="fridge",
-        expiry_date=date(2027, 1, 1),
-    )
-
-
-def stock_entry(household: Any, line: StockItem, servings: int = 2) -> PlanEntry:
-    return PlanEntry.objects.create(
-        household=household, kind=Kind.STOCK, stock_item=line, title="Lasagne", servings=servings
-    )
-
-
-def test_the_eat_page_offers_the_planned_portions_and_eating_uses_them(
-    client: Client, ana: Any, household: Any, lasagne: StockItem
-) -> None:
-    entry = stock_entry(household, lasagne, 2)
-    client.force_login(ana)
-    page = client.get(url("eat", household, entry)).content.decode()
-    assert "Lasagne" in page and 'value="2"' in page and "Mark as eaten" in page
-    assert re.search(r'<p class="crumb"><a href="[^"]*/plan/">', page)
-    client.post(url("eat", household, entry), {"portions": "3"})
-    lasagne.refresh_from_db()
-    entry.refresh_from_db()
-    assert lasagne.amount == D(1) and entry.status == Status.DONE
-
-
-def test_eating_more_than_is_left_takes_what_is_left_and_says_so(
-    client: Client, ana: Any, household: Any, lasagne: StockItem
-) -> None:
-    entry = stock_entry(household, lasagne, 2)
-    client.force_login(ana)
-    page = client.post(
-        url("eat", household, entry), {"portions": "9"}, follow=True
-    ).content.decode()
-    assert not StockItem.objects.filter(pk=lasagne.pk).exists()
-    assert "Not in stock" in page
-
-
-@pytest.mark.parametrize("portions", ["0", "-1", "x", ""])
-def test_unusable_portions_keep_the_form_open(
-    client: Client, ana: Any, household: Any, lasagne: StockItem, portions: str
-) -> None:
-    entry = stock_entry(household, lasagne)
-    client.force_login(ana)
-    response = client.post(url("eat", household, entry), {"portions": portions})
-    assert response.status_code == 200
-    lasagne.refresh_from_db()
-    assert lasagne.amount == D(4)
-
-
-def test_eating_is_for_stock_items_of_this_household_only(
-    client: Client, ana: Any, household: Any, other_household: Any, pancakes: Recipe
-) -> None:
-    cook_entry = planned(household, pancakes)
-    theirs = buy_entry(other_household, "x")
-    client.force_login(ana)
-    assert client.get(url("eat", household, theirs)).status_code == 404
-    response = client.get(url("eat", household, cook_entry), follow=True)
-    assert response.redirect_chain[-1][0] == plan_url(household)
 
 
 def test_a_recipe_edited_while_the_form_was_open_is_not_cooked_from_stale_fields(
@@ -458,17 +386,6 @@ def test_the_form_carries_the_line_signature(
     client.force_login(ana)
     page = client.get(url("cook", household, planned(household, pancakes))).content.decode()
     assert f'name="lines" value="{signature(pancakes)}"' in page
-
-
-def test_eating_something_already_done_goes_back_with_a_message(
-    client: Client, ana: Any, household: Any, lasagne: StockItem
-) -> None:
-    entry = stock_entry(household, lasagne)
-    client.force_login(ana)
-    client.post(url("eat", household, entry), {"portions": "1"})
-    again = client.get(url("eat", household, entry), follow=True)
-    assert again.redirect_chain[-1][0] == plan_url(household)
-    assert "already done" in again.content.decode()
 
 
 # --- One form: changing the portions recalculates without losing what was typed ---------------
@@ -577,18 +494,6 @@ def test_the_rows_of_the_form_are_told_apart_for_screen_readers(
 # --- The plan page and the add form ----------------------------------------------------------
 
 
-def test_a_planned_dish_that_left_stock_is_explained_and_cannot_be_edited_blind(
-    client: Client, ana: Any, household: Any, lasagne: StockItem
-) -> None:
-    entry = stock_entry(household, lasagne)
-    lasagne.delete()
-    client.force_login(ana)
-    plan = client.get(plan_url(household)).content.decode()
-    assert "no longer in your stock" in plan
-    edit = client.get(url("edit", household, entry)).content.decode()
-    assert '<option value="" selected>' in edit and "—" in edit
-
-
 def test_plan_this_carries_the_servings_being_viewed(
     client: Client, ana: Any, household: Any, pancakes: Recipe
 ) -> None:
@@ -609,8 +514,6 @@ def test_plan_this_carries_the_servings_being_viewed(
     [
         ("cook", "Cook a recipe"),
         ("prep", "Meal prep session"),
-        ("stock", "Eat a prepared dish from stock"),
-        ("buy", "Buy a food"),
     ],
 )
 def test_the_add_form_names_the_kind_that_was_chosen(

@@ -29,7 +29,6 @@
       {% for dish in use_soon.dishes %}
         <li class="idea">
           <span><strong>{{ dish.name }}</strong> <span class="muted">· {{ dish.portions_text }} · {% blocktrans with when=dish.when %}expires {{ when }}{% endblocktrans %}</span></span>
-          <a class="button quiet" href="{% url 'plans:add' household_id=household.pk %}?kind=stock">{% trans "Plan to eat it" %}<span class="visually-hidden"> {{ dish.name }}</span></a>
         </li>
       {% endfor %}
     </ul>
