@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:30+0000\n"
+"POT-Creation-Date: 2026-12-02 20:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -338,6 +338,13 @@ msgstr "Un des aliments n’existe plus. Vérifiez à nouveau."
 
 msgid "This food does not belong to your household."
 msgstr "Cet aliment n’appartient pas à votre foyer."
+
+msgid "Choose a food from the shared catalog."
+msgstr "Choisissez un aliment du catalogue partagé."
+
+msgid "This food is used by another household and cannot be merged here."
+msgstr ""
+"Cet aliment est utilisé par un autre foyer et ne peut pas être fusionné ici."
 
 #, python-format
 msgid "Food: %(name)s"
@@ -2005,6 +2012,9 @@ msgstr "Séance de batch cooking"
 
 msgid "Saved to your plan."
 msgstr "Enregistré dans votre planning."
+
+msgid "Choose what to plan first."
+msgstr "Choisissez d’abord ce que vous voulez planifier."
 
 msgid "Change this item"
 msgstr "Modifier cet élément"

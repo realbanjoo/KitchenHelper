@@ -92,9 +92,10 @@ class ProcessedRequestMiddleware:
         user = getattr(request, "user", None)
         if request.method != "POST" or user is None or not user.is_authenticated:
             return self.get_response(request)
-        token = clock.set_occurred_at(
-            clock.parse_occurred_at(request.POST.get("kh_occurred_at", ""))
-        )
+        # Only a change the phone sends later (a replay) is dated from the phone's clock.
+        replay = bool(request.headers.get("X-KH-Replay"))
+        raw = request.POST.get("kh_occurred_at", "") if replay else ""
+        token = clock.set_occurred_at(clock.parse_occurred_at(raw))
         try:
             return self._run(request, user)
         finally:

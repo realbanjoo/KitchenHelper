@@ -375,7 +375,12 @@ def merge_own_food(
     household_services.require_member_or_admin(actor=actor, household=household)
     if source.household_id != household.pk:
         raise PermissionDeniedError(_("This food does not belong to your household."))
+    if not target.is_catalog or target.always_available:
+        raise CurationError(_("Choose a food from the shared catalog."))
     factors = None if factor is None else {source.pk: factor}
+    preview = preview_merge_foods(sources=[source], target=target, factors=factors)
+    if preview.households > 1:  # a own food is used by its household only: refuse anything else
+        raise CurationError(_("This food is used by another household and cannot be merged here."))
     return _merge_locked(actor, [source], target, factors, None, "merge_own_food")
 
 

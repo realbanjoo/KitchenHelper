@@ -170,6 +170,7 @@ class AddView(EntryFormView):
         try:
             self.kind()
         except ValueError:
+            messages.error(request, _("Choose what to plan first."))  # a replay sees this
             return redirect(self.url("add"))
         return super().post(request, household_id, **kwargs)
 

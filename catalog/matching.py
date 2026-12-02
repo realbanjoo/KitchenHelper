@@ -34,16 +34,16 @@ class Suggestion:
         return first.rank == _EXACT and first.same_unit
 
 
-def _rank(wanted: str, words: set[str], catalog_food: Food) -> int | None:
+def _rank(wanted: str, words: set[str], names: tuple[str, str]) -> int | None:
     best: int | None = None
-    for name in (normalize(catalog_food.name_en), normalize(catalog_food.name_fr)):
+    for name in names:
         if not name:
             continue
         if name == wanted:
             return _EXACT
         if name.startswith(wanted) or wanted.startswith(name):
             rank = _PREFIX
-        elif wanted in name or name in wanted:
+        elif f" {wanted} " in f" {name} " or f" {name} " in f" {wanted} ":
             rank = _CONTAINS
         elif words & set(name.split()):
             rank = _WORDS
@@ -60,14 +60,14 @@ def _compatible(own: Food, catalog_food: Food) -> bool:
     )
 
 
-def _candidates(own: Food, catalog_foods: list[Food]) -> list[Candidate]:
+def _candidates(own: Food, catalog_foods: list[tuple[Food, tuple[str, str]]]) -> list[Candidate]:
     wanted = normalize(own.name_en)
     words = {word for word in wanted.split() if len(word) > 2}
     found = []
-    for food in catalog_foods:
+    for food, names in catalog_foods:
         if food.always_available or not _compatible(own, food):
             continue
-        rank = _rank(wanted, words, food)
+        rank = _rank(wanted, words, names)
         if rank is not None:
             found.append(Candidate(food, rank, food.measure_type == own.measure_type))
     found.sort(key=lambda c: (c.rank, not c.same_unit, c.food.name_en.lower()))
@@ -79,7 +79,11 @@ def suggestions(household: Any, *, include_dismissed: bool = False) -> list[Sugg
     own_foods = Food.objects.filter(household=household).order_by("name_en")
     if not include_dismissed:
         own_foods = own_foods.filter(match_dismissed=False)
-    catalog_foods = list(Food.objects.filter(household__isnull=True))
+    # Names are normalized once for the whole call, not once per own food.
+    catalog_foods = [
+        (food, (normalize(food.name_en), normalize(food.name_fr)))
+        for food in Food.objects.filter(household__isnull=True)
+    ]
     result = []
     for own in own_foods:
         candidates = _candidates(own, catalog_foods)

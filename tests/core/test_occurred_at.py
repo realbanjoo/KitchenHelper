@@ -62,9 +62,23 @@ def test_a_replayed_use_is_dated_when_it_was_made(
     client.post(
         inventory("used", household, item_id=line.pk),
         {"amount": "100", "kh_occurred_at": ms(made)},
+        HTTP_X_KH_REPLAY="1",
     )
     event = StockEvent.objects.filter(kind="used").latest("id")
     assert abs(event.created_at - made) < timedelta(seconds=2)
+
+
+def test_an_online_post_cannot_backdate(
+    client: Client, ana: Any, household: Any, line: Any
+) -> None:
+    client.force_login(ana)
+    made = timezone.now() - timedelta(hours=5)
+    client.post(
+        inventory("used", household, item_id=line.pk),
+        {"amount": "100", "kh_occurred_at": ms(made)},
+    )
+    event = StockEvent.objects.filter(kind="used").latest("id")
+    assert abs(event.created_at - timezone.now()) < timedelta(seconds=5)
 
 
 def test_a_future_time_falls_back_to_now(
@@ -87,6 +101,7 @@ def test_the_time_does_not_leak_into_the_next_request(
     client.post(
         inventory("used", household, item_id=line.pk),
         {"amount": "100", "kh_occurred_at": ms(made)},
+        HTTP_X_KH_REPLAY="1",
     )
     client.post(inventory("used", household, item_id=line.pk), {"amount": "50"})
     event = StockEvent.objects.filter(kind="used").latest("id")

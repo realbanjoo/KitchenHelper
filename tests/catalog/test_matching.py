@@ -139,3 +139,24 @@ def test_a_stranger_cannot_merge(marc: Any, household: Any) -> None:
     mine = own(household, "Cheese")
     with pytest.raises(PermissionDeniedError):
         curation.merge_own_food(actor=marc, household=household, source=mine, target=target)
+
+
+def test_an_always_available_or_household_target_is_refused(ana: Any, household: Any) -> None:
+    water = Food.objects.create(
+        key="water",
+        name_en="Water",
+        name_fr="Eau",
+        measure_type="volume",
+        unit="ml",
+        default_location="pantry",
+        always_available=True,
+    )
+    mine = own(household, "Tap water", "volume", "ml")
+    with pytest.raises(CurationError):
+        curation.merge_own_food(actor=ana, household=household, source=mine, target=water)
+
+
+def test_a_word_inside_another_word_is_not_a_match(household: Any) -> None:
+    catalog("oil", "Oil", "Huile")
+    own(household, "Boiled eggs", "count", "item")
+    assert matching.suggestions(household) == []
