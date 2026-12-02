@@ -71,7 +71,7 @@ def test_the_recipe_journey_works_in_a_real_browser(browser: Browser, live_serve
     page.locator(".crumb a").click()
     page.get_by_role("link", name="New recipe").click()
     page.fill('input[name="name"]', "Flour bowl")
-    page.fill('input[name="ing-0-ingredient"]', "Wheat flour")
+    page.fill('input[name="ing-0-food"]', "Wheat flour")
     page.fill('input[name="ing-0-amount"]', "150")
     page.fill('textarea[name="step-0-text"]', "Pour it in a bowl.")
     page.press('input[name="ing-0-amount"]', "Enter")

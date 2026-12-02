@@ -262,7 +262,7 @@ def test_long_names_and_notes_are_refused(ana: Any, household: Any) -> None:
 def test_lines_and_recipes_are_capped(
     ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(services, "MAX_INGREDIENT_LINES", 2)
+    monkeypatch.setattr(services, "MAX_FOOD_LINES", 2)
     monkeypatch.setattr(services, "MAX_STEPS", 1)
     monkeypatch.setattr(services, "MAX_TOOL_LINES", 1)
     monkeypatch.setattr(services, "MAX_RECIPES", 1)
@@ -400,13 +400,13 @@ def test_copying_a_catalog_recipe_makes_an_editable_copy_in_the_active_language(
     assert (copy.household_id, copy.key, copy.name_en) == (household.pk, None, "Crêpes (copie)")
     assert (copy.servings, copy.prep_minutes, copy.keeps_days) == (4, 10, 2)
     first, second = copy.ingredients.order_by("position")
-    assert (first.ingredient_id, first.quantity, first.measure_en, first.note_en) == (
+    assert (first.food_id, first.quantity, first.measure_en, first.note_en) == (
         flour.pk,
         D(250),
         "tasse",
         "tamisée",
     )
-    assert (second.ingredient_id, second.quantity) == (salt.pk, None)
+    assert (second.food_id, second.quantity) == (salt.pk, None)
     assert copy.steps.get().text_en == "Mélanger."
     assert copy.tools.get().tool_id == pan.pk
     assert Recipe.objects.get(pk=original.pk).ingredients.count() == 2  # the original is untouched
