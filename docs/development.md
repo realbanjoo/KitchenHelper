@@ -181,6 +181,13 @@ days, never the future) and keeps it for the request, so `inventory.services.log
 `plans.services.finish` use `core.clock.action_time()` instead of `timezone.now()`: a replayed
 change is dated when it was made. Use `action_time()` for any new timestamp a queued action sets.
 
+"Did you mean …?" (E4): `catalog.matching.suggestions(household)` proposes at most three catalog
+foods for each own food (same name in either language first, then prefix, contains, shared words;
+level and amount foods never match each other; `Food.match_dismissed` hides a food).
+`inventory/review_views.py` (`stock/foods/review/`) turns a member's answer into
+`catalog.curation.merge_own_food`, the Phase 8 merge core limited to the member's household, and
+records it as `merge_own_food` in `CatalogChange`. Never merge without an explicit answer.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.
