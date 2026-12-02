@@ -1711,8 +1711,8 @@ msgstr "Produit (un aliment)"
 msgid "Leave empty for a dish named like the recipe."
 msgstr "Laissez vide pour un plat portant le nom de la recette."
 
-msgid "Amount made"
-msgstr "Quantité produite"
+msgid "Amount made (in the unit of that food)"
+msgstr "Quantité produite (dans l’unité de cet aliment)"
 
 msgid "Food"
 msgstr "Aliment"

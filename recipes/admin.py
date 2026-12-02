@@ -36,7 +36,9 @@ class CatalogRecipeForm(forms.ModelForm):
             self.fields[name].required = True
         output = self.fields["output_food"]
         if isinstance(output, forms.ModelChoiceField):  # a catalog recipe makes a catalog food
-            output.queryset = Food.objects.filter(household__isnull=True)
+            output.queryset = Food.objects.filter(
+                household__isnull=True, always_available=False
+            ).exclude(measure_type="level")
 
 
 class IngredientLineForm(forms.ModelForm):

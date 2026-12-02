@@ -14,7 +14,7 @@
     {% endif %}
     <div class="form-grid">
       {% for field in header %}
-        <label class="{% if field.name == 'name' %}wide{% endif %}">{{ field.label }} {{ field }} {{ field.errors }}</label>
+        <label class="{% if field.name == 'name' or field.name == 'output_food' %}wide{% endif %}">{{ field.label }} {{ field }}{% if field.help_text %} <span class="muted hint">{{ field.help_text }}</span>{% endif %} {{ field.errors }}</label>
       {% endfor %}
     </div>
 

@@ -96,7 +96,7 @@ class RecipeForm(forms.Form):
         help_text=_("Leave empty for a dish named like the recipe."),
         widget=forms.TextInput(attrs={"list": "food-names", "autocomplete": "off"}),
     )
-    output_amount = _amount_field(_("Amount made"))
+    output_amount = _amount_field(_("Amount made (in the unit of that food)"))
 
 
 class IngredientRowForm(forms.Form):

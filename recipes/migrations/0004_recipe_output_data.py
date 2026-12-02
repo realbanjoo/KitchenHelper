@@ -25,12 +25,19 @@ def fill_outputs(apps, schema_editor):  # type: ignore[no-untyped-def]
     Recipe.objects.filter(pk__in=ids).delete()
 
     for recipe in Recipe.objects.filter(household__isnull=False, output_food__isnull=True):
-        name = recipe.name_en or recipe.name_fr
+        name = (recipe.name_en or recipe.name_fr)[:100]
         label = name
+        food = None
         for attempt in range(1, 50):
             found = Food.objects.filter(household_id=recipe.household_id, name_en__iexact=label)
             existing = found.first()
             if existing is None:
+                shared = Food.objects.filter(
+                    household__isnull=True, name_en__iexact=label, measure_type="portions"
+                ).first()
+                if shared is not None:
+                    food = shared
+                    break
                 food = Food.objects.create(
                     household_id=recipe.household_id,
                     name_en=label,
@@ -43,6 +50,14 @@ def fill_outputs(apps, schema_editor):  # type: ignore[no-untyped-def]
                 food = existing
                 break
             label = f"{name} (dish{'' if attempt == 1 else f' {attempt}'})"
+        if food is None:  # every name was taken: a numbered one cannot clash
+            food = Food.objects.create(
+                household_id=recipe.household_id,
+                name_en=f"{name} (dish {recipe.pk})",
+                measure_type="portions",
+                unit="portion",
+                default_location="fridge",
+            )
         recipe.output_food_id = food.pk
         recipe.output_amount = recipe.servings
         recipe.save(update_fields=["output_food", "output_amount"])

@@ -295,8 +295,14 @@ def _validated_output(
     text = data.output_food.strip()
     prefix = _("Makes: ")
     if not text:
-        amount = data.output_amount if data.output_amount is not None else Decimal(data.servings)
-        if current is not None and current.output_food.household_id == household.pk:
+        keeps = current is not None and current.output_food.household_id == household.pk
+        if data.output_amount is not None:
+            amount = data.output_amount
+        elif keeps and current is not None:
+            amount = current.output_amount
+        else:
+            amount = Decimal(data.servings)
+        if keeps and current is not None:
             food = current.output_food  # keep the household food the recipe already makes
         else:
             food = dish_food(actor=actor, household=household, name=name)
