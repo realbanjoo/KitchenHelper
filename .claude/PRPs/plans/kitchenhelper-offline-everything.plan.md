@@ -27,8 +27,7 @@ list for picking, a local overlay of pending items, and the existing replay queu
 - **What the phone holds: the working set, never the whole catalog.** `foods.json` per household =
   (a) the foods the household has used at least once (stock lines, recipe lines, plan, history),
   (b) its own custom foods, and (c) the **Essentials**: a curated list of common catalog foods
-  (flagged `essential` in the catalog, about 200, editable by admins in the catalog; if none are
-  flagged, the 200 catalog foods held by the most households). It is fetched on the first
+  (only foods tagged `essential` in the catalog, editable by admins; nothing else is added). It is fetched on the first
   connection and refreshed on every online visit (ETag), about 600 entries at most (tens of KB
   compressed). Online, the server searches the full catalog and any future external provider; the
   phone never downloads a catalog.
@@ -97,19 +96,24 @@ Back online: sent in order; cards turn into normal rows; failures stay on "Chang
 ## Design
 ### 1. The saved food list (E1)
 - `GET /h/<id>/foods.json` (member only): `[{id, name_en, name_fr, measure_type, unit, aisle, default_location, default_shelf_life_days, default_pack_size, always_available, custom, essential}]`, ETag by content hash. Built in `catalog/queries.py` (`working_set(household)`): (a) foods used by the household (stock lines, recipe lines of its own recipes and of catalog recipes it planned, plan items, history), (b) its own custom foods, (c) the Essentials. Capped at 600, stable order; used foods and custom foods are never dropped by the cap, essentials fill the rest.
-- **Essentials**: new boolean `Food.essential` (catalog foods only, set in the catalog admin and in the catalog CSV as an optional `essential` column; the starter catalog flags about 100 common foods). Fallback when none are flagged: the 200 catalog foods held by the most households. The list is part of the first `foods.json`, so a new member or a new phone is useful offline after one connection.
+- **Essentials**: new boolean `Food.essential` (catalog foods only, set in the catalog admin and in the catalog CSV as an optional `essential` column; the starter catalog flags about 100 common foods). **Only foods tagged essential are cached; there is no "most used" fallback.** The list is part of the first `foods.json`, so a new member or a new phone is useful offline after one connection.
 - The worker saves it with the pages (path allowlist); `offline-prefetch.js` fetches it on the first online visit of a household and refreshes it later. A new `core/static/core/foods.js` searches it offline with the same normalization as `core.i18n.normalize` and returns the same ranking rule as `search_choices` (prefix first).
 - `search_choices` online is unchanged; it is where a future external provider plugs in (results are imported as catalog foods when first used, then appear in the working set).
 
 ### 1b. The offline message (E1)
 When a search of the saved foods finds nothing and the phone is offline, the picker says (translated): "You are offline, so the catalog cannot be searched. Foods you have used are listed. You can add this as your own food; it will be matched with the catalog when you are back online." with the button "Add as my own food". The message appears only then, not on every offline page.
 
-### 1c. Alignment when back online (E4, needs Phase 8's merge service)
-After the queue has been sent, the server aligns the household's custom foods with the catalog, in two tiers:
-- **Exact match** (same normalized name in English or French, same measure type and unit, the household's food is custom): the household's custom food is merged into the catalog food with `merge_foods` (factor 1). Stock, recipes, plan and history follow; the custom row goes. Run per household right after a successful sync and nightly for foods created online; recorded in `CatalogChange` with actor "system".
-- **Anything else** (different unit, near-duplicate name, no match): stays custom, listed for an admin in the curation area as "created offline", where the admin merges or promotes it and sets the conversion. A conversion is never guessed.
+### 1c. "Did you mean ...?" when back online (E4)
+Alignment is done **by the household's members, not by an admin queue**, and never silently.
+- **Finding candidates.** After the queue has been sent (and whenever a member opens the review), the server looks at the household's custom foods that have not been dismissed and proposes up to 3 catalog foods each: same normalized name in English or French first, then prefix/contains and shared words (the ranking of `search_choices`, accents ignored). Custom foods with no candidate are not shown.
+- **The review.** A card on the sync page and on the stock page: "3 foods you added may be in the catalog. Review". The page `foods/review/` shows each custom food with its candidates:
+  `Cheese (yours, pieces)  ->  Did you mean: (o) Cheese, hard (catalog, g)  ( ) Cheese, soft  ( ) No, keep mine`
+  When the candidate has the **same measure and unit**, "Yes" is one tap and a single "Accept all exact matches" button is offered. When the unit differs the member enters the conversion ("1 piece = [ 150 ] g"); level foods and amount foods cannot be matched with each other and are not offered.
+- **What accepting does.** `merge_own_food` (the Phase 8 merge core, limited to the actor's household): stock lines, recipe lines, history and recipe outputs of that custom food point to the catalog food with the amounts converted by the factor, then the custom food is removed. It touches only this household's data, because a custom food belongs to one household, so no admin is needed. It is recorded in `CatalogChange` (actor: the member).
+- **Dismiss.** "No, keep mine" sets `Food.match_dismissed`, so the question is not asked again for that food (a link on the foods page can ask again).
+- **Offline.** The review needs the catalog, so it is shown only online; changes are applied by the normal request (once, with a request id).
 - Two members creating the same custom name offline: the per-household unique name rule makes the second resolve to the first.
-- The household is told on the sync page: "3 of your foods were matched with the catalog."
+- **Admins** still curate (Phase 8): promote what no household can match, and merge across households.
 
 ### 2. Add stock offline (E1)
 - One page `stock/add/` with a picker and a form built by JS from the food entry (amount for weight/volume/count/portions with unit label, level choice for level foods, place, expiry with the food's default shelf life, pack-size suggestion). Without JS the existing search page and `add/f/<id>/` stay.
@@ -140,7 +144,7 @@ Replays are stamped when sent. This phase adds the time of the action: the form 
 | E1 | `catalog/models.py` + migration (`Food.essential`), `catalog/csv_io.py`/`catalog/admin.py` (optional `essential` column and admin field), `starter-catalog/foods.csv` (about 100 flagged), `catalog/queries.py` (`working_set`), `core/views.py` or `inventory/views.py` (`foods.json`), `core/static/core/foods.js`, `inventory/views.py` + `inventory/urls.py` (unified add POST), `inventory/templates/inventory/add_stock.html` (picker page), `core/static/core/offline-queue.js` (kind in fields), `core/static/core/offline-overlay.js`, `sw.js` (save `foods.json`), `offline-prefetch.js` |
 | E2 | `plans/templates/plans/entry_form.html`, `plans/_item.html` (edit/remove forms), `inventory/templates/inventory/form_page.html` (edit), `core/templates/core/_offline_fields.html` (kind), `tests/core/test_offline_forms.py` |
 | E3 | `recipes/templates/recipes/form.html`, `detail.html` (copy), confirm for delete, `recipes/views.py` (context for label/next) |
-| E4 | alignment (`catalog/curation.py` `align_custom_foods`, called from the sync result and a nightly command next to `backup_scheduler`), overlay containers in `stock.html`, `plan.html`, `recipes/list.html`, `tools.html`; custom tool form; dating (`core/middleware.py`, `inventory/services.py`); `docs/` |
+| E4 | review of custom foods (`catalog/matching.py` candidates, `catalog/curation.py` `merge_own_food`, views/templates `foods/review/`, review card on the sync and stock pages, `Food.match_dismissed` + migration), overlay containers in `stock.html`, `plan.html`, `recipes/list.html`, `tools.html`; custom tool form; dating (`core/middleware.py`, `inventory/services.py`); `docs/` |
 | All | `locale/fr`, tests below, `docs/operations.md`, `docs/development.md`, PRD |
 
 ## NOT Building
@@ -180,8 +184,12 @@ Replays are stamped when sent. This phase adds the time of the action: the form 
 | First connection of a new household | `foods.json` holds the Essentials, so offline search works at once |
 | A used food, a custom food and essentials together stay within the cap; used and custom are never cut | yes |
 | Offline search finds nothing | the message in 1b appears, "Add as my own food" works |
-| Custom "Milk" (same unit) vs catalog "Milk" after sync | merged automatically; stock and recipes keep their amounts |
-| Custom "Cheese" in pieces vs catalog "Cheese" in grams | stays custom, appears in the admin queue, no conversion guessed |
+| Custom "Milk" (same unit) vs catalog "Milk" after sync | the review proposes it first; one tap merges; stock and recipes keep their amounts |
+| Custom "Cheese" in pieces vs catalog "Cheese" in grams | the review asks for the conversion; nothing happens without it; a level food is never offered an amount food |
+| Candidate search | accent-insensitive, English or French, at most 3, none for foods with no match |
+| A member merges a food of another household | refused (only the household's own custom foods) |
+| "No, keep mine" | not asked again until the member asks |
+| Nothing is merged without a member's answer | yes |
 | Essentials flag | admin can set it; CSV round-trips; non-catalog foods cannot be essential |
 | Overlay cards disappear after the change is sent and the page reloads | yes |
 | Dated replay | event time is the action time within 14 days, else the send time |
@@ -205,7 +213,7 @@ EXPECT: green. Manual: real phone in airplane mode through the whole journey; br
 - [ ] A recipe made offline can be planned offline; everything sends in order, once
 - [ ] Only catalog work and account/household management need a connection
 - [ ] The phone stores a small food list (used foods, custom foods, Essentials), not the catalog
-- [ ] Offline, foods not on the phone are custom with a clear message; once online they are aligned with the catalog (exact matches automatically, the rest by an admin)
+- [ ] Offline, foods not on the phone are custom with a clear message; once online a member is asked "did you mean ...?" for each custom food that may match the catalog, and merging keeps their quantities
 - [ ] Tests first, checks pass, French complete, docs list what works offline
 
 ## Risks
@@ -213,7 +221,8 @@ EXPECT: green. Manual: real phone in airplane mode through the whole journey; br
 |---|---|---|---|
 | Dependent changes fail because an earlier one was refused | Medium | Medium | Name-based references, ordered replay, explicit "depends on" reporting |
 | Working set too small, the food the user wants is missing | Medium | Low | Essentials from the first connection, "add as my own food" with the message, alignment afterwards |
-| Automatic alignment merges two foods that are not the same | Low | Medium | Exact normalized name plus same unit only; recorded in `CatalogChange`; everything else goes to an admin |
+| A member merges two foods that are not the same, or enters a wrong conversion | Medium | Medium | Always asked, never automatic; shows the amounts before and after; recorded in `CatalogChange`; backups; the unit-mismatch case needs an explicit factor |
+| Members ignore the review and customs pile up | Medium | Low | Card stays visible on the sync and stock pages; admins can still curate in Phase 8 |
 | Overlay feels like a full local app and hides that totals are stale | Medium | Low | Cards say "Not sent yet"; banner says figures update when sent |
 | Large JS surface without a JS test runner | High | Medium | Playwright journeys per stage; keep logic small and in few files |
 | Backdated stamps abused | Low | Low | Only within 14 days, never future, ignored otherwise |
@@ -221,5 +230,6 @@ EXPECT: green. Manual: real phone in airplane mode through the whole journey; br
 
 ## Notes
 - Recommended order: **F4 no planned buy**, **Phase 8 catalog curation** (provides `merge_foods`), **Phase 9 offline everything** (E1 to E3 can start earlier; E4 alignment needs `merge_foods`).
+- Open Food Facts (barcode scan) is **not** part of this phase: it mostly holds branded products rather than generic foods, so it stays a later optional improvement (see the PRD "Could" list).
 - Competitor check behind the rule: Cronometer, MyFitnessPal and the Open Food Facts app cache foods already used and keep full search online-only; Grocy adds a looked-up product to its own database at first use. This plan does the same and adds the Essentials list and the alignment step.
 - The working-set design also keeps the door open to a large external catalog: only what the household uses is ever on the phone.
