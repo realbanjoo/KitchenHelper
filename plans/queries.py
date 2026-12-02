@@ -33,12 +33,6 @@ class ItemView:
         return self.entry.recipe_id is not None
 
     @property
-    def can_eat(self) -> bool:
-        return (
-            not self.done and self.entry.kind == Kind.STOCK and self.entry.stock_item_id is not None
-        )
-
-    @property
     def covered(self) -> bool:
         """Cook and prep items only: nothing short (tools are shown apart)."""
         return self.entry.kind in (Kind.COOK, Kind.PREP) and not self.short
@@ -53,9 +47,7 @@ class PlanView:
 def plan_view(household: Household) -> PlanView:
     """The household's plan: a fixed number of queries, however many items."""
     entries = list(
-        PlanEntry.objects.filter(household=household).select_related(
-            "recipe__output_food", "stock_item"
-        )
+        PlanEntry.objects.filter(household=household).select_related("recipe__output_food")
     )
     covered = plan_coverage.coverage(household, entries)
     planned: list[ItemView] = []

@@ -23,15 +23,10 @@
       <p class="notice">{% blocktrans with names=item.missing_tools|join:", " %}Missing tool: {{ names }}{% endblocktrans %}</p>
     {% endif %}
   {% endif %}
-  {% if item.entry.kind == 'stock' and not item.entry.stock_item_id %}
-    <p class="notice">{% trans "That dish is no longer in your stock." %}</p>
-  {% endif %}
-  {% trans "Cooked" as t_cooked %}{% trans "Eaten" as t_eaten %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}
+  {% trans "Cooked" as t_cooked %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}
   <div class="actions">
     {% if item.can_cook and item.has_recipe %}
       <a class="button secondary" href="{% url 'plans:cook' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_cooked }} {{ item.entry.title }}">{{ t_cooked }}</a>
-    {% elif item.can_eat %}
-      <a class="button secondary" href="{% url 'plans:eat' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_eaten }} {{ item.entry.title }}">{{ t_eaten }}</a>
     {% endif %}
     <a class="button quiet" href="{% url 'plans:edit' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_edit }} {{ item.entry.title }}">{{ t_edit }}</a>
     <a class="button quiet danger-text" href="{% url 'plans:delete' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_remove }} {{ item.entry.title }}">{{ t_remove }}</a>

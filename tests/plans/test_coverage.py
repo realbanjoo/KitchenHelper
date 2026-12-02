@@ -13,7 +13,6 @@ from plans.coverage import Need, Stock
 from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, ToolInput
-from tests.helpers import bare_stock_entry
 
 D = Decimal
 
@@ -171,17 +170,14 @@ def test_stock_lines_are_added_up_and_the_recipe_is_scaled_to_the_portions(
 
 @pytest.mark.integration
 @pytest.mark.django_db
-def test_other_kinds_and_done_items_are_not_part_of_the_balance(
-    ana: Any, household: Any, flour: Any
-) -> None:
+def test_done_items_are_not_part_of_the_balance(ana: Any, household: Any, flour: Any) -> None:
     recipe = make_recipe(ana, household, "Bread", (IngredientInput("Wheat flour", D(300)),))
     from django.utils import timezone
 
     done = plan(household, recipe, status=Status.DONE, done_at=timezone.now())
-    bought = bare_stock_entry(household, "Lasagne")
     cooking = plan(household, recipe)
     result = run(household)
-    assert set(result) == {cooking.pk} and done.pk not in result and bought.pk not in result
+    assert set(result) == {cooking.pk} and done.pk not in result
     assert result[cooking.pk].short[0].missing == D(300)  # the done item did not take stock
 
 

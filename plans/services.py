@@ -1,14 +1,13 @@
-"""Planning rules: add, change and remove planned items, mark them done, eat from stock.
+"""Planning rules: add, change and remove planned items.
 
-Cooking has its own module (``plans.cooking``). Nothing here changes stock except eating a
-prepared dish, which is a normal use of that dish line.
+Cooking has its own module (``plans.cooking``), which also finishes the item. Nothing here
+changes stock.
 """
 
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Q
@@ -16,13 +15,9 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from accounts.models import User
-from catalog.measures import MeasureType
 from core.i18n import normalize
 from households.models import Household
-from inventory import removal
-from inventory.errors import ItemNotFoundError
-from inventory.models import StockItem
-from inventory.services import check_access, locked_item
+from inventory.services import check_access
 from plans.errors import (
     AlreadyDoneError,
     EntryNotFoundError,
@@ -32,7 +27,6 @@ from plans.errors import (
 from plans.models import (
     MAX_NOTE_LENGTH,
     MAX_PORTIONS,
-    MAX_TITLE_LENGTH,
     Kind,
     PlanEntry,
     Status,
@@ -53,24 +47,13 @@ class EntryInput:
     kind: str
     servings: int = 1
     recipe_name: str = ""
-    free_text: str = ""
     note: str = ""
-    stock_item_id: int | None = None
-
-
-@dataclass(frozen=True)
-class Eaten:
-    """What eating a prepared dish took, and what the line did not hold."""
-
-    eaten: Decimal
-    missing: Decimal
 
 
 @dataclass(frozen=True)
 class _Fields:
     kind: str
     recipe: Recipe | None
-    stock_item: StockItem | None
     title: str
     servings: int
     note: str
@@ -90,15 +73,6 @@ def _resolve_recipe(household: Household, text: str) -> Recipe:
     )
 
 
-def _title(text: str) -> str:
-    cleaned = text.strip()
-    if not cleaned or len(cleaned) > MAX_TITLE_LENGTH:
-        raise InvalidEntryError(
-            _("Give it a name of at most %(max)d characters.") % {"max": MAX_TITLE_LENGTH}
-        )
-    return cleaned
-
-
 def _validated(household: Household, data: EntryInput) -> _Fields:
     if data.kind not in Kind.values:
         raise InvalidEntryError(_("Choose what to plan."))
@@ -111,20 +85,9 @@ def _validated(household: Household, data: EntryInput) -> _Fields:
         raise InvalidEntryError(
             _("Keep the note under %(max)d characters.") % {"max": MAX_NOTE_LENGTH}
         )
-    if data.kind in RECIPE_KINDS:
-        recipe = _resolve_recipe(household, data.recipe_name)
-        title = recipe.name_for(translation.get_language())
-        return _Fields(data.kind, recipe, None, title, data.servings, note)
-    if data.kind == Kind.STOCK:
-        line = None
-        if data.stock_item_id is not None:
-            line = StockItem.objects.filter(
-                pk=data.stock_item_id, household=household, food__measure_type=MeasureType.PORTIONS
-            ).first()
-        if line is None:
-            raise InvalidEntryError(_("Pick a prepared dish from your stock."))
-        return _Fields(data.kind, None, line, line.display_name, data.servings, note)
-    return _Fields(data.kind, None, None, _title(data.free_text), data.servings, note)
+    recipe = _resolve_recipe(household, data.recipe_name)
+    title = recipe.name_for(translation.get_language())
+    return _Fields(data.kind, recipe, title, data.servings, note)
 
 
 def _locked(household: Household, entry: PlanEntry) -> PlanEntry:
@@ -153,7 +116,6 @@ def create_entry(*, actor: User, household: Household, data: EntryInput) -> Plan
         household=household,
         kind=fields.kind,
         recipe=fields.recipe,
-        stock_item=fields.stock_item,
         title=fields.title,
         servings=fields.servings,
         note=fields.note,
@@ -170,7 +132,7 @@ def update_entry(
     check_access(actor=actor, household=household)
     current = planned_entry(household, entry)
     fields = _validated(household, data)
-    current.kind, current.recipe, current.stock_item = fields.kind, fields.recipe, fields.stock_item
+    current.kind, current.recipe = fields.kind, fields.recipe
     current.title, current.servings, current.note = fields.title, fields.servings, fields.note
     current.save()
     return current
@@ -190,28 +152,3 @@ def finish(household: Household, entry: PlanEntry) -> PlanEntry:
     entry.save(update_fields=["status", "done_at"])
     prune_done(household, keep=KEEP_DONE)
     return entry
-
-
-@transaction.atomic
-def eat_from_stock(
-    *, actor: User, household: Household, entry: PlanEntry, portions: Decimal | None = None
-) -> Eaten:
-    """Eat portions of the planned dish: they leave stock, and the item is done. Never blocks."""
-    check_access(actor=actor, household=household)
-    current = planned_entry(household, entry)
-    if current.kind != Kind.STOCK:
-        raise InvalidEntryError(_("Only a dish from stock can be eaten this way."))
-    if current.stock_item is None:
-        raise InvalidEntryError(_("That dish is no longer in your stock."))
-    wanted = portions if portions is not None else Decimal(current.servings)
-    try:
-        line = locked_item(household=household, item=current.stock_item)
-    except ItemNotFoundError:  # removed between the two reads
-        raise InvalidEntryError(_("That dish is no longer in your stock.")) from None
-    held = line.amount or Decimal(0)
-    eaten = min(wanted, held)
-    removal.use_stock(
-        actor=actor, household=household, item=line, amount=None if eaten == held else eaten
-    )
-    finish(household, current)
-    return Eaten(eaten, wanted - eaten)
