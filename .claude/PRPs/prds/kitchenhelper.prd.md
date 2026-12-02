@@ -156,7 +156,7 @@ Priorities below are proposals except where marked as stated by the requester.
 | Should | Discard logging | Needed to measure food waste |
 | Should | Display measure on recipe lines (for example 3 yogurt pots next to 225 g) | Requested: where a household measure is the point of the recipe |
 | Should | Cooked things used like any ingredient, in expiry order; the grocery list matches needs against stock and cooked future stock | Reuse of something cooked (phases 5 and 6), simplified by the requester on 2026-12-01: no links between recipes |
-| Could | Barcode scanning for adding items | Reduces entry effort; free lookup exists |
+| Could | Barcode scanning for adding items | Reduces entry effort. Open Food Facts is free but mostly branded products, not generic foods, so it is a later optional improvement (server-side lookup, import on first use, attribution), after the catalog and offline phases |
 | Could | Offline use of lists | Useful in stores |
 | Could | Household measures per ingredient (tablespoon, cup, yogurt pot) that convert to the ingredient's unit when typing a custom recipe | Option raised; decide later |
 | Won't | Nutrition tracking | Out of scope (stated) |
