@@ -100,7 +100,7 @@ def test_always_available_ingredients_never_appear(ana: Any, household: Any, wat
 def test_custom_ingredients_are_listed_with_their_own_name(ana: Any, household: Any) -> None:
     from catalog.measures import MeasureType
 
-    inventory_services.create_custom_ingredient(
+    inventory_services.create_food(
         actor=ana, household=household, name="Tomato sauce", measure_type=MeasureType.WEIGHT
     )
     plan(household, recipe(ana, household, "Pasta", (IngredientInput("Tomato sauce", D(200)),)))
@@ -135,7 +135,7 @@ def level_stock(actor: Any, household: Any, ingredient: Any, level: Level) -> No
     inventory_services.add_stock(
         actor=actor,
         household=household,
-        ingredient=ingredient,
+        food=ingredient,
         amount=None,
         level=level,
         location="pantry",

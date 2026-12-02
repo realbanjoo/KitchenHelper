@@ -1,4 +1,4 @@
-"""Forms for writing a recipe: a header plus repeating rows for ingredients, steps and tools.
+"""Forms for writing a recipe: a header plus repeating rows for food lines, steps and tools.
 
 Rows are typed by name (with suggestions), not picked by id. A row left completely empty is
 ignored, so a form can always show a few spare rows. The rules themselves live in services.
@@ -16,12 +16,12 @@ from django.forms import BaseFormSet, formset_factory
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
-from catalog.models import Ingredient, Tool
-from inventory.models import CustomIngredient, OwnedTool
+from catalog.models import Food, Tool, visible_foods
+from inventory.models import OwnedTool
 from recipes.models import Recipe
 from recipes.scaling import MAX_SERVINGS
 from recipes.services import (
-    MAX_INGREDIENT_LINES,
+    MAX_FOOD_LINES,
     MAX_KEEPS_DAYS,
     MAX_MEASURE_LENGTH,
     MAX_MINUTES,
@@ -92,13 +92,13 @@ class RecipeForm(forms.Form):
 
 
 class IngredientRowForm(forms.Form):
-    """One ingredient line: a name, an amount in the ingredient's own unit, optional extras."""
+    """One food line: a name, an amount in the food's own unit, optional extras."""
 
-    ingredient = forms.CharField(
-        label=_("Ingredient"),
+    food = forms.CharField(
+        label=_("Food"),
         required=False,
         max_length=MAX_NAME_LENGTH,
-        widget=forms.TextInput(attrs={"list": "ingredient-names", "autocomplete": "off"}),
+        widget=forms.TextInput(attrs={"list": "food-names", "autocomplete": "off"}),
     )
     amount = _amount_field(_("Amount"))
     measure_quantity = _amount_field(_("Shown as"))
@@ -109,11 +109,11 @@ class IngredientRowForm(forms.Form):
 
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
-        if cleaned.get("ingredient"):
+        if cleaned.get("food"):
             return cleaned
         others = ("amount", "measure_quantity", "measure_name", "note")
         if not self.errors and any(cleaned.get(name) for name in others):
-            self.add_error("ingredient", _("Name an ingredient."))
+            self.add_error("food", _("Name a food."))
         return cleaned
 
 
@@ -156,7 +156,7 @@ def ingredient_formset(
     extra: int | None = None,
 ) -> BaseFormSet[Any]:
     rows = NEW_INGREDIENT_ROWS if extra is None else extra
-    return _factory(IngredientRowForm, rows, MAX_INGREDIENT_LINES)(
+    return _factory(IngredientRowForm, rows, MAX_FOOD_LINES)(
         data, initial=initial, prefix=ING_PREFIX
     )
 
@@ -201,14 +201,14 @@ def recipe_input(
     head = header.cleaned_data
     lines = tuple(
         IngredientInput(
-            ingredient=row["ingredient"],
+            food=row["food"],
             amount=row.get("amount"),
             measure_quantity=row.get("measure_quantity"),
             measure_name=row.get("measure_name", ""),
             note=row.get("note", ""),
         )
         for row in (form.cleaned_data for form in ingredients.forms)
-        if row.get("ingredient")
+        if row.get("food")
     )
     texts = tuple(
         StepInput(row["text"])
@@ -248,21 +248,13 @@ def forms_for(
     )
     lines = [
         {
-            "ingredient": (
-                line.ingredient.name_for(language)
-                if line.ingredient is not None
-                else line.custom_ingredient.name
-                if line.custom_ingredient is not None
-                else ""
-            ),
+            "food": line.food.name_for(language),
             "amount": _tidy(line.quantity),
             "measure_quantity": _tidy(line.measure_quantity),
             "measure_name": line.measure_en or line.measure_fr,
             "note": line.note_en or line.note_fr,
         }
-        for line in recipe.ingredients.select_related("ingredient", "custom_ingredient").order_by(
-            "position"
-        )
+        for line in recipe.ingredients.select_related("food").order_by("position")
     ]
     texts = [{"text": step.text_en or step.text_fr} for step in recipe.steps.order_by("position")]
     needs = [
@@ -284,16 +276,13 @@ def forms_for(
 class Suggestions:
     """Names offered while typing, in the active language."""
 
-    ingredients: tuple[str, ...]
+    foods: tuple[str, ...]
     tools: tuple[str, ...]
 
 
 def suggestions_for(household: Any) -> Suggestions:
     language = translation.get_language()
-    ingredients = {item.name_for(language) for item in Ingredient.objects.all()}
-    ingredients.update(
-        CustomIngredient.objects.filter(household=household).values_list("name", flat=True)
-    )
+    foods = {item.name_for(language) for item in Food.objects.filter(visible_foods(household))}
     tools = {item.name_for(language) for item in Tool.objects.all()}
     tools.update(
         OwnedTool.objects.filter(household=household)
@@ -301,6 +290,6 @@ def suggestions_for(household: Any) -> Suggestions:
         .values_list("custom_name", flat=True)
     )
     return Suggestions(
-        ingredients=tuple(sorted(ingredients, key=str.casefold)),
+        foods=tuple(sorted(foods, key=str.casefold)),
         tools=tuple(sorted(tools, key=str.casefold)),
     )

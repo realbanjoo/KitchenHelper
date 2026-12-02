@@ -1,4 +1,4 @@
-recipe_key,ingredient_key,quantity,measure_quantity,measure_en,measure_fr,note_en,note_fr
+recipe_key,food_key,quantity,measure_quantity,measure_en,measure_fr,note_en,note_fr
 spaghetti_bolognese,pasta,400,,,,,
 spaghetti_bolognese,ground_beef,400,,,,,
 spaghetti_bolognese,onion,1,,,,,

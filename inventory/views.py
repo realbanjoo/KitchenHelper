@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
 
 from catalog.measures import MeasureType, StorageLocation
-from catalog.models import Ingredient
+from catalog.models import Food, visible_foods
 from core.errors import DomainError
 from households.errors import PermissionDeniedError
 from households.mixins import HouseholdMemberRequiredMixin
@@ -27,7 +27,7 @@ from inventory.defaults import (
     suggest_shopped,
 )
 from inventory.forms import DiscardForm, MoveForm, StockEntryForm, UseForm
-from inventory.models import CustomIngredient, DiscardReason, StockItem, StockKind
+from inventory.models import DiscardReason, StockItem
 from inventory.search import Candidate, search_choices
 
 MAX_SEARCH_LENGTH = 100
@@ -87,21 +87,18 @@ class StockListView(StockPageView):
 
 
 def _candidates(household: Any) -> list[Candidate]:
-    catalog = [
+    foods = Food.objects.filter(visible_foods(household))
+    return [
         Candidate(
-            "catalog",
-            i.key,
-            i.name_en,
-            i.name_fr,
-            i.get_default_location_display(),
-            i.always_available,
+            "catalog" if food.is_catalog else "household",
+            str(food.pk),
+            food.name_en,
+            food.name_fr,
+            food.get_default_location_display(),
+            food.always_available,
         )
-        for i in Ingredient.objects.all()
+        for food in foods
     ]
-    custom = [
-        Candidate("custom", str(c.pk), c.name, c.name) for c in household.custom_ingredients.all()
-    ]
-    return catalog + custom
 
 
 class AddSearchView(StockPageView):
@@ -116,31 +113,29 @@ class AddSearchView(StockPageView):
 
 
 class AddStockView(StockPageView):
-    """Pre-filled form for something just bought; saving the defaults is one tap."""
+    """Pre-filled form for some food just bought; saving the defaults is one tap."""
 
-    def target(self) -> Ingredient | CustomIngredient:
-        raise NotImplementedError
+    def target(self) -> Food:
+        return get_object_or_404(
+            Food.objects.filter(visible_foods(self.household)),
+            pk=self.kwargs["food_id"],
+            always_available=False,
+        )
 
-    def suggestion(self, target: Ingredient | CustomIngredient) -> Suggestion:
-        pack = target.default_pack_size if isinstance(target, Ingredient) else None
+    def suggestion(self, target: Food) -> Suggestion:
         return suggest_shopped(
             measure_type=MeasureType(target.measure_type),
             default_location=target.default_location,
             default_shelf_life_days=target.default_shelf_life_days,
-            default_pack_size=pack,
+            default_pack_size=target.default_pack_size,
             today=timezone.localdate(),
         )
 
-    def _name(self, target: Ingredient | CustomIngredient) -> str:
-        return target.display_name if isinstance(target, Ingredient) else target.name
-
-    def _render(
-        self, request: HttpRequest, target: Ingredient | CustomIngredient, form: Any
-    ) -> HttpResponse:
+    def _render(self, request: HttpRequest, target: Food, form: Any) -> HttpResponse:
         return self.page(
             request,
             "inventory/form_page.html",
-            heading=_("Add %(name)s") % {"name": self._name(target)},
+            heading=_("Add %(name)s") % {"name": target.display_name},
             intro=_("Filled in with the usual values. Change anything, or just tap Add."),
             form=form,
             submit_label=_("Add to stock"),
@@ -166,7 +161,7 @@ class AddStockView(StockPageView):
             item = services.add_stock(
                 actor=self.user,
                 household=self.household,
-                ingredient=target,
+                food=target,
                 amount=data["amount"],
                 level=data["level"],
                 location=data["location"],
@@ -182,21 +177,9 @@ class AddStockView(StockPageView):
         except DomainError as error:
             self.fail(request, error)
             return self._render(request, target, form)
-        what = f"{format_quantity(measure, item.amount, data['level'])} {self._name(target)}"
+        what = f"{format_quantity(measure, item.amount, data['level'])} {target.display_name}"
         messages.success(request, _("Added %(what)s.") % {"what": what.strip()})
         return self.to_stock()
-
-
-class AddCatalogView(AddStockView):
-    def target(self) -> Ingredient:
-        return get_object_or_404(Ingredient, key=self.kwargs["key"], always_available=False)
-
-
-class AddCustomView(AddStockView):
-    def target(self) -> CustomIngredient:
-        return get_object_or_404(
-            CustomIngredient, pk=self.kwargs["custom_id"], household=self.household
-        )
 
 
 # --- One line --------------------------------------------------------------------------------
@@ -207,14 +190,14 @@ class ItemView(StockPageView):
 
     def get_item(self) -> StockItem:
         return get_object_or_404(
-            StockItem.objects.select_related("ingredient", "custom_ingredient"),
+            StockItem.objects.select_related("food"),
             pk=self.kwargs["item_id"],
             household=self.household,
         )
 
     @staticmethod
     def unit_label(item: StockItem) -> str | None:
-        return str(_("portions")) if item.kind == StockKind.DISH else None
+        return str(_("portions")) if item.food.is_portions else None
 
     def form_page(self, request: HttpRequest, item: StockItem, **context: Any) -> HttpResponse:
         context.setdefault("back_url", self.stock_url)

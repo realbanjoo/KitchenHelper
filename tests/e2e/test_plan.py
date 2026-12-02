@@ -12,10 +12,10 @@ from django.contrib.auth import get_user_model
 from django.test import Client
 from playwright.sync_api import Browser, Page, expect
 
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from households import services as household_services
 from inventory import services as inventory_services
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 
@@ -34,7 +34,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
         email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
     )
     household = household_services.create_household(creator=cook, name="Casa Dupont")
-    flour = Ingredient.objects.create(
+    flour = Food.objects.create(
         key="flour",
         name_en="Wheat flour",
         name_fr="Farine de blé",
@@ -44,7 +44,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
         default_shelf_life_days=365,
         default_pack_size=Decimal("1000"),
     )
-    milk = Ingredient.objects.create(
+    milk = Food.objects.create(
         key="milk",
         name_en="Milk",
         name_fr="Lait",
@@ -72,7 +72,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     inventory_services.add_stock(
         actor=cook,
         household=household,
-        ingredient=flour,
+        food=flour,
         amount=Decimal(800),
         level=None,
         location="pantry",
@@ -109,7 +109,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     inventory_services.add_stock(
         actor=cook,
         household=household,
-        ingredient=milk,
+        food=milk,
         amount=Decimal(1000),
         level=None,
         location="fridge",
@@ -127,8 +127,8 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     flour_field.press("Enter")
     expect(page.get_by_text("Taken from stock: Wheat flour 150 g, Milk 500 ml.")).to_be_visible()
     expect(page.get_by_text("Recently done")).to_be_visible()
-    assert StockItem.objects.get(household=household, ingredient=flour).amount == Decimal(650)
-    assert StockItem.objects.get(household=household, ingredient=milk).amount == Decimal(500)
+    assert StockItem.objects.get(household=household, food=flour).amount == Decimal(650)
+    assert StockItem.objects.get(household=household, food=milk).amount == Decimal(500)
 
     # A meal prep session stores every portion in the fridge.
     page.get_by_role("link", name="Add to the plan").first.click()
@@ -141,8 +141,8 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     page.set_viewport_size({"width": 320, "height": 640})
     no_sideways_scroll(page, "cook form at 320")
     page.get_by_role("button", name="Mark as cooked").click()
-    dish = StockItem.objects.get(household=household, kind=StockKind.DISH)
-    assert (dish.name, dish.amount, dish.location) == ("Pancakes", Decimal(6), "fridge")
+    dish = StockItem.objects.get(household=household, food__measure_type="portions")
+    assert (dish.display_name, dish.amount, dish.location) == ("Pancakes", Decimal(6), "fridge")
 
     page.get_by_role("link", name="Stock").click()
     expect(page.get_by_text("from Pancakes")).to_be_visible()

@@ -13,7 +13,7 @@ from django.utils import timezone
 from catalog.measures import Level
 from groceries import queries
 from inventory import services as inventory_services
-from inventory.models import EventKind, OwnedTool, StockEvent, StockItem, StockKind
+from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
 from plans.models import Kind, PlanEntry
 from recipes.services import IngredientInput, ToolInput
 from tests.groceries.helpers import plan, recipe
@@ -49,8 +49,8 @@ def trip(ana: Any, household: Any, flour: Any, salt: Any, pan: Any) -> dict[str,
     pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
     return {
         "pizza": pizza,
-        "salt": f"i_{salt.pk}",
-        "flour": f"i_{flour.pk}",
+        "salt": f"f_{salt.pk}",
+        "flour": f"f_{flour.pk}",
         "meal": f"m_{pizza.pk}",
         "tool": "t_pan",
     }
@@ -116,8 +116,8 @@ def test_only_ticked_rows_are_recorded_even_when_others_were_edited(
         del data[f"buy_{trip[name]}"]
     data[f"amount_{trip['flour']}"] = "250"  # edited but not ticked
     client.post(url("list", household), data)
-    assert StockItem.objects.filter(household=household, ingredient=flour).count() == 0
-    assert StockItem.objects.filter(household=household, ingredient=salt).count() == 1
+    assert StockItem.objects.filter(household=household, food=flour).count() == 0
+    assert StockItem.objects.filter(household=household, food=salt).count() == 1
     assert not OwnedTool.objects.exists()
 
 
@@ -143,9 +143,11 @@ def test_saving_the_suggestion_adds_everything_and_clears_the_list(
     assert response.redirect_chain[-1][0] == url("list", household)
     page = response.content.decode()
     assert "Wheat flour 1 kg" in page and "Pizza" in page
-    (lot,) = StockItem.objects.filter(household=household, ingredient=flour)
+    (lot,) = StockItem.objects.filter(household=household, food=flour)
     assert (lot.amount, lot.location) == (D(1000), "pantry")
-    assert StockItem.objects.filter(household=household, kind=StockKind.DISH, name="Pizza").exists()
+    assert StockItem.objects.filter(
+        household=household, food__measure_type="portions", food__name_en="Pizza"
+    ).exists()
     assert OwnedTool.objects.filter(household=household, tool=pan).exists()
     assert StockEvent.objects.filter(kind=EventKind.SHOPPED, accepted_default=True).count() >= 1
     assert "Nothing to buy" in page
@@ -167,7 +169,7 @@ def test_the_user_can_edit_a_line_and_skip_others(
     )
     del data[f"buy_{trip['tool']}"], data[f"buy_{trip['meal']}"]
     client.post(url("list", household), data)
-    (lot,) = StockItem.objects.filter(household=household, ingredient=flour)
+    (lot,) = StockItem.objects.filter(household=household, food=flour)
     assert (lot.amount, lot.location, lot.expiry_date) == (D(250), "fridge", date(2027, 1, 5))
     assert StockEvent.objects.get(kind=EventKind.SHOPPED, item=lot).accepted_default is False
     assert not OwnedTool.objects.exists()
@@ -218,7 +220,7 @@ def test_saving_twice_applies_it_once(
     data = posted(household, trip)
     client.post(url("list", household), data)
     client.post(url("list", household), data)
-    assert StockItem.objects.filter(household=household, ingredient=flour).count() == 1
+    assert StockItem.objects.filter(household=household, food=flour).count() == 1
 
 
 def test_a_decimal_comma_is_accepted_in_french_and_names_do_not_depend_on_the_language(
@@ -228,7 +230,7 @@ def test_a_decimal_comma_is_accepted_in_french_and_names_do_not_depend_on_the_la
     client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fr"
     data = posted(household, trip, **{f"amount_{trip['flour']}": "1,5"})
     client.post(url("list", household), data)
-    assert StockItem.objects.get(household=household, ingredient=flour).amount == D("1.5")
+    assert StockItem.objects.get(household=household, food=flour).amount == D("1.5")
 
 
 def test_a_level_ingredient_that_was_out_is_renewed_from_the_page(
@@ -237,7 +239,7 @@ def test_a_level_ingredient_that_was_out_is_renewed_from_the_page(
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.OUT,
         location="pantry",
@@ -246,11 +248,11 @@ def test_a_level_ingredient_that_was_out_is_renewed_from_the_page(
     client.force_login(ana)
     data = {
         "lines": queries.grocery_list(household).signature,
-        f"buy_i_{salt.pk}": "on",
-        f"place_i_{salt.pk}": "cellar",
+        f"buy_f_{salt.pk}": "on",
+        f"place_f_{salt.pk}": "cellar",
     }
     client.post(url("list", household), data)
-    (lot,) = StockItem.objects.filter(household=household, ingredient=salt)
+    (lot,) = StockItem.objects.filter(household=household, food=salt)
     assert (lot.level, lot.location) == (Level.FULL, "cellar")
 
 
@@ -268,7 +270,7 @@ def test_forged_fields_for_lines_that_are_not_on_the_list_are_ignored(
 ) -> None:
     client.force_login(ana)
     data = posted(
-        household, trip, buy_i_9999="on", amount_i_9999="5", buy_m_9999="on", buy_t_nope="on"
+        household, trip, buy_f_9999="on", amount_f_9999="5", buy_m_9999="on", buy_t_nope="on"
     )
     client.post(url("list", household), data)
     assert StockItem.objects.filter(household=household).count() == 3  # flour, salt, dish
@@ -330,4 +332,4 @@ def test_a_typo_in_a_row_that_is_not_ticked_does_not_block_the_save(
     data = posted(household, trip, **{f"amount_{trip['flour']}": "abc"})
     del data[f"buy_{trip['flour']}"]  # the flour row is not ticked: its typo is ignored
     client.post(url("list", household), data)
-    assert StockItem.objects.filter(household=household, ingredient=salt).count() == 1
+    assert StockItem.objects.filter(household=household, food=salt).count() == 1

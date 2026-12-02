@@ -1,7 +1,7 @@
 """The quantity model: how amounts of food are measured and stored.
 
-Every ingredient has exactly one measure type and therefore one unit. Stock, recipes, plans
-and grocery lists all use that same unit for that ingredient, so amounts compare directly.
+Every food has exactly one measure type and therefore one unit. Stock, recipes, plans
+and grocery lists all use that same unit for that food, so amounts compare directly.
 """
 
 from collections.abc import Mapping
@@ -14,11 +14,12 @@ MAX_DECIMAL_PLACES = 3
 
 
 class MeasureType(StrEnum):
-    """How an ingredient is measured."""
+    """How a food is measured."""
 
     WEIGHT = "weight"  # grams
     VOLUME = "volume"  # millilitres
     COUNT = "count"  # whole items (fractions allowed, such as 0.25 of a garlic head)
+    PORTIONS = "portions"  # cooked dishes: portions (fractions allowed, such as half a portion)
     LEVEL = "level"  # by feel: salt, spices, oil
 
 
@@ -27,6 +28,7 @@ UNIT_FOR: Mapping[MeasureType, str] = MappingProxyType(
         MeasureType.WEIGHT: "g",
         MeasureType.VOLUME: "ml",
         MeasureType.COUNT: "item",
+        MeasureType.PORTIONS: "portion",
         MeasureType.LEVEL: "level",
     }
 )
@@ -69,7 +71,7 @@ def step_down(level: Level) -> Level:
 
 @dataclass(frozen=True)
 class Quantity:
-    """An amount of one ingredient: a number for weight, volume and count, a level otherwise."""
+    """An amount of one food: a number for weight, volume, count and portions, a level otherwise."""
 
     measure_type: MeasureType
     amount: Decimal | None = None

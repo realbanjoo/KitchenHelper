@@ -1,6 +1,6 @@
-"""Load catalog recipes from the four recipe files, after ingredients and tools.
+"""Load catalog recipes from the four recipe files, after foods and tools.
 
-Each recipe is created whole, in its own transaction, and only if every ingredient and tool it
+Each recipe is created whole, in its own transaction, and only if every food and tool it
 names exists. A recipe whose key already exists is never overwritten; its lines are only added
 for kinds (ingredients, steps, tools) it has none of yet. Running twice changes nothing.
 """
@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from catalog.csv_io import RowError
 from catalog.github_source import CatalogSource
 from catalog.measures import MeasureType
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from catalog.seeding import DatasetReport
 from recipes.csv_io import (
     LINES_FILE,
@@ -28,26 +28,24 @@ from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 logger = logging.getLogger(__name__)
 
 
-def _problems(
-    data: RecipeData, ingredients: dict[str, Ingredient], tools: dict[str, Tool]
-) -> list[RowError]:
+def _problems(data: RecipeData, foods: dict[str, Food], tools: dict[str, Tool]) -> list[RowError]:
     """What stops this recipe from being stored: unknown keys, or amounts that do not fit."""
     problems: list[RowError] = []
     for line in data.ingredients:
-        ingredient = ingredients.get(line.ingredient_key)
-        if ingredient is None:
-            message = _("Unknown ingredient: %(key)s") % {"key": line.ingredient_key}
-            problems.append(RowError(line.line, f"{LINES_FILE}:ingredient_key", message))
-        elif ingredient.measure_type == MeasureType.LEVEL:
+        food = foods.get(line.food_key)
+        if food is None:
+            message = _("Unknown food: %(key)s") % {"key": line.food_key}
+            problems.append(RowError(line.line, f"{LINES_FILE}:food_key", message))
+        elif food.measure_type == MeasureType.LEVEL:
             if line.quantity is not None:
                 message = _("%(key)s is measured by level, so it has no amount.") % {
-                    "key": line.ingredient_key
+                    "key": line.food_key
                 }
                 problems.append(RowError(line.line, f"{LINES_FILE}:quantity", message))
         elif line.quantity is None or line.quantity <= 0:
             message = _("%(key)s needs an amount in %(unit)s.") % {
-                "key": line.ingredient_key,
-                "unit": ingredient.unit,
+                "key": line.food_key,
+                "unit": food.unit,
             }
             problems.append(RowError(line.line, f"{LINES_FILE}:quantity", message))
     for tool in data.tools:
@@ -58,7 +56,7 @@ def _problems(
 
 
 @transaction.atomic
-def _store(data: RecipeData, ingredients: dict[str, Ingredient], tools: dict[str, Tool]) -> bool:
+def _store(data: RecipeData, foods: dict[str, Food], tools: dict[str, Tool]) -> bool:
     """Create the recipe (True) or leave an existing one alone, filling only missing lines."""
     recipe = Recipe.objects.filter(key=data.key, household__isnull=True).first()
     created = recipe is None
@@ -77,7 +75,7 @@ def _store(data: RecipeData, ingredients: dict[str, Ingredient], tools: dict[str
             RecipeIngredient(
                 recipe=recipe,
                 position=line.position,
-                ingredient=ingredients[line.ingredient_key],
+                food=foods[line.food_key],
                 quantity=line.quantity,
                 measure_quantity=line.measure_quantity,
                 measure_en=line.measure_en,
@@ -110,16 +108,16 @@ def seed_recipes(source: CatalogSource) -> DatasetReport:
         steps=source.fetch(STEPS_FILE),
         tools=source.fetch(TOOLS_FILE),
     )
-    ingredients = {item.key: item for item in Ingredient.objects.all()}
+    foods = {item.key: item for item in Food.objects.filter(household__isnull=True) if item.key}
     tools = {item.key: item for item in Tool.objects.all()}
     errors = list(parsed.errors)
     added = existing = 0
     for data in parsed.recipes:
-        problems = _problems(data, ingredients, tools)
+        problems = _problems(data, foods, tools)
         if problems:
             errors.extend(problems)
             continue
-        if _store(data, ingredients, tools):
+        if _store(data, foods, tools):
             added += 1
         else:
             existing += 1

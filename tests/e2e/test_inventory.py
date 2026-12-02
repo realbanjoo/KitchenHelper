@@ -11,7 +11,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from playwright.sync_api import Browser, Page, expect
 
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from households import services as household_services
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
@@ -31,7 +31,7 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
         email="ana@example.org", display_name="Ana", password=PASSWORD
     )
     household_services.create_household(creator=cook, name="Casa Dupont")
-    Ingredient.objects.create(
+    Food.objects.create(
         key="flour",
         name_en="Wheat flour",
         name_fr="Farine de blé",
@@ -41,7 +41,7 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
         default_shelf_life_days=365,
         default_pack_size=Decimal("1000"),
     )
-    Ingredient.objects.create(
+    Food.objects.create(
         key="salt",
         name_en="Salt",
         name_fr="Sel",

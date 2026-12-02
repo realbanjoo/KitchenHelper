@@ -14,7 +14,7 @@ from groceries.services import BoughtIngredient, BoughtMeal, ShoppingInput
 from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
 from inventory.errors import InvalidQuantityError
-from inventory.models import EventKind, KnownDish, OwnedTool, StockEvent, StockItem, StockKind
+from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
 from plans import services as plan_services
 from plans.models import Kind, PlanEntry, Status
 from recipes.services import IngredientInput, ToolInput
@@ -41,7 +41,7 @@ def record(ana: Any, household: Any, **parts: Any) -> services.ShoppingResult:
 
 
 def lots(household: Any, ingredient: Any) -> list[StockItem]:
-    return list(StockItem.objects.filter(household=household, ingredient=ingredient).order_by("id"))
+    return list(StockItem.objects.filter(household=household, food=ingredient).order_by("id"))
 
 
 # --- Ingredients -----------------------------------------------------------------------------
@@ -110,7 +110,7 @@ def test_a_level_ingredient_that_was_out_is_renewed_not_duplicated(
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.OUT,
         location="pantry",
@@ -147,8 +147,8 @@ def test_a_bought_ready_meal_becomes_a_dish_and_the_plan_item_eats_from_stock(
 ) -> None:
     pizza = plan(household, None, kind=Kind.BOUGHT, title="Pizza", servings=2)
     record(ana, household, meals=(BoughtMeal(pizza.pk, D(2), "fridge", LATER),))
-    dish = StockItem.objects.get(household=household, kind=StockKind.DISH)
-    assert (dish.name, dish.amount, dish.location, dish.expiry_date) == (
+    dish = StockItem.objects.get(household=household, food__measure_type="portions")
+    assert (dish.display_name, dish.amount, dish.location, dish.expiry_date) == (
         "Pizza",
         D(2),
         "fridge",
@@ -156,7 +156,7 @@ def test_a_bought_ready_meal_becomes_a_dish_and_the_plan_item_eats_from_stock(
     )
     pizza.refresh_from_db()
     assert (pizza.kind, pizza.stock_item, pizza.status) == (Kind.STOCK, dish, Status.PLANNED)
-    assert KnownDish.objects.filter(household=household, name="Pizza").exists()
+    assert dish.food.household == household and dish.food.name_en == "Pizza"
     assert queries.grocery_list(household).meals == ()
     plan_services.eat_from_stock(actor=ana, household=household, entry=pizza)
     assert not StockItem.objects.filter(pk=dish.pk).exists()
@@ -189,7 +189,7 @@ def test_an_item_that_is_not_on_the_list_is_refused_and_nothing_else_is_applied(
             household,
             ingredients=(
                 BoughtIngredient(line.key, D(500), "pantry", None),
-                BoughtIngredient("i:999999", D(1), "pantry", None),
+                BoughtIngredient("f:999999", D(1), "pantry", None),
             ),
         )
     assert lots(household, flour) == []
@@ -200,12 +200,12 @@ def test_a_custom_ingredient_of_another_household_is_refused(
 ) -> None:
     from catalog.measures import MeasureType
 
-    theirs = inventory_services.create_custom_ingredient(
+    theirs = inventory_services.create_food(
         actor=marc, household=other_household, name="Secret", measure_type=MeasureType.WEIGHT
     )
     with pytest.raises(StaleListError):
         record(
-            ana, household, ingredients=(BoughtIngredient(f"c:{theirs.pk}", D(1), "pantry", None),)
+            ana, household, ingredients=(BoughtIngredient(f"f:{theirs.pk}", D(1), "pantry", None),)
         )
     assert not StockItem.objects.exists()
 

@@ -44,7 +44,7 @@ def test_the_list_shows_each_section_with_amounts_and_who_needs_what(
     inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=salt,
+        food=salt,
         amount=None,
         level=Level.OUT,
         location="pantry",

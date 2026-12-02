@@ -13,7 +13,7 @@ from inventory.models import StockEvent
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
-MODELS = ["stockitem", "stockevent", "customingredient", "ownedtool", "knowndish"]
+MODELS = ["stockitem", "stockevent", "ownedtool"]
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def populated(ana: Any, household: Any, flour: Any, pan: Any) -> None:
     services.add_stock(
         actor=ana,
         household=household,
-        ingredient=flour,
+        food=flour,
         amount=Decimal(500),
         level=None,
         location="pantry",
@@ -35,7 +35,7 @@ def populated(ana: Any, household: Any, flour: Any, pan: Any) -> None:
         location="fridge",
         expiry_date=None,
     )
-    services.create_custom_ingredient(
+    services.create_food(
         actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
     )
     tools.set_tool_owned(actor=ana, household=household, tool=pan, owned=True)

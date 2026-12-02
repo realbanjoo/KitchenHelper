@@ -10,7 +10,7 @@ from django.test import Client
 from django.utils import timezone
 from playwright.sync_api import Browser, expect
 
-from catalog.models import Ingredient
+from catalog.models import Food
 from households import services as household_services
 from inventory import services as inventory_services
 from recipes import services as recipe_services
@@ -26,12 +26,12 @@ def test_use_soon_leads_from_stock_to_a_prefilled_plan_form(
         email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
     )
     household = household_services.create_household(creator=cook, name="Casa Dupont")
-    milk = Ingredient.objects.create(
+    milk = Food.objects.create(
         key="milk", name_en="Milk", name_fr="Lait", measure_type="volume", unit="ml",
         default_location="fridge", default_shelf_life_days=7, default_pack_size=Decimal(1000),
     )  # fmt: skip
     inventory_services.add_stock(
-        actor=cook, household=household, ingredient=milk, amount=Decimal(800), level=None,
+        actor=cook, household=household, food=milk, amount=Decimal(800), level=None,
         location="fridge", expiry_date=timezone.localdate() + timedelta(days=2),
     )  # fmt: skip
     recipe_services.create_recipe(

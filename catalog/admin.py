@@ -14,24 +14,25 @@ from django.utils.translation import gettext_lazy
 
 from catalog.csv_io import (
     CatalogFileError,
-    IngredientRow,
+    FoodRow,
     ParseResult,
     ToolRow,
     decode_upload,
-    export_ingredients,
+    export_foods,
     export_tools,
-    parse_ingredients,
+    parse_foods,
     parse_tools,
 )
 from catalog.forms import CatalogImportForm
 from catalog.github_source import CatalogFetchError, source_from_settings
-from catalog.models import Ingredient, Tool
+from catalog.models import Food, Tool
 from catalog.seeding import seed_catalog
 from catalog.services import (
     ApplyResult,
-    apply_ingredients,
+    apply_foods,
     apply_tools,
-    ingredient_rows_from_db,
+    food_is_used,
+    food_rows_from_db,
     tool_rows_from_db,
 )
 
@@ -42,7 +43,7 @@ def _require_admin(request: HttpRequest) -> None:
 
 
 class CatalogAdmin(admin.ModelAdmin):
-    """Shared behaviour of the ingredient and tool pages (admins only for the file tools)."""
+    """Shared behaviour of the food and tool pages (admins only for the file tools)."""
 
     change_list_template = "catalog/change_list_with_import.html"
     actions = ["export_selected_csv"]
@@ -151,10 +152,10 @@ class CatalogAdmin(admin.ModelAdmin):
         return reverse(f"admin:catalog_{name}_changelist")
 
 
-@admin.register(Ingredient)
-class IngredientAdmin(CatalogAdmin):
-    kind_label = gettext_lazy("ingredients")  # type: ignore[assignment]
-    filename = "ingredients.csv"
+@admin.register(Food)
+class FoodAdmin(CatalogAdmin):
+    kind_label = gettext_lazy("foods")  # type: ignore[assignment]
+    filename = "foods.csv"
     list_display = (
         "key",
         "name_en",
@@ -168,18 +169,32 @@ class IngredientAdmin(CatalogAdmin):
     )
     list_filter = ("measure_type", "default_location", "always_available", "aisle")
     ordering = ("key",)
+    exclude = ("household",)
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Food]:
+        """Only catalog foods: a household's own foods are not the admin's to edit here."""
+        return super().get_queryset(request).filter(household__isnull=True)
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> list[str] | tuple[str, ...]:
+        """A food in use keeps its measure: changing it would reinterpret stock and recipes."""
+        fields = list(super().get_readonly_fields(request, obj))
+        if isinstance(obj, Food) and food_is_used(obj):
+            fields += ["measure_type", "unit", "always_available"]
+        return fields
 
     @staticmethod
-    def parse(text: str) -> ParseResult[IngredientRow]:
-        return parse_ingredients(text)
+    def parse(text: str) -> ParseResult[FoodRow]:
+        return parse_foods(text)
 
     @staticmethod
-    def apply(rows: Sequence[IngredientRow], *, update_existing: bool) -> ApplyResult:
-        return apply_ingredients(rows, update_existing=update_existing)
+    def apply(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResult:
+        return apply_foods(rows, update_existing=update_existing)
 
     @staticmethod
-    def export(queryset: QuerySet[Ingredient]) -> str:
-        return export_ingredients(ingredient_rows_from_db(queryset))
+    def export(queryset: QuerySet[Food]) -> str:
+        return export_foods(food_rows_from_db(queryset))
 
 
 @admin.register(Tool)

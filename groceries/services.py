@@ -24,7 +24,7 @@ from households.models import Household
 from inventory import services as stock_services
 from inventory import tools as tool_services
 from inventory.defaults import format_portions, format_quantity, is_default, level_label
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from plans.models import Kind, PlanEntry, Status
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ MAX_LINES = 100
 
 @dataclass(frozen=True)
 class BoughtIngredient:
-    """An ingredient line the user confirmed. ``amount`` is None for a level ingredient."""
+    """A food line the user confirmed. ``amount`` is None for a level food."""
 
     key: str
     amount: Decimal | None
@@ -87,7 +87,7 @@ def _buy_ingredient(
     stock_services.add_stock(
         actor=actor,
         household=household,
-        ingredient=item,
+        food=item,
         amount=bought.amount,
         level=None,
         location=bought.location,
@@ -106,12 +106,9 @@ def _buy_ingredient(
 def _renew_level(
     actor: User, household: Household, line: queries.GroceryLine, bought: BoughtIngredient
 ) -> None:
-    """Put a level ingredient back to full: renew its "out" lot, or add a full one."""
-    field = stock_services.stock_filter(line.item)
+    """Put a level food back to full: renew its "out" lot, or add a full one."""
     out_lot = (
-        StockItem.objects.filter(
-            household=household, kind=StockKind.INGREDIENT, level=Level.OUT, **field
-        )
+        StockItem.objects.filter(household=household, food=line.item, level=Level.OUT)
         .order_by("id")
         .first()
     )
@@ -119,7 +116,7 @@ def _renew_level(
         stock_services.add_stock(
             actor=actor,
             household=household,
-            ingredient=line.item,
+            food=line.item,
             amount=None,
             level=Level.FULL,
             location=bought.location,

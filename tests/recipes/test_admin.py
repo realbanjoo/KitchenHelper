@@ -57,7 +57,7 @@ def admin_data(flour: Any, **overrides: str) -> dict[str, str]:
         "ingredients-TOTAL_FORMS": "1",
         "ingredients-INITIAL_FORMS": "0",
         "ingredients-0-position": "1",
-        "ingredients-0-ingredient": str(flour.pk),
+        "ingredients-0-food": str(flour.pk),
         "ingredients-0-quantity": "100",
         "steps-TOTAL_FORMS": "0",
         "steps-INITIAL_FORMS": "0",
@@ -87,7 +87,7 @@ def test_ordinary_members_cannot_use_the_recipe_admin(client: Client, ana: Any) 
     [
         {"name_fr": ""},
         {"key": ""},
-        {"ingredients-0-ingredient": ""},
+        {"ingredients-0-food": ""},
         {"ingredients-0-quantity": ""},
         {"ingredients-0-measure_en": "pot"},
     ],
@@ -96,13 +96,13 @@ def test_incomplete_admin_forms_give_a_form_error_not_a_crash(
     admin_client: Client, flour: Any, bad: dict[str, str]
 ) -> None:
     data = admin_data(flour, **bad)
-    if "ingredients-0-ingredient" in bad:
+    if "ingredients-0-food" in bad:
         data["ingredients-0-quantity"] = "5"
     response = admin_client.post(reverse("admin:recipes_recipe_add"), data)
     assert response.status_code == 200 and not Recipe.objects.filter(key="porridge").exists()
 
 
 def test_a_by_feel_ingredient_takes_no_amount_in_the_admin(admin_client: Client, salt: Any) -> None:
-    data = admin_data(salt, **{"ingredients-0-ingredient": str(salt.pk)})
+    data = admin_data(salt, **{"ingredients-0-food": str(salt.pk)})
     response = admin_client.post(reverse("admin:recipes_recipe_add"), data)
     assert response.status_code == 200 and not Recipe.objects.filter(key="porridge").exists()

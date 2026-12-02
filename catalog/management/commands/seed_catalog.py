@@ -1,4 +1,4 @@
-"""Load the starter catalog (ingredients, then tools) from the configured source."""
+"""Load the starter catalog (foods, then tools) from the configured source."""
 
 import logging
 from typing import Any
@@ -29,7 +29,7 @@ def _describe(source: CatalogSource) -> str:
 
 class Command(BaseCommand):
     help = (
-        "Add the ingredients and tools from the configured catalog source. Existing entries are "
+        "Add the foods and tools from the configured catalog source. Existing entries are "
         "never changed. Problems are reported but do not stop start-up unless --strict is given."
     )
 

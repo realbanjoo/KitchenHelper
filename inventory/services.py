@@ -1,4 +1,4 @@
-"""Inventory rules: putting food into stock, correcting it, and creating custom items.
+"""Inventory rules: putting food into stock, correcting it, and creating the household's own foods.
 
 Taking food out (using, moving, discarding) lives in ``inventory/removal.py``.
 """
@@ -8,12 +8,13 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
-from catalog.models import Aisle, Ingredient
+from catalog.models import Aisle, Food
 from households import services as household_services
 from households.models import Household
 from inventory.errors import (
@@ -23,25 +24,18 @@ from inventory.errors import (
     ItemNotFoundError,
     LimitReachedError,
 )
-from inventory.models import (
-    CustomIngredient,
-    EventKind,
-    KnownDish,
-    StockEvent,
-    StockItem,
-    StockKind,
-)
+from inventory.models import EventKind, StockEvent, StockItem
 
 logger = logging.getLogger(__name__)
 
 MAX_AMOUNT = Decimal(10**7)  # the amount column holds 7 digits before the decimal point
-PORTION_UNIT = "portion"
+PORTION_UNIT = UNIT_FOR[MeasureType.PORTIONS]
 # Server-side limits: the HTML limits can be bypassed, and nothing else bounds what one household
 # can store.
 MAX_NAME_LENGTH = 120
 MAX_NOTE_LENGTH = 200
 MAX_STOCK_LINES = 2000
-MAX_CUSTOM_INGREDIENTS = 500
+MAX_HOUSEHOLD_FOODS = 1000
 
 
 def check_access(*, actor: User, household: Household) -> None:
@@ -61,19 +55,19 @@ def log_event(
     level: str = "",
     reason: str = "",
     accepted_default: bool | None = None,
-    ingredient: Ingredient | None = None,
+    food: Food | None = None,
 ) -> StockEvent:
     """Record what happened. The name and amount are copied because the line may be deleted.
 
-    ``ingredient`` is the catalog ingredient (taken from ``item`` when omitted): the history
-    shows its name in the reader's language, so pass it when the line is being deleted.
+    ``food`` is the food (taken from ``item`` when omitted): the history shows its name in the
+    reader's language, so pass it when the line is being deleted.
     """
-    if ingredient is None and item is not None:
-        ingredient = item.ingredient
+    if food is None and item is not None:
+        food = item.food
     return StockEvent.objects.create(
         household=household,
         item=item,
-        ingredient=ingredient,
+        food=food,
         kind=kind,
         item_name=item_name,
         unit=unit,
@@ -136,37 +130,16 @@ def valid_aisle(aisle: str) -> str:
         raise InvalidQuantityError(_("Choose an aisle from the list.")) from None
 
 
-def stock_filter(item: Ingredient | CustomIngredient) -> dict[str, object]:
-    """The StockItem field that points at this ingredient (catalog or household custom)."""
-    return (
-        {"custom_ingredient": item} if isinstance(item, CustomIngredient) else {"ingredient": item}
-    )
-
-
-def _ingredient_parts(
-    ingredient: Ingredient | CustomIngredient, household: Household
-) -> tuple[dict[str, object], MeasureType, str, str]:
-    """The model fields, measure type, unit and display name for an ingredient of any kind."""
-    if isinstance(ingredient, CustomIngredient):
-        if ingredient.household_id != household.pk:
-            raise ItemNotFoundError(_("That item does not exist in this household."))
-        return (
-            stock_filter(ingredient),
-            MeasureType(ingredient.measure_type),
-            ingredient.unit,
-            ingredient.name,
-        )
-    if ingredient.always_available:
+def _food_parts(food: Food, household: Household) -> tuple[MeasureType, str, str]:
+    """The measure type, unit and display name of a food this household may use."""
+    if food.household_id not in (None, household.pk):
+        raise ItemNotFoundError(_("That item does not exist in this household."))
+    if food.always_available:
         raise AlwaysAvailableError(
             _("%(name)s is always at hand, so it is not kept in stock.")
-            % {"name": ingredient.display_name}
+            % {"name": food.display_name}
         )
-    return (
-        stock_filter(ingredient),
-        MeasureType(ingredient.measure_type),
-        ingredient.unit,
-        ingredient.display_name,
-    )
+    return MeasureType(food.measure_type), food.unit, food.display_name
 
 
 @transaction.atomic
@@ -174,26 +147,27 @@ def add_stock(
     *,
     actor: User,
     household: Household,
-    ingredient: Ingredient | CustomIngredient,
+    food: Food,
     amount: Decimal | None,
     level: Level | None,
     location: str,
     expiry_date: date | None,
     accepted_default: bool = False,
+    source_recipe_id: int | None = None,
 ) -> StockItem:
-    """Add a bought item to the household's stock as a new line."""
+    """Add food to the household's stock as a new line."""
     check_access(actor=actor, household=household)
-    fields, measure_type, unit, name = _ingredient_parts(ingredient, household)
+    measure_type, unit, name = _food_parts(food, household)
     quantity = validated_quantity(measure_type, amount, level)
     ensure_room_for_stock(household)
     item = StockItem.objects.create(
         household=household,
-        kind=StockKind.INGREDIENT,
+        food=food,
+        source_recipe_id=source_recipe_id,
         amount=quantity.amount,
         level=quantity.level.value if quantity.level else "",
         location=valid_location(location),
         expiry_date=expiry_date,
-        **fields,
     )
     log_event(
         actor=actor,
@@ -210,6 +184,56 @@ def add_stock(
     return item
 
 
+def _catalog_food_named(name: str) -> Food | None:
+    """The catalog food with this name in either language, ignoring case."""
+    return (
+        Food.objects.filter(household__isnull=True)
+        .filter(Q(name_en__iexact=name) | Q(name_fr__iexact=name))
+        .first()
+    )
+
+
+def dish_food(
+    *,
+    actor: User,
+    household: Household,
+    name: str,
+    location: str = "fridge",
+    aliases: tuple[str, ...] = (),
+) -> Food:
+    """The food of this name counted in portions, created the first time it is used.
+
+    A catalog food counted in portions is used as it is. When the name is already taken by a food
+    measured another way (catalog or the household's own), the dish becomes "<name> (dish)", so
+    cooking or shopping never fails on a name. ``aliases`` are other names of the same dish (a
+    recipe's name in the other language): an existing household dish under one of them is reused.
+    """
+    check_access(actor=actor, household=household)
+    cleaned = clean_name(name, missing=_("Give the dish a name."))
+    label = cleaned
+    for _attempt in range(1, 50):
+        for candidate in (label, *aliases):
+            catalog = _catalog_food_named(candidate)
+            if catalog is not None and catalog.measure_type == MeasureType.PORTIONS:
+                return catalog
+            own = Food.objects.filter(household=household, name_en__iexact=candidate).first()
+            if own is not None and own.measure_type == MeasureType.PORTIONS:
+                return own
+        taken = (
+            _catalog_food_named(label) is not None
+            or Food.objects.filter(household=household, name_en__iexact=label).exists()
+        )
+        if not taken:
+            return _new_food(
+                household=household,
+                name=label,
+                measure_type=MeasureType.PORTIONS,
+                default_location=location,
+            )
+        label = f"{cleaned} ({_('dish')}{'' if _attempt == 1 else f' {_attempt}'})"
+    raise DuplicateNameError(_("You already have something with this name."))
+
+
 @transaction.atomic
 def add_dish(
     *,
@@ -219,39 +243,20 @@ def add_dish(
     portions: Decimal,
     location: str,
     expiry_date: date | None,
+    source_recipe_id: int | None = None,
 ) -> StockItem:
-    """Add a bought or hand-entered dish, counted in portions, and remember its name."""
-    check_access(actor=actor, household=household)
-    cleaned = clean_name(name, missing=_("Give the dish a name."))
-    quantity = validated_quantity(MeasureType.COUNT, portions, None)
-    ensure_room_for_stock(household)
-    item = StockItem.objects.create(
-        household=household,
-        kind=StockKind.DISH,
-        name=cleaned,
-        amount=quantity.amount,
-        location=valid_location(location),
-        expiry_date=expiry_date,
-    )
-    # get_or_create: two requests adding the same new dish both succeed instead of one failing on
-    # the unique name.
-    known, created = KnownDish.objects.get_or_create(
-        household=household, name__iexact=cleaned, defaults={"name": cleaned}
-    )
-    if not created:
-        known.last_used = timezone.now()
-        known.save(update_fields=["last_used"])
-    log_event(
+    """Add a bought or hand-entered dish: stock of the household's food of that name."""
+    food = dish_food(actor=actor, household=household, name=name, location=location)
+    return add_stock(
         actor=actor,
         household=household,
-        kind=EventKind.SHOPPED,
-        item=item,
-        item_name=cleaned,
-        unit=PORTION_UNIT,
-        amount=quantity.amount,
+        food=food,
+        amount=portions,
+        level=None,
+        location=location,
+        expiry_date=expiry_date,
+        source_recipe_id=source_recipe_id,
     )
-    logger.info("dish added", extra={"household_id": str(household.pk), "item_id": item.pk})
-    return item
 
 
 @transaction.atomic
@@ -293,29 +298,20 @@ def edit_stock(
     return current
 
 
-@transaction.atomic
-def create_custom_ingredient(
+def _new_food(
     *,
-    actor: User,
     household: Household,
     name: str,
     measure_type: MeasureType,
     default_location: str = StorageLocation.PANTRY.value,
     default_shelf_life_days: int | None = None,
     aisle: str = Aisle.OTHER.value,
-) -> CustomIngredient:
-    """Add an "other / not in catalog" ingredient that only this household sees."""
-    check_access(actor=actor, household=household)
-    cleaned = clean_name(name, missing=_("Give it a name."))
-    if CustomIngredient.objects.filter(household=household).count() >= MAX_CUSTOM_INGREDIENTS:
-        raise LimitReachedError(_("You have as many custom items as are allowed."))
-    if CustomIngredient.objects.filter(household=household, name__iexact=cleaned).exists():
-        raise DuplicateNameError(_("You already have something with this name."))
+) -> Food:
     try:
         with transaction.atomic():
-            return CustomIngredient.objects.create(
+            return Food.objects.create(
                 household=household,
-                name=cleaned,
+                name_en=name,
                 measure_type=measure_type.value,
                 unit=UNIT_FOR[measure_type],
                 default_location=valid_location(default_location),
@@ -326,23 +322,49 @@ def create_custom_ingredient(
         raise DuplicateNameError(_("You already have something with this name.")) from None
 
 
+@transaction.atomic
+def create_food(
+    *,
+    actor: User,
+    household: Household,
+    name: str,
+    measure_type: MeasureType,
+    default_location: str = StorageLocation.PANTRY.value,
+    default_shelf_life_days: int | None = None,
+    aisle: str = Aisle.OTHER.value,
+) -> Food:
+    """Add a food that only this household sees ("not in the list"). It has one name."""
+    check_access(actor=actor, household=household)
+    cleaned = clean_name(name, missing=_("Give it a name."))
+    if Food.objects.filter(household=household).count() >= MAX_HOUSEHOLD_FOODS:
+        raise LimitReachedError(_("You have as many foods of your own as are allowed."))
+    if Food.objects.filter(household=household, name_en__iexact=cleaned).exists():
+        raise DuplicateNameError(_("You already have something with this name."))
+    if _catalog_food_named(cleaned) is not None:
+        raise DuplicateNameError(_("That food is already in the shared list: search for it."))
+    return _new_food(
+        household=household,
+        name=cleaned,
+        measure_type=measure_type,
+        default_location=default_location,
+        default_shelf_life_days=default_shelf_life_days,
+        aisle=aisle,
+    )
+
+
 def unit_of(item: StockItem) -> str:
-    """The unit a line is counted in (portions for dishes)."""
-    if item.kind == StockKind.DISH:
-        return PORTION_UNIT
-    if item.ingredient is not None:
-        return item.ingredient.unit
-    return item.custom_ingredient.unit if item.custom_ingredient is not None else ""
+    """The unit a line is counted in."""
+    return item.food.unit
 
 
 def locked_item(*, household: Household, item: StockItem) -> StockItem:
     """Re-read a line inside the transaction, locked, and only if it is in this household."""
     try:
         return (
-            # of=("self",): the ingredient joins are nullable, and PostgreSQL cannot lock the
-            # nullable side of an outer join. SQLite ignores the lock altogether.
+            # of=("self",): lock the stock line only, not the food it joins. SQLite ignores the
+            # lock altogether.
             StockItem.objects.select_for_update(of=("self",))
-            .select_related("ingredient", "custom_ingredient")
+            .select_related("food")
             .get(pk=item.pk, household=household)
         )
     except StockItem.DoesNotExist:

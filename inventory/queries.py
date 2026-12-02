@@ -14,7 +14,7 @@ from inventory.defaults import (
     format_quantity,
     level_label,
 )
-from inventory.models import StockEvent, StockItem, StockKind
+from inventory.models import StockEvent, StockItem
 
 DEFAULT_HISTORY_LIMIT = 50
 
@@ -35,25 +35,20 @@ class StockRow:
 
     @property
     def use_key(self) -> str:
-        """The ingredient key (as in the plan and the grocery list) of a line expiring soon."""
+        """The food key (as in the plan and the grocery list) of a line expiring soon."""
         item = self.item
-        if not self._soon or item.kind != StockKind.INGREDIENT or item.level == Level.OUT:
+        if not self._soon or item.food.is_portions or item.level == Level.OUT:
             return ""
-        if item.ingredient_id is not None:
-            return f"i:{item.ingredient_id}"
-        return f"c:{item.custom_ingredient_id}"
+        return f"f:{item.food_id}"
 
     @property
     def is_dish_soon(self) -> bool:
-        return self._soon and self.item.kind == StockKind.DISH
+        return self._soon and self.item.food.is_portions
 
 
 def _row(item: StockItem, today: date) -> StockRow:
-    if item.kind == StockKind.DISH and item.amount is not None:
-        quantity_text = format_portions(item.amount)
-    else:
-        level = Level(item.level) if item.level else None
-        quantity_text = format_quantity(item.measure_type, item.amount, level)
+    level = Level(item.level) if item.level else None
+    quantity_text = format_quantity(item.measure_type, item.amount, level)
     source = item.source_recipe.display_name if item.source_recipe is not None else ""
     return StockRow(
         item, item.display_name, quantity_text, expiry_status(item.expiry_date, today), source
@@ -68,9 +63,7 @@ def stock_for_household(
     One database query, however many lines there are.
     """
     day = today if today is not None else timezone.localdate()
-    lines = StockItem.objects.filter(household=household).select_related(
-        "ingredient", "custom_ingredient", "source_recipe"
-    )
+    lines = StockItem.objects.filter(household=household).select_related("food", "source_recipe")
     if location:
         lines = lines.filter(location=location)
     rows = [_row(item, day) for item in lines]
@@ -87,7 +80,7 @@ def stock_for_household(
 def recent_events(household: Household, limit: int = DEFAULT_HISTORY_LIMIT) -> list[StockEvent]:
     """The latest changes to the household's stock, newest first."""
     return list(
-        StockEvent.objects.filter(household=household).select_related("actor", "ingredient")[:limit]
+        StockEvent.objects.filter(household=household).select_related("actor", "food")[:limit]
     )
 
 

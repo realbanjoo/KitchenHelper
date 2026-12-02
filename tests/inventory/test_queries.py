@@ -22,7 +22,7 @@ def add(
     return services.add_stock(
         actor=actor,
         household=household,
-        ingredient=ingredient,
+        food=ingredient,
         amount=Decimal(1) if ingredient.measure_type != "level" else None,
         level=Level.FULL if ingredient.measure_type == "level" else None,
         location=location,
@@ -106,7 +106,7 @@ def test_today_defaults_to_the_local_date(ana: Any, household: Any, flour: Any) 
     services.add_stock(
         actor=ana,
         household=household,
-        ingredient=flour,
+        food=flour,
         amount=Decimal(1),
         level=None,
         location="pantry",

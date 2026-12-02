@@ -58,7 +58,7 @@ def test_level_items_count_unless_they_are_out_and_other_households_do_not(
     ana: Any, marc: Any, household: Any, other_household: Any, salt: Any, milk: Any
 ) -> None:
     inventory_services.add_stock(
-        actor=ana, household=household, ingredient=salt, amount=None, level=Level.FULL,
+        actor=ana, household=household, food=salt, amount=None, level=Level.FULL,
         location="pantry", expiry_date=days(1),
     )  # fmt: skip
     stock(marc, other_household, milk, "500", expiry_date=days(1))
@@ -170,7 +170,7 @@ def test_only_limits_the_card_to_one_ingredient(
     stock(ana, household, onion, "3", expiry_date=days(1))
     recipe(ana, household, "Custard", (IngredientInput("Milk", D(10)),))
     recipe(ana, household, "Onion soup", (IngredientInput("Onion", D(2)),))
-    key = f"i:{milk.pk}"
+    key = f"f:{milk.pk}"
     result = queries.use_soon(household, only=key)
     assert [item.label for item in result.items] == ["Milk"]
     assert [idea.label for idea in result.ideas] == ["Custard"]
@@ -207,7 +207,7 @@ def test_a_level_ingredient_shows_its_real_level_not_full(
     ana: Any, household: Any, salt: Any
 ) -> None:
     inventory_services.add_stock(
-        actor=ana, household=household, ingredient=salt, amount=None, level=Level.A_BIT,
+        actor=ana, household=household, food=salt, amount=None, level=Level.A_BIT,
         location="pantry", expiry_date=days(1),
     )  # fmt: skip
     assert soon(household).items[0].amount_text == "A bit left"
@@ -218,5 +218,5 @@ def test_the_card_reports_every_flagged_key_and_dish_even_when_limited(
 ) -> None:
     stock(ana, household, milk, "800", expiry_date=days(1))
     stock(ana, household, onion, "3", expiry_date=days(1))
-    result = queries.use_soon(household, only=f"i:{milk.pk}")
-    assert result.keys == {f"i:{milk.pk}", f"i:{onion.pk}"} and len(result.items) == 1
+    result = queries.use_soon(household, only=f"f:{milk.pk}")
+    assert result.keys == {f"f:{milk.pk}", f"f:{onion.pk}"} and len(result.items) == 1

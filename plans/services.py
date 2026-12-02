@@ -16,11 +16,12 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from catalog.measures import MeasureType
 from core.i18n import normalize
 from households.models import Household
 from inventory import removal
 from inventory.errors import ItemNotFoundError
-from inventory.models import StockItem, StockKind
+from inventory.models import StockItem
 from inventory.services import check_access, locked_item
 from plans.errors import (
     AlreadyDoneError,
@@ -118,11 +119,11 @@ def _validated(household: Household, data: EntryInput) -> _Fields:
         line = None
         if data.stock_item_id is not None:
             line = StockItem.objects.filter(
-                pk=data.stock_item_id, household=household, kind=StockKind.DISH
+                pk=data.stock_item_id, household=household, food__measure_type=MeasureType.PORTIONS
             ).first()
         if line is None:
             raise InvalidEntryError(_("Pick a prepared dish from your stock."))
-        return _Fields(data.kind, None, line, line.name, data.servings, note)
+        return _Fields(data.kind, None, line, line.display_name, data.servings, note)
     return _Fields(data.kind, None, None, _title(data.free_text), data.servings, note)
 
 

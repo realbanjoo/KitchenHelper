@@ -17,7 +17,7 @@ from catalog.github_source import (
 pytestmark = pytest.mark.unit
 
 TOKEN = "github_pat_example_token_value_123"
-URL = "https://api.github.com/repos/acme/catalog/contents/data/ingredients.csv"
+URL = "https://api.github.com/repos/acme/catalog/contents/data/foods.csv"
 
 
 def github(**overrides: str) -> GitHubSource:
@@ -29,7 +29,7 @@ def github(**overrides: str) -> GitHubSource:
 @responses.activate
 def test_a_file_is_fetched_as_raw_text_with_a_read_only_request() -> None:
     responses.add(responses.GET, URL, body="key,name\n", status=200)
-    assert github().fetch("ingredients.csv") == "key,name\n"
+    assert github().fetch("foods.csv") == "key,name\n"
     request = responses.calls[0].request
     assert request.headers["Authorization"] == f"Bearer {TOKEN}"
     assert request.headers["Accept"] == "application/vnd.github.raw+json"
@@ -40,22 +40,22 @@ def test_a_file_is_fetched_as_raw_text_with_a_read_only_request() -> None:
 @responses.activate
 def test_a_branch_or_tag_is_sent_when_one_is_configured() -> None:
     responses.add(responses.GET, URL, body="x", status=200)
-    github(ref="v2").fetch("ingredients.csv")
+    github(ref="v2").fetch("foods.csv")
     assert "ref=v2" in responses.calls[0].request.url
 
 
 @responses.activate
 def test_a_public_repository_needs_no_token() -> None:
     responses.add(responses.GET, URL, body="x", status=200)
-    github(token="").fetch("ingredients.csv")
+    github(token="").fetch("foods.csv")
     assert "Authorization" not in responses.calls[0].request.headers
 
 
 @responses.activate
 def test_files_at_the_top_of_the_repository_use_an_empty_path() -> None:
-    top = "https://api.github.com/repos/acme/catalog/contents/ingredients.csv"
+    top = "https://api.github.com/repos/acme/catalog/contents/foods.csv"
     responses.add(responses.GET, top, body="x", status=200)
-    assert github(path="").fetch("ingredients.csv") == "x"
+    assert github(path="").fetch("foods.csv") == "x"
 
 
 @responses.activate
@@ -63,7 +63,7 @@ def test_files_at_the_top_of_the_repository_use_an_empty_path() -> None:
 def test_a_refused_token_gives_a_clear_message_without_the_token(status: int) -> None:
     responses.add(responses.GET, URL, status=status)
     with pytest.raises(CatalogFetchError) as error:
-        github().fetch("ingredients.csv")
+        github().fetch("foods.csv")
     assert "token" in str(error.value)
     assert TOKEN not in str(error.value)
 
@@ -72,7 +72,7 @@ def test_a_refused_token_gives_a_clear_message_without_the_token(status: int) ->
 def test_a_missing_file_may_also_mean_the_token_cannot_see_the_repository() -> None:
     responses.add(responses.GET, URL, status=404)
     with pytest.raises(CatalogFetchError) as error:
-        github().fetch("ingredients.csv")
+        github().fetch("foods.csv")
     assert "not found" in str(error.value)
     assert "token" in str(error.value)
 
@@ -81,7 +81,7 @@ def test_a_missing_file_may_also_mean_the_token_cannot_see_the_repository() -> N
 def test_other_errors_report_the_status() -> None:
     responses.add(responses.GET, URL, status=500)
     with pytest.raises(CatalogFetchError, match="500"):
-        github().fetch("ingredients.csv")
+        github().fetch("foods.csv")
 
 
 @responses.activate
@@ -89,7 +89,7 @@ def test_other_errors_report_the_status() -> None:
 def test_network_failures_are_reported(failure: Exception) -> None:
     responses.add(responses.GET, URL, body=failure)
     with pytest.raises(CatalogFetchError, match="reach GitHub") as error:
-        github().fetch("ingredients.csv")
+        github().fetch("foods.csv")
     assert TOKEN not in str(error.value)
 
 
@@ -97,14 +97,14 @@ def test_network_failures_are_reported(failure: Exception) -> None:
 def test_a_file_over_the_size_limit_is_refused() -> None:
     responses.add(responses.GET, URL, body=b"a" * (MAX_CSV_BYTES + 1), status=200)
     with pytest.raises(CatalogFetchError, match="too large"):
-        github().fetch("ingredients.csv")
+        github().fetch("foods.csv")
 
 
 @responses.activate
 def test_a_file_that_is_not_utf8_text_is_refused() -> None:
     responses.add(responses.GET, URL, body=b"\xff\xfe\x00bad", status=200)
     with pytest.raises(CatalogFetchError, match="UTF-8"):
-        github().fetch("ingredients.csv")
+        github().fetch("foods.csv")
 
 
 def test_a_folder_source_reads_files(tmp_path: Path) -> None:

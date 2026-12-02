@@ -161,8 +161,8 @@ class DishForm(forms.Form):
         self.fields["location"] = _location_field()
 
 
-class CustomIngredientForm(forms.Form):
-    """An "other / not in the list" ingredient: a name and how it is measured."""
+class FoodForm(forms.Form):
+    """A food of the household's own ("not in the list"): a name and how it is measured."""
 
     name = forms.CharField(label=_("Name"), max_length=120, strip=True)
     measure_type = forms.ChoiceField(label=_("Measured"), choices=TYPE_CHOICES)

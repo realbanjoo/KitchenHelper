@@ -34,7 +34,7 @@
     <div class="recipe-aside">
       <section class="section">
         <div class="section-head">
-          <h2>{% trans "Ingredients" %}</h2>
+          <h2>{% trans "Foods" %}</h2>
           <div class="stepper" role="group" aria-label="{% trans 'Servings' %}">
             {% if at_min %}<span class="step-button" aria-disabled="true" aria-label="− {% trans 'Fewer servings' %}">−</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ fewer }}" aria-label="− {% trans 'Fewer servings' %}">−</a>{% endif %}
             <strong>{% blocktrans count n=detail.servings %}{{ n }} serving{% plural %}{{ n }} servings{% endblocktrans %}</strong>
@@ -56,7 +56,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="muted">{% trans "No ingredients yet." %}</p>
+          <p class="muted">{% trans "No food yet." %}</p>
         {% endif %}
       </section>
 

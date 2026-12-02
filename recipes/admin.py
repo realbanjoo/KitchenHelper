@@ -9,6 +9,7 @@ from django.http import HttpRequest
 from django.utils.translation import gettext as _
 
 from catalog.measures import MeasureType
+from catalog.models import Food
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 
 
@@ -34,13 +35,13 @@ class CatalogRecipeForm(forms.ModelForm):
 
 
 class IngredientLineForm(forms.ModelForm):
-    """A catalog ingredient, with an amount that fits how that ingredient is measured."""
+    """A catalog food, with an amount that fits how that food is measured."""
 
     class Meta:
         model = RecipeIngredient
         fields = (
             "position",
-            "ingredient",
+            "food",
             "quantity",
             "measure_quantity",
             "measure_en",
@@ -51,17 +52,20 @@ class IngredientLineForm(forms.ModelForm):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["ingredient"].required = True
+        field = self.fields["food"]
+        field.required = True
+        if isinstance(field, forms.ModelChoiceField):  # catalog recipes use catalog foods only
+            field.queryset = Food.objects.filter(household__isnull=True)
 
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
-        ingredient = cleaned.get("ingredient")
-        if ingredient is None:
+        food = cleaned.get("food")
+        if food is None:
             return cleaned
         quantity = cleaned.get("quantity")
-        if ingredient.measure_type == MeasureType.LEVEL:
+        if food.measure_type == MeasureType.LEVEL:
             if quantity is not None:
-                self.add_error("quantity", _("This ingredient is measured by feel: no amount."))
+                self.add_error("quantity", _("This food is measured by feel: no amount."))
         elif quantity is None or quantity <= 0:
             self.add_error("quantity", _("Give an amount greater than zero."))
         measure = cleaned.get("measure_quantity")
@@ -90,7 +94,7 @@ class IngredientLineInline(admin.TabularInline):
     model = RecipeIngredient
     form = IngredientLineForm
     extra = 0
-    autocomplete_fields = ("ingredient",)
+    autocomplete_fields = ("food",)
 
 
 class StepInline(admin.TabularInline):

@@ -1,6 +1,6 @@
-"""Taking an ingredient out of stock across several lines, and storing prepared dishes.
+"""Taking a food out of stock across several lines, and storing prepared dishes.
 
-Cooking uses an amount of an ingredient, not a particular line: the lines that expire first are
+Cooking uses an amount of a food, not a particular line: the lines that expire first are
 used first (undated lines last). Asking for more than the household holds takes what exists and
 reports the rest, so cooking is never blocked by a stock list that drifted from reality.
 """
@@ -19,17 +19,16 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import MeasureType
-from catalog.models import Ingredient
+from catalog.models import Food
 from households.models import Household
 from inventory.errors import InvalidQuantityError
-from inventory.models import CustomIngredient, EventKind, StockItem, StockKind
+from inventory.models import EventKind, StockItem
 from inventory.services import (
     PORTION_UNIT,
     check_access,
-    clean_name,
+    dish_food,
     ensure_room_for_stock,
     log_event,
-    stock_filter,
     valid_location,
     validated_quantity,
 )
@@ -50,53 +49,53 @@ class Consumed:
     missing: Decimal
 
 
-def _lines_of(household: Household, ingredient: Ingredient | CustomIngredient) -> list[StockItem]:
-    """The household's lines of this ingredient, locked, earliest expiry first."""
+def _lines_of(household: Household, food: Food) -> list[StockItem]:
+    """The household's lines of this food, locked, earliest expiry first."""
     return list(
-        # of=("self",): the ingredient joins are nullable (see inventory.services.locked_item).
+        # of=("self",): lock the stock lines only (see inventory.services.locked_item).
         StockItem.objects.select_for_update(of=("self",))
-        .select_related("ingredient", "custom_ingredient")
-        .filter(household=household, **stock_filter(ingredient))
+        .select_related("food")
+        .filter(household=household, food=food)
         .order_by(F("expiry_date").asc(nulls_last=True), "id")
     )
 
 
 @transaction.atomic
-def consume_ingredient(
+def consume_food(
     *,
     actor: User,
     household: Household,
-    ingredient: Ingredient | CustomIngredient,
+    food: Food,
     amount: Decimal,
     accepted_default: bool | None = None,
 ) -> Consumed:
-    """Use ``amount`` of an ingredient, earliest-expiring lines first. Never blocks."""
+    """Use ``amount`` of a food, earliest-expiring lines first. Never blocks."""
     check_access(actor=actor, household=household)
-    if isinstance(ingredient, CustomIngredient) and ingredient.household_id != household.pk:
+    if food.household_id not in (None, household.pk):
         raise InvalidQuantityError(_("That item does not exist in this household."))
-    if isinstance(ingredient, Ingredient) and ingredient.always_available:
+    if food.always_available:
         return Consumed(ZERO, ZERO)  # water and the like are never kept in stock
-    if MeasureType(ingredient.measure_type) is MeasureType.LEVEL:
+    if MeasureType(food.measure_type) is MeasureType.LEVEL:
         raise InvalidQuantityError(
             _("Something measured by level is stepped down, not subtracted.")
         )
     wanted = validated_quantity(MeasureType.COUNT, amount, None).amount or ZERO
 
     remaining = wanted
-    for current in _lines_of(household, ingredient):
+    for current in _lines_of(household, food):
         if remaining <= ZERO:
             break
         held = current.amount or ZERO
         used = min(held, remaining)
         name = current.display_name
-        unit = ingredient.unit
+        unit = food.unit
         if used == held:
             log_event(
                 actor=actor,
                 household=household,
                 kind=EventKind.USED,
                 item=None,
-                ingredient=current.ingredient,
+                food=current.food,
                 item_name=name,
                 unit=unit,
                 amount=used,
@@ -119,7 +118,7 @@ def consume_ingredient(
         remaining -= used
     taken = wanted - remaining
     logger.info(
-        "ingredient consumed",
+        "food consumed",
         extra={"household_id": str(household.pk), "short": remaining > ZERO},
     )
     return Consumed(taken, remaining)
@@ -138,14 +137,19 @@ def add_prepared(
 ) -> StockItem:
     """Store portions of a dish cooked from a recipe (it is not a bought dish)."""
     check_access(actor=actor, household=household)
-    cleaned = clean_name(name, missing=_("Give the dish a name."))
-    quantity = validated_quantity(MeasureType.COUNT, portions, None)
+    food = dish_food(
+        actor=actor,
+        household=household,
+        name=name,
+        location=location,
+        aliases=tuple(n for n in (recipe.name_en, recipe.name_fr) if n),
+    )
+    quantity = validated_quantity(MeasureType.PORTIONS, portions, None)
     place = valid_location(location)
     ensure_room_for_stock(household)
     item = StockItem.objects.create(
         household=household,
-        kind=StockKind.DISH,
-        name=cleaned,
+        food=food,
         source_recipe=recipe,
         amount=quantity.amount,
         location=place,
@@ -156,7 +160,7 @@ def add_prepared(
         household=household,
         kind=EventKind.PREPARED,
         item=item,
-        item_name=cleaned,
+        item_name=food.display_name,
         unit=PORTION_UNIT,
         amount=quantity.amount,
     )

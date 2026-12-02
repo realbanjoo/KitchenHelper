@@ -5,13 +5,12 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from django.db import IntegrityError, transaction
 
 from catalog.measures import MeasureType
 from households.errors import PermissionDeniedError
 from inventory import consume, removal, services
 from inventory.errors import InvalidQuantityError
-from inventory.models import EventKind, StockEvent, StockItem, StockKind
+from inventory.models import EventKind, StockEvent, StockItem
 from recipes.models import Recipe
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -25,7 +24,7 @@ def line(
     return services.add_stock(
         actor=actor,
         household=household,
-        ingredient=ingredient,
+        food=ingredient,
         amount=D(amount),
         level=None,
         location="pantry",
@@ -34,15 +33,15 @@ def line(
 
 
 def amounts(household: Any, ingredient: Any) -> list[Decimal]:
-    rows = StockItem.objects.filter(household=household, ingredient=ingredient)
+    rows = StockItem.objects.filter(household=household, food=ingredient)
     return [row.amount or D(0) for row in rows.order_by("expiry_date", "id")]
 
 
 def take(
     actor: Any, household: Any, ingredient: Any, amount: str, **extra: Any
 ) -> consume.Consumed:
-    return consume.consume_ingredient(
-        actor=actor, household=household, ingredient=ingredient, amount=D(amount), **extra
+    return consume.consume_food(
+        actor=actor, household=household, food=ingredient, amount=D(amount), **extra
     )
 
 
@@ -104,14 +103,14 @@ def test_another_households_stock_is_never_touched(
     assert amounts(other_household, flour) == [D(500)]
 
 
-def test_custom_ingredients_are_used_the_same_way(ana: Any, household: Any) -> None:
-    sauce = services.create_custom_ingredient(
+def test_a_household_food_is_used_the_same_way(ana: Any, household: Any) -> None:
+    sauce = services.create_food(
         actor=ana, household=household, name="Tomato sauce", measure_type=MeasureType.WEIGHT
     )
     services.add_stock(
         actor=ana,
         household=household,
-        ingredient=sauce,
+        food=sauce,
         amount=D(400),
         level=None,
         location="fridge",
@@ -177,16 +176,19 @@ def test_a_prepared_dish_records_its_recipe_and_is_logged_as_prepared(
     ana: Any, household: Any, stew: Recipe
 ) -> None:
     item = prepared(ana, household, stew)
-    assert (item.kind, item.source_recipe, item.amount) == (StockKind.DISH, stew, D(4))
+    assert (item.food.is_portions, item.source_recipe, item.amount) == (True, stew, D(4))
     event = StockEvent.objects.get(household=household)
     assert event.kind == EventKind.PREPARED and event.amount == D(4)
 
 
-def test_a_prepared_dish_does_not_join_the_bought_dishes_list(
+def test_a_prepared_dish_is_stock_of_a_household_food_counted_in_portions(
     ana: Any, household: Any, stew: Recipe
 ) -> None:
-    prepared(ana, household, stew)
-    assert not household.known_dishes.exists()
+    first = prepared(ana, household, stew)
+    second = prepared(ana, household, stew)  # the same food is used again, not created twice
+    assert first.food == second.food
+    assert (first.food.household, first.food.name_en) == (household, "Lentil stew")
+    assert first.food.measure_type == "portions" and first.food.unit == "portion"
 
 
 @pytest.mark.parametrize("portions", ["0", "-1"])
@@ -220,20 +222,6 @@ def test_splitting_a_prepared_dish_keeps_its_recipe_on_both_parts(
         portions=D(1),
     )
     assert StockItem.objects.filter(household=household, source_recipe=stew).count() == 2
-
-
-def test_an_ingredient_line_cannot_carry_a_source_recipe(
-    household: Any, flour: Any, stew: Recipe
-) -> None:
-    with pytest.raises(IntegrityError), transaction.atomic():
-        StockItem.objects.create(
-            household=household,
-            kind=StockKind.INGREDIENT,
-            ingredient=flour,
-            amount=D(5),
-            location="pantry",
-            source_recipe=stew,
-        )
 
 
 def test_deleting_a_recipe_keeps_its_prepared_dishes(

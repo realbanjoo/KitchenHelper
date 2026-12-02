@@ -39,7 +39,7 @@ RECIPE_COLUMNS = (
 )
 LINE_COLUMNS = (
     "recipe_key",
-    "ingredient_key",
+    "food_key",
     "quantity",
     "measure_quantity",
     "measure_en",
@@ -64,7 +64,7 @@ _FALSE = {"false", "no", "0"}
 class IngredientLine:
     line: int
     position: int
-    ingredient_key: str
+    food_key: str
     quantity: Decimal | None
     measure_quantity: Decimal | None
     measure_en: str
@@ -340,10 +340,10 @@ _LENGTH_LIMITS = (
 def _line_values(
     row: dict[str, str],
 ) -> tuple[Decimal | None, Decimal | None, list[tuple[str, str]]]:
-    """The quantity and display measure of an ingredient row, and the problems with the row."""
+    """The quantity and display measure of a food row, and the problems with the row."""
     problems: list[tuple[str, str]] = []
-    if not KEY_PATTERN.match(row["ingredient_key"]):
-        problems.append(("ingredient_key", _("Use lowercase letters, digits and underscores.")))
+    if not KEY_PATTERN.match(row["food_key"]):
+        problems.append(("food_key", _("Use lowercase letters, digits and underscores.")))
     quantity = measure = None
     if row["quantity"]:
         quantity = _decimal(row["quantity"])
@@ -390,7 +390,7 @@ def _read_lines(
             IngredientLine(
                 line,
                 len(found[key]) + 1,
-                row["ingredient_key"],
+                row["food_key"],
                 quantity,
                 measure,
                 row["measure_en"],

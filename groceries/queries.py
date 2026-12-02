@@ -1,7 +1,7 @@
 """The grocery list, worked out from the plan and the stock every time it is read.
 
 Nothing is stored, so the list is always live: it is what the plan needs that stock does not
-cover (merged across plan items), the level ingredients that are out, the ready meals planned as
+cover (merged across plan items), the level foods that are out, the ready meals planned as
 "bought", and the required tools the household does not own.
 """
 
@@ -14,12 +14,12 @@ from decimal import Decimal
 from django.utils import timezone
 
 from catalog.measures import Level, MeasureType
-from catalog.models import AISLE_ORDER, Aisle, Ingredient
+from catalog.models import AISLE_ORDER, Aisle, Food
 from core.i18n import normalize
 from groceries.suggestions import suggest_purchase
 from households.models import Household
 from inventory.defaults import Suggestion, format_quantity, suggest_dish
-from inventory.models import CustomIngredient, StockItem, StockKind
+from inventory.models import StockItem
 from plans import coverage as plan_coverage
 from plans.coverage import stock_key
 from plans.models import Kind, PlanEntry, Status
@@ -27,11 +27,11 @@ from plans.models import Kind, PlanEntry, Status
 
 @dataclass(frozen=True)
 class GroceryLine:
-    """An ingredient to buy. ``missing`` is None for an ingredient measured by level."""
+    """A food to buy. ``missing`` is None for a food measured by level."""
 
     key: str
     label: str
-    item: Ingredient | CustomIngredient
+    item: Food
     missing: Decimal | None
     text: str
     needed_for: tuple[str, ...]
@@ -89,25 +89,22 @@ class GroceryList:
         return f"{','.join(keys)}|{','.join(meals)}|{','.join(tools)}"
 
 
-def _purchase(
-    item: Ingredient | CustomIngredient, missing: Decimal | None, day: date
-) -> Suggestion:
-    pack = item.default_pack_size if isinstance(item, Ingredient) else None
+def _purchase(item: Food, missing: Decimal | None, day: date) -> Suggestion:
     return suggest_purchase(
         measure_type=MeasureType(item.measure_type),
         missing=missing,
         default_location=item.default_location,
         default_shelf_life_days=item.default_shelf_life_days,
-        default_pack_size=pack,
+        default_pack_size=item.default_pack_size,
         today=day,
     )
 
 
 @dataclass
 class _Merged:
-    """An ingredient's shortage added up over the plan items that lack it."""
+    """A food's shortage added up over the plan items that lack it."""
 
-    item: Ingredient | CustomIngredient
+    item: Food
     label: str
     missing: Decimal | None
     needed_for: list[str]
@@ -120,13 +117,10 @@ def _merge_shortages(
     for entry in entries:
         found = covered.get(entry.pk)
         for shortage in found.short if found else ():
-            item = shortage.ingredient or shortage.custom_ingredient
+            item = shortage.food
             if item is None:
                 continue
-            key = stock_key(
-                shortage.ingredient.pk if shortage.ingredient else None,
-                shortage.custom_ingredient.pk if shortage.custom_ingredient else None,
-            )
+            key = stock_key(item.pk)
             line = merged.setdefault(key, _Merged(item, shortage.label, None, []))
             if shortage.missing is not None:
                 line.missing = (line.missing or Decimal(0)) + shortage.missing
@@ -136,22 +130,16 @@ def _merge_shortages(
 
 
 def _running_out(household: Household, listed: set[str], day: date) -> list[GroceryLine]:
-    """Level ingredients whose every lot is out, and that the plan does not already need."""
-    lots = (
-        StockItem.objects.filter(household=household, kind=StockKind.INGREDIENT)
-        .exclude(level="")
-        .select_related("ingredient", "custom_ingredient")
-    )
+    """Level foods whose every lot is out, and that the plan does not already need."""
+    lots = StockItem.objects.filter(household=household).exclude(level="").select_related("food")
     by_key: dict[str, list[StockItem]] = {}
     for lot in lots:
-        by_key.setdefault(stock_key(lot.ingredient_id, lot.custom_ingredient_id), []).append(lot)
+        by_key.setdefault(stock_key(lot.food_id), []).append(lot)
     lines = []
     for key, group in by_key.items():
         if key in listed or any(lot.level != Level.OUT for lot in group):
             continue
-        item = group[0].ingredient or group[0].custom_ingredient
-        if item is None:
-            continue
+        item = group[0].food
         lines.append(
             GroceryLine(key, group[0].display_name, item, None, "", (), _purchase(item, None, day))
         )
@@ -248,7 +236,7 @@ def _first_title(needed_for: tuple[str, ...], order: tuple[str, ...]) -> str:
 def by_recipe(grocery: GroceryList) -> tuple[RecipeGroup, ...]:
     """One group per planned item that has something to buy, in plan order.
 
-    An ingredient or tool needed by several items appears once, under the first of them.
+    A food or tool needed by several items appears once, under the first of them.
     """
     order = grocery.plan_order
     lines: dict[str, list[GroceryLine]] = {}

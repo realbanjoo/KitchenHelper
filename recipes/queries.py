@@ -7,11 +7,10 @@ from django.db.models import Q
 from django.utils import translation
 
 from catalog.measures import MeasureType
-from catalog.models import Ingredient
 from core.i18n import normalize, pick_name
 from households.models import Household
 from inventory.defaults import format_number, format_quantity
-from inventory.models import CustomIngredient, OwnedTool
+from inventory.models import OwnedTool
 from recipes.errors import RecipeNotFoundError
 from recipes.models import Recipe, RecipeTool
 from recipes.scaling import clamp_servings, scale_amount, tidy_amount
@@ -30,7 +29,7 @@ class RecipeRow:
 
 @dataclass(frozen=True)
 class LineView:
-    """One ingredient line, scaled and worded for reading."""
+    """One food line, scaled and worded for reading."""
 
     label: str
     amount_text: str
@@ -149,15 +148,9 @@ def recipe_detail(
     wanted = clamp_servings(servings, default=base)
 
     lines: list[LineView] = []
-    for line in recipe.ingredients.select_related("ingredient", "custom_ingredient"):
-        if line.ingredient is not None:
-            item: Ingredient | CustomIngredient = line.ingredient
-            label = line.ingredient.name_for(lang)
-        elif line.custom_ingredient is not None:
-            item = line.custom_ingredient
-            label = line.custom_ingredient.name
-        else:  # the database constraint prevents this
-            continue
+    for line in recipe.ingredients.select_related("food"):
+        item = line.food
+        label = item.name_for(lang)
         amount_text = ""
         if line.quantity is not None:
             measure = MeasureType(item.measure_type)

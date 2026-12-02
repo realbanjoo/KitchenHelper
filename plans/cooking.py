@@ -1,8 +1,8 @@
 """Cooking an item: the pre-filled suggestion, and the one transaction that applies what the cook
 agreed to.
 
-Nothing changes stock until the cook confirms. On confirming, the ingredients used leave stock
-(earliest-expiring lines first), other stock lines are used, level ingredients step down only if
+Nothing changes stock until the cook confirms. On confirming, the food used leaves stock
+(earliest-expiring lines first), other stock lines are used, level foods step down only if
 the cook ticked them, prepared portions are stored with their recipe, and the item is done.
 Short stock never blocks: what exists is taken and the rest is reported.
 """
@@ -22,15 +22,15 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import MeasureType, StorageLocation
-from catalog.models import Ingredient
+from catalog.models import Food
 from households.models import Household
 from inventory import removal
-from inventory.consume import add_prepared, consume_ingredient
+from inventory.consume import add_prepared, consume_food
 from inventory.defaults import format_portions, format_quantity
 from inventory.errors import AlreadyOutError, ItemNotFoundError
-from inventory.models import CustomIngredient, StockItem, StockKind
-from inventory.services import check_access, locked_item, stock_filter
-from plans.coverage import stock_of
+from inventory.models import StockItem
+from inventory.services import check_access, locked_item
+from plans.coverage import stock_key, stock_of
 from plans.errors import InvalidEntryError
 from plans.models import MAX_PORTIONS, Kind, PlanEntry
 from plans.services import finish, planned_entry
@@ -50,7 +50,7 @@ DEFAULT_PLACE = StorageLocation.FRIDGE.value
 
 @dataclass(frozen=True)
 class LineSuggestion:
-    """One recipe ingredient, scaled, with what stock holds (None for level ingredients)."""
+    """One recipe food line, scaled, with what stock holds (None for level foods)."""
 
     line_id: int
     label: str
@@ -90,21 +90,9 @@ def _recipe_of(entry: PlanEntry) -> Recipe:
     return entry.recipe
 
 
-def _item_of(line: RecipeIngredient) -> Ingredient | CustomIngredient | None:
-    return line.ingredient or line.custom_ingredient
-
-
-def _is_always_available(item: Ingredient | CustomIngredient) -> bool:
-    return isinstance(item, Ingredient) and item.always_available
-
-
-def _name_of(item: Ingredient | CustomIngredient) -> str:
-    return item.display_name if isinstance(item, Ingredient) else item.name
-
-
 def _recipe_lines(recipe: Recipe) -> list[RecipeIngredient]:
-    found = recipe.ingredients.select_related("ingredient", "custom_ingredient")
-    return [line for line in found.order_by("position") if _item_of(line) is not None]
+    found = recipe.ingredients.select_related("food")
+    return list(found.order_by("position"))
 
 
 def _scaled(line: RecipeIngredient, recipe: Recipe, servings: int) -> Decimal | None:
@@ -130,18 +118,16 @@ def cook_suggestion(
     stock = stock_of(household)
     lines: list[LineSuggestion] = []
     for line in _recipe_lines(recipe):
-        item = _item_of(line)
-        if item is None or _is_always_available(item):
+        item = line.food
+        if item.always_available:
             continue
         measure = MeasureType(item.measure_type)
-        key = (
-            f"i:{line.ingredient_id}"
-            if line.ingredient_id is not None
-            else f"c:{line.custom_ingredient_id}"
-        )
+        key = stock_key(line.food_id)
         in_stock = None if measure is MeasureType.LEVEL else stock.amounts.get(key, ZERO)
         amount = None if measure is MeasureType.LEVEL else _scaled(line, recipe, wanted)
-        lines.append(LineSuggestion(line.pk, _name_of(item), amount, item.unit, measure, in_stock))
+        lines.append(
+            LineSuggestion(line.pk, item.display_name, amount, item.unit, measure, in_stock)
+        )
     return Suggestion(
         entry, recipe, wanted, tuple(lines), default_stored(recipe, entry.kind, wanted)
     )
@@ -172,7 +158,7 @@ class CookInput:
     """What the cook agreed to. A line left out or at zero is skipped."""
 
     servings_cooked: int
-    ingredient_amounts: Mapping[int, Decimal | None] = field(default_factory=dict)
+    food_amounts: Mapping[int, Decimal | None] = field(default_factory=dict)
     level_steps: frozenset[int] = frozenset()
     extra_lines: tuple[ExtraLine, ...] = ()
     stored: tuple[StoredPortions, ...] = ()
@@ -186,7 +172,7 @@ class ResultLine:
 
 @dataclass(frozen=True)
 class CookResult:
-    """What cooking did: ingredients taken, other lines used, portions stored, what was short."""
+    """What cooking did: food taken, other lines used, portions stored, what was short."""
 
     taken: tuple[ResultLine, ...]
     extras: tuple[ResultLine, ...]
@@ -199,7 +185,7 @@ def _validate(data: CookInput, lines: dict[int, RecipeIngredient]) -> None:
         raise InvalidEntryError(
             _("Portions must be between 1 and %(max)d.") % {"max": MAX_PORTIONS}
         )
-    for line_id, amount in data.ingredient_amounts.items():
+    for line_id, amount in data.food_amounts.items():
         if line_id not in lines or (amount is not None and amount < ZERO):
             raise InvalidEntryError(_("One of the amounts cannot be used."))
     levels = {pk for pk, line in lines.items() if _is_level(line)}
@@ -216,18 +202,17 @@ def _validate(data: CookInput, lines: dict[int, RecipeIngredient]) -> None:
 
 
 def _is_level(line: RecipeIngredient) -> bool:
-    item = _item_of(line)
-    return item is not None and MeasureType(item.measure_type) is MeasureType.LEVEL
+    return MeasureType(line.food.measure_type) is MeasureType.LEVEL
 
 
-def _step_down_one(actor: User, household: Household, item: Ingredient | CustomIngredient) -> bool:
-    """Lower the level of the first line of this ingredient that is not already out.
+def _step_down_one(actor: User, household: Household, item: Food) -> bool:
+    """Lower the level of the first line of this food that is not already out.
 
     Lines are tried earliest expiry first (undated last). False if none can be lowered.
     """
     lines = (
         StockItem.objects.select_for_update(of=("self",))
-        .filter(household=household, **stock_filter(item))
+        .filter(household=household, food=item)
         .order_by(F("expiry_date").asc(nulls_last=True), "id")
     )
     for line in lines:
@@ -260,10 +245,9 @@ def _use_extra(
         actor=actor, household=household, item=line, amount=None if used == held else used
     )
     measure = line.measure_type
-    is_dish = line.kind == StockKind.DISH
 
     def show(amount: Decimal) -> str:
-        return format_portions(amount) if is_dish else format_quantity(measure, amount, None)
+        return format_quantity(measure, amount, None)
 
     short = extra.amount - used
     return ResultLine(name, show(used)), ResultLine(name, show(short)) if short > ZERO else None
@@ -275,9 +259,7 @@ def _lock_stock(household: Household, lines: dict[int, RecipeIngredient], data: 
     Two members cooking at once then wait for each other instead of deadlocking on PostgreSQL.
     """
     wanted = Q(pk__in=[extra.stock_item_id for extra in data.extra_lines])
-    ingredient_ids = [line.ingredient_id for line in lines.values() if line.ingredient_id]
-    custom_ids = [line.custom_ingredient_id for line in lines.values() if line.custom_ingredient_id]
-    wanted |= Q(ingredient_id__in=ingredient_ids) | Q(custom_ingredient_id__in=custom_ids)
+    wanted |= Q(food_id__in=[line.food_id for line in lines.values()])
     list(
         StockItem.objects.select_for_update(of=("self",))
         .filter(wanted, household=household)
@@ -285,27 +267,27 @@ def _lock_stock(household: Household, lines: dict[int, RecipeIngredient], data: 
     )
 
 
-def _use_ingredient(
+def _use_food(
     actor: User, household: Household, recipe: Recipe, line: RecipeIngredient, data: CookInput
 ) -> tuple[list[ResultLine], list[ResultLine]]:
     """Take one recipe line from stock as agreed. Returns (taken, missing); never blocks."""
-    item = _item_of(line)
-    if item is None or _is_always_available(item):
+    item = line.food
+    if item.always_available:
         return [], []
-    label = _name_of(item)
+    label = item.display_name
     if _is_level(line):
         if line.pk not in data.level_steps:
             return [], []
         if _step_down_one(actor, household, item):
             return [ResultLine(label, _("one level lower"))], []
         return [], [ResultLine(label, _("none left"))]
-    amount = data.ingredient_amounts.get(line.pk)
+    amount = data.food_amounts.get(line.pk)
     if amount is None or amount == ZERO:
         return [], []
-    consumed = consume_ingredient(
+    consumed = consume_food(
         actor=actor,
         household=household,
-        ingredient=item,
+        food=item,
         amount=amount,
         accepted_default=amount == _scaled(line, recipe, data.servings_cooked),
     )
@@ -352,7 +334,7 @@ def cook_entry(
     taken: list[ResultLine] = []
     missing: list[ResultLine] = []
     for line in lines.values():
-        used, short = _use_ingredient(actor, household, recipe, line, data)
+        used, short = _use_food(actor, household, recipe, line, data)
         taken.extend(used)
         missing.extend(short)
 

@@ -63,6 +63,8 @@ def format_quantity(measure_type: MeasureType, amount: Decimal | None, level: Le
         return (
             f"{format_number(amount / KILO)} l" if amount >= KILO else f"{format_number(amount)} ml"
         )
+    if measure_type is MeasureType.PORTIONS:
+        return format_portions(amount)
     text = ngettext("%(n)s piece", "%(n)s pieces", _plural_index(amount))
     return text % {"n": format_number(amount)}
 
@@ -110,7 +112,7 @@ def suggest_shopped(
     default_pack_size: Decimal | None,
     today: date,
 ) -> Suggestion:
-    """Defaults for an item that was just bought, from the ingredient's definition."""
+    """Defaults for an item that was just bought, from the food's definition."""
     amount: Decimal | None
     level: Level | None = None
     if measure_type is MeasureType.LEVEL:

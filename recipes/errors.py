@@ -11,8 +11,8 @@ class InvalidRecipeError(RecipeError):
     """Something in the recipe cannot be used (an amount, a name, a step)."""
 
 
-class UnknownIngredientError(RecipeError):
-    """A typed ingredient or tool name matches nothing the household can use."""
+class UnknownFoodError(RecipeError):
+    """A typed food or tool name matches nothing the household can use."""
 
 
 class LimitReachedError(RecipeError):

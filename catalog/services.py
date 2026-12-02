@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
-from catalog.csv_io import IngredientRow, ToolRow
-from catalog.models import Aisle, Ingredient, Tool
+from catalog.csv_io import FoodRow, ToolRow
+from catalog.models import Food, Tool
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class ApplyResult:
     skipped: int
 
 
-def _ingredient_fields(row: IngredientRow) -> dict[str, object]:
+def _food_fields(row: FoodRow) -> dict[str, object]:
     fields: dict[str, object] = {
         "name_en": row.name_en,
         "name_fr": row.name_fr,
@@ -28,62 +28,55 @@ def _ingredient_fields(row: IngredientRow) -> dict[str, object]:
         "default_shelf_life_days": row.default_shelf_life_days,
         "default_pack_size": row.default_pack_size,
         "always_available": row.always_available,
+        "aisle": row.aisle,
     }
-    if row.aisle is not None:  # a file without the aisle column leaves aisles alone
-        fields["aisle"] = row.aisle
     return fields
 
 
-def ingredient_to_row(ingredient: Ingredient) -> IngredientRow:
-    return IngredientRow(
-        key=ingredient.key,
-        name_en=ingredient.name_en,
-        name_fr=ingredient.name_fr,
-        measure_type=ingredient.measure_type,
-        unit=ingredient.unit,
-        default_location=ingredient.default_location,
-        default_shelf_life_days=ingredient.default_shelf_life_days,
-        default_pack_size=ingredient.default_pack_size,
-        always_available=ingredient.always_available,
-        aisle=ingredient.aisle,
+def food_to_row(food: Food) -> FoodRow:
+    """A catalog food as a file row (only catalog foods have a key)."""
+    return FoodRow(
+        key=food.key or "",
+        name_en=food.name_en,
+        name_fr=food.name_fr,
+        measure_type=food.measure_type,
+        unit=food.unit,
+        default_location=food.default_location,
+        default_shelf_life_days=food.default_shelf_life_days,
+        default_pack_size=food.default_pack_size,
+        always_available=food.always_available,
+        aisle=food.aisle,
     )
 
 
-@transaction.atomic
-def apply_ingredients(
-    rows: Sequence[IngredientRow], *, update_existing: bool, fill_blank_aisle: bool = False
-) -> ApplyResult:
-    """Add new ingredients; change existing ones only when ``update_existing`` is true.
+_MEASURE_FIELDS = ("measure_type", "unit", "always_available")
 
-    ``fill_blank_aisle`` (used by seeding) also gives an existing ingredient the file's aisle when
-    it is still "other", so catalogs seeded before aisles existed get them. A deliberate choice
-    of another aisle is never overwritten; setting "other" on purpose is not told apart from unset.
-    """
-    existing = {
-        ingredient.key: ingredient
-        for ingredient in Ingredient.objects.filter(key__in=[row.key for row in rows])
-    }
-    to_create: list[Ingredient] = []
+
+def food_is_used(food: Food) -> bool:
+    """True when stock or a recipe line refers to the food (its measure must then stay as it is)."""
+    return food.stock_lines.exists() or food.recipe_lines.exists()
+
+
+@transaction.atomic
+def apply_foods(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResult:
+    """Add new catalog foods; change existing ones only when ``update_existing`` is true."""
+    existing = {food.key: food for food in Food.objects.filter(key__in=[row.key for row in rows])}
+    to_create: list[Food] = []
     updated = skipped = 0
     for row in rows:
         current = existing.get(row.key)
         if current is None:
-            to_create.append(Ingredient(key=row.key, **_ingredient_fields(row)))
+            to_create.append(Food(key=row.key, **_food_fields(row)))
         elif update_existing:
-            for name, value in _ingredient_fields(row).items():
-                setattr(current, name, value)
+            frozen = _MEASURE_FIELDS if food_is_used(current) else ()
+            for name, value in _food_fields(row).items():
+                if name not in frozen:
+                    setattr(current, name, value)
             current.save()
             updated += 1
         else:
             skipped += 1
-            if (
-                fill_blank_aisle
-                and current.aisle == Aisle.OTHER
-                and row.aisle not in (None, Aisle.OTHER)
-            ):
-                current.aisle = row.aisle
-                current.save(update_fields=["aisle", "updated_at"])
-    Ingredient.objects.bulk_create(to_create)
+    Food.objects.bulk_create(to_create)
     return ApplyResult(created=len(to_create), updated=updated, skipped=skipped)
 
 
@@ -107,10 +100,11 @@ def apply_tools(rows: Sequence[ToolRow], *, update_existing: bool) -> ApplyResul
     return ApplyResult(created=len(to_create), updated=updated, skipped=skipped)
 
 
-def ingredient_rows_from_db(queryset: Iterable[Ingredient] | None = None) -> list[IngredientRow]:
-    """The catalog (or a selection of it) as rows, ordered by key."""
-    ingredients = Ingredient.objects.all() if queryset is None else queryset
-    return [ingredient_to_row(item) for item in sorted(ingredients, key=lambda item: item.key)]
+def food_rows_from_db(queryset: Iterable[Food] | None = None) -> list[FoodRow]:
+    """The catalog (or a selection of it) as rows, ordered by key; household foods are left out."""
+    foods = Food.objects.filter(household__isnull=True) if queryset is None else queryset
+    catalog = [food for food in foods if food.household_id is None]
+    return [food_to_row(item) for item in sorted(catalog, key=lambda item: item.key or "")]
 
 
 def tool_rows_from_db(queryset: Iterable[Tool] | None = None) -> list[ToolRow]:

@@ -6,7 +6,7 @@
   {% include "core/_crumb.html" with href=stock_url label=stock_label %}
   <h1>{% trans "Add to stock" %}</h1>
   <form method="get" class="stack" role="search">
-    <label>{% trans "What did you buy?" %}
+    <label>{% trans "Which food did you buy?" %}
       <input type="search" name="q" value="{{ q }}" autocomplete="off" autofocus enterkeyhint="search">
     </label>
     <button type="submit">{% trans "Search" %}</button>
@@ -14,7 +14,7 @@
 
   <div class="search-results">
     {% for choice in choices %}
-      <a class="card card-link" href="{% if choice.kind == 'catalog' %}{% url 'inventory:add_catalog' household_id=household.pk key=choice.ref %}{% else %}{% url 'inventory:add_custom' household_id=household.pk custom_id=choice.ref %}{% endif %}">
+      <a class="card card-link" href="{% url 'inventory:add_food' household_id=household.pk food_id=choice.ref %}">
         <span><span class="card-title">{{ choice.label }}</span>{% if choice.hint %} <span class="muted">{{ choice.hint }}</span>{% endif %}</span>
       </a>
     {% empty %}
@@ -22,7 +22,7 @@
     {% endfor %}
   </div>
   <div class="actions">
-    <a class="button secondary" href="{% url 'inventory:custom_new' household_id=household.pk %}">{% trans "Add something that is not in the list" %}</a>
+    <a class="button secondary" href="{% url 'inventory:food_new' household_id=household.pk %}">{% trans "Add food that is not in the list" %}</a>
     <a class="button secondary" href="{% url 'inventory:add_dish' household_id=household.pk %}">{% trans "Add a dish" %}</a>
   </div>
 {% endblock %}

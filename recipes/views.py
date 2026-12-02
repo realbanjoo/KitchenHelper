@@ -14,7 +14,7 @@ from core.errors import DomainError
 from households.errors import PermissionDeniedError
 from households.mixins import HouseholdMemberRequiredMixin
 from recipes import forms, queries, services
-from recipes.errors import RecipeNotFoundError, UnknownIngredientError
+from recipes.errors import RecipeNotFoundError, UnknownFoodError
 from recipes.models import Recipe
 from recipes.scaling import MAX_SERVINGS
 
@@ -153,7 +153,7 @@ class RecipeFormView(RecipePageView):
     ) -> HttpResponse:
         header, ingredients, steps, tools = parts
         suggestions = forms.suggestions_for(self.household)
-        custom = reverse("inventory:custom_new", kwargs={"household_id": self.household.pk})
+        custom = reverse("inventory:food_new", kwargs={"household_id": self.household.pk})
         return self.page(
             request,
             "recipes/form.html",
@@ -185,7 +185,7 @@ class RecipeFormView(RecipePageView):
             if isinstance(error, PermissionDeniedError):
                 raise Http404 from error
             return self.render_forms(
-                request, parts, str(error), unknown=isinstance(error, UnknownIngredientError)
+                request, parts, str(error), unknown=isinstance(error, UnknownFoodError)
             )
         messages.success(request, _("Recipe saved."))
         if "more" in request.POST:

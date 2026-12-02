@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 from django.utils.translation import gettext as _
 
-from catalog.csv_io import CatalogFileError, RowError, parse_ingredients, parse_tools
+from catalog.csv_io import CatalogFileError, RowError, parse_foods, parse_tools
 from catalog.github_source import CatalogFetchError, CatalogSource
-from catalog.services import apply_ingredients, apply_tools
+from catalog.services import apply_foods, apply_tools
 
 logger = logging.getLogger(__name__)
 
@@ -64,10 +64,10 @@ class Dataset:
     load: Callable[[str], DatasetReport]
 
 
-def _load_ingredients(text: str) -> DatasetReport:
-    parsed = parse_ingredients(text)
-    result = apply_ingredients(parsed.rows, update_existing=False, fill_blank_aisle=True)
-    return DatasetReport("ingredients", result.created, result.skipped, parsed.errors)
+def _load_foods(text: str) -> DatasetReport:
+    parsed = parse_foods(text)
+    result = apply_foods(parsed.rows, update_existing=False)
+    return DatasetReport("foods", result.created, result.skipped, parsed.errors)
 
 
 def _load_tools(text: str) -> DatasetReport:
@@ -78,7 +78,7 @@ def _load_tools(text: str) -> DatasetReport:
 
 # Order matters: later datasets (recipes, added in a later phase) refer to earlier ones by key.
 DATASETS: tuple[Dataset, ...] = (
-    Dataset("ingredients", "ingredients.csv", _load_ingredients),
+    Dataset("foods", "foods.csv", _load_foods),
     Dataset("tools", "tools.csv", _load_tools),
 )
 
@@ -97,7 +97,7 @@ def seed_catalog(source: CatalogSource) -> SeedReport:
             "catalog dataset seeded",
             extra={"dataset": dataset.name, "added": report.added, "invalid": len(report.invalid)},
         )
-    # Recipes come last: they refer to ingredients and tools by key. Imported here because the
+    # Recipes come last: they refer to foods and tools by key. Imported here because the
     # recipes app depends on this one, not the other way round.
     from recipes.seeding import seed_recipes
 

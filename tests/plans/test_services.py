@@ -141,7 +141,7 @@ def test_only_dish_lines_of_this_household_can_be_planned_from_stock(
     ingredient_line = inventory_services.add_stock(
         actor=ana,
         household=household,
-        ingredient=flour,
+        food=flour,
         amount=D(5),
         level=None,
         location="pantry",

@@ -23,7 +23,7 @@ MAX_SHELF_LIFE_DAYS = 36500
 MAX_DECIMAL_PLACES = 3
 KEY_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")
 
-INGREDIENT_COLUMNS = (
+FOOD_COLUMNS = (
     "key",
     "name_en",
     "name_fr",
@@ -36,8 +36,7 @@ INGREDIENT_COLUMNS = (
     "aisle",
 )
 TOOL_COLUMNS = ("key", "name_en", "name_fr")
-# "always_available" and "aisle" may be left out of a file; every other column is required.
-_REQUIRED_INGREDIENT_COLUMNS = INGREDIENT_COLUMNS[:-2]
+# Every column is required: the catalog is complete (an old-format file is rejected, not read).
 
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -56,7 +55,7 @@ class RowError:
 
 
 @dataclass(frozen=True)
-class IngredientRow:
+class FoodRow:
     key: str
     name_en: str
     name_fr: str
@@ -66,7 +65,7 @@ class IngredientRow:
     default_shelf_life_days: int | None
     default_pack_size: Decimal | None
     always_available: bool
-    aisle: str | None = None  # None: the file has no aisle column, so an update keeps the aisle
+    aisle: str
 
 
 @dataclass(frozen=True)
@@ -195,20 +194,14 @@ def _flag(value: str, line: int, errors: list[RowError]) -> bool:
     return False
 
 
-def _aisle(value: str | None, line: int, errors: list[RowError]) -> str | None:
-    if value is None:
-        return None  # no column in the file
-    if not value:
-        return Aisle.OTHER.value
+def _aisle(value: str, line: int, errors: list[RowError]) -> str:
     if value not in Aisle.values:
         message = _("Unknown aisle. Use one of: %(aisles)s.") % {"aisles": ", ".join(Aisle.values)}
         errors.append(RowError(line, "aisle", message))
     return value
 
 
-def _ingredient(
-    line: int, row: dict[str, str], seen: set[str]
-) -> tuple[IngredientRow | None, list[RowError]]:
+def _food(line: int, row: dict[str, str], seen: set[str]) -> tuple[FoodRow | None, list[RowError]]:
     errors: list[RowError] = []
     _check_key(row, line, seen, errors)
     _check_names(row, line, errors)
@@ -225,15 +218,15 @@ def _ingredient(
         errors.append(RowError(line, "default_location", _("Unknown storage place.")))
     shelf_life = _whole_number(row["default_shelf_life_days"], line, errors)
     pack_size = _pack_size(row["default_pack_size"], line, errors)
-    always_available = _flag(row.get("always_available", ""), line, errors)
-    aisle = _aisle(row.get("aisle"), line, errors)
+    always_available = _flag(row["always_available"], line, errors)
+    aisle = _aisle(row["aisle"], line, errors)
     if pack_size is not None and (measure_type == MeasureType.LEVEL or always_available):
-        message = _("Level and always-available ingredients have no pack size.")
+        message = _("Level and always-available foods have no pack size.")
         errors.append(RowError(line, "default_pack_size", message))
     if errors:
         return None, errors
     return (
-        IngredientRow(
+        FoodRow(
             key=row["key"],
             name_en=row["name_en"],
             name_fr=row["name_fr"],
@@ -249,16 +242,16 @@ def _ingredient(
     )
 
 
-def parse_ingredients(text: str) -> ParseResult[IngredientRow]:
-    """Read an ingredient file; bad rows are reported and left out."""
-    rows: list[IngredientRow] = []
+def parse_foods(text: str) -> ParseResult[FoodRow]:
+    """Read a food file; bad rows are reported and left out."""
+    rows: list[FoodRow] = []
     errors: list[RowError] = []
     seen: set[str] = set()
-    for line, record in read_records(text, _REQUIRED_INGREDIENT_COLUMNS):
+    for line, record in read_records(text, FOOD_COLUMNS):
         if record is None:
             errors.append(RowError(line, "row", _("This row has the wrong number of fields.")))
             continue
-        row, row_errors = _ingredient(line, record, seen)
+        row, row_errors = _food(line, record, seen)
         errors.extend(row_errors)
         if row is not None:
             rows.append(row)
@@ -295,10 +288,10 @@ def _write(columns: Sequence[str], records: Iterable[Sequence[str]]) -> str:
     return buffer.getvalue()
 
 
-def export_ingredients(rows: Iterable[IngredientRow]) -> str:
-    """Write ingredients as CSV with spreadsheet-dangerous cells escaped."""
+def export_foods(rows: Iterable[FoodRow]) -> str:
+    """Write foods as CSV with spreadsheet-dangerous cells escaped."""
     return _write(
-        INGREDIENT_COLUMNS,
+        FOOD_COLUMNS,
         (
             (
                 row.key,
@@ -312,7 +305,7 @@ def export_ingredients(rows: Iterable[IngredientRow]) -> str:
                 if row.default_pack_size is None
                 else format(row.default_pack_size.normalize(), "f"),
                 "true" if row.always_available else "false",
-                row.aisle or Aisle.OTHER.value,
+                row.aisle,
             )
             for row in rows
         ),
