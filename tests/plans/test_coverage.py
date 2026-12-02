@@ -1,6 +1,5 @@
 """Tests for what the plan lacks: a running balance over stock, and missing tools."""
 
-from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -13,6 +12,9 @@ from plans.coverage import Need, Stock
 from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, ToolInput
+from tests.factories import add_stock as stock
+from tests.factories import make_plan as plan
+from tests.factories import make_recipe
 
 D = Decimal
 
@@ -113,39 +115,6 @@ def test_output_of_another_food_is_not_used() -> None:
 
 
 # --- With the database -----------------------------------------------------------------------
-
-
-def make_recipe(
-    actor: Any, household: Any, name: str, lines: tuple[IngredientInput, ...], **kw: Any
-) -> Any:
-    data = RecipeInput(
-        name, kw.get("servings", 4), None, None, None, lines, (), kw.get("tools", ())
-    )
-    return recipe_services.create_recipe(actor=actor, household=household, data=data)
-
-
-def plan(household: Any, recipe: Any, servings: int = 4, **fields: Any) -> PlanEntry:
-    values: dict[str, Any] = {
-        "household": household,
-        "kind": Kind.COOK,
-        "recipe": recipe,
-        "title": recipe.name_en if recipe else "Meal",
-        "servings": servings,
-    }
-    values.update(fields)
-    return PlanEntry.objects.create(**values)
-
-
-def stock(actor: Any, household: Any, ingredient: Any, amount: str) -> None:
-    inventory_services.add_stock(
-        actor=actor,
-        household=household,
-        food=ingredient,
-        amount=D(amount),
-        level=None,
-        location="pantry",
-        expiry_date=date(2027, 1, 1),
-    )
 
 
 def run(household: Any) -> dict[int, coverage.Coverage]:

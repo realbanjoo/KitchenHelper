@@ -11,6 +11,7 @@ from django.db.models import RestrictedError
 from catalog.measures import MeasureType
 from catalog.models import Food
 from inventory.models import OwnedTool, StockEvent, StockItem
+from tests.factories import saved_household_food as household_food
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -19,18 +20,6 @@ def make_item(household: Any, **fields: Any) -> StockItem:
     values: dict[str, Any] = {"household": household, "location": "pantry"}
     values.update(fields)
     return StockItem.objects.create(**values)
-
-
-def household_food(household: Any, name: str = "Zaatar", **fields: Any) -> Food:
-    values: dict[str, Any] = {
-        "household": household,
-        "name_en": name,
-        "measure_type": "weight",
-        "unit": "g",
-        "default_location": "pantry",
-    }
-    values.update(fields)
-    return Food.objects.create(**values)
 
 
 def test_a_food_line_holds_an_amount(household: Any, flour: Any) -> None:
