@@ -15,7 +15,7 @@ shows the form below for the chosen food. It works with no signal: the form is q
   <p class="muted" data-picker-message role="status" hidden></p>
   <button type="button" class="secondary" data-picker-own hidden>{% trans "Add as my own food" %}</button>
 
-  <form method="post" action="{% url 'inventory:add' household_id=household.pk %}" class="stack" data-offline-queue data-add-form hidden>
+  <form method="post" action="{% url 'inventory:add' household_id=household.pk %}" class="stack" data-offline-queue data-add-form aria-labelledby="add-title" hidden>
     {% csrf_token %}
     {% trans "Add to stock" as add_label %}{% url 'inventory:stock' household_id=household.pk as stock_url %}
     {% include "core/_offline_fields.html" with offline_label=add_label offline_next=stock_url %}
@@ -23,7 +23,7 @@ shows the form below for the chosen food. It works with no signal: the form is q
     <input type="hidden" name="kh_kind" value="stock">
     <input type="hidden" name="food" value="">
     <input type="hidden" name="food_name" value="">
-    <h2 data-add-title></h2>
+    <h2 id="add-title" data-add-title></h2>
     <label data-measure-row hidden>{% trans "How is it measured?" %}
       <select name="measure_type" disabled>
         <option value="weight">{% trans "By weight (grams)" %}</option>

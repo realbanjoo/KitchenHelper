@@ -117,15 +117,23 @@
       item.appendChild(button);
       results.appendChild(item);
     });
-    if (!found.length && !navigator.onLine) {
-      message.textContent = text.offlineMessage;
-      message.hidden = false;
+    var exact = found.some(function (food) { return names(food).indexOf(query) >= 0; });
+    if (!exact && !navigator.onLine) {
+      message.textContent = found.length ? '' : text.offlineMessage;
+      message.hidden = found.length > 0;
       own.hidden = false;
     }
   }
 
   own.addEventListener('click', function () { chooseOwn(search.value.trim()); });
-  search.addEventListener('input', function () { form.hidden = true; draw(); });
+  search.addEventListener('input', function () { draw(); });
+  // The search key must not leave the page (it has no saved copy): show the results here.
+  var searchForm = search.form;
+  if (searchForm) {
+    searchForm.addEventListener('submit', function (event) {
+      if (foods.length && !navigator.onLine) { event.preventDefault(); draw(); }
+    });
+  }
   window.addEventListener('online', draw);
   window.addEventListener('offline', draw);
 

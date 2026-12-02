@@ -94,3 +94,17 @@ def test_the_picker_page_carries_the_offline_fields(signed_in: Client, household
     page = signed_in.get(url("add", household)).content.decode()
     assert "data-offline-queue" in page and 'name="kh_queue"' in page
     assert url("foods_json", household) in page
+
+
+def test_a_name_that_means_a_food_measured_another_way_is_refused(
+    signed_in: Client, household: Any, milk: Any
+) -> None:
+    response = post(signed_in, household, food_name="Milk", measure_type="weight", amount="200")
+    assert response.status_code == 200
+    assert StockItem.objects.count() == 0
+
+
+def test_a_strange_digit_in_the_food_id_is_a_404_not_a_500(
+    signed_in: Client, household: Any
+) -> None:
+    assert post(signed_in, household, food="²", amount="1").status_code == 404
