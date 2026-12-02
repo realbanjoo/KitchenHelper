@@ -144,8 +144,7 @@ not on the list can be added as your own food (the page says the catalog cannot 
 shows on the Stock page as "Not sent yet" until it is sent. Admins choose the common foods with the
 **essential** box on a catalog food (or the `essential` column of the catalog file).
 
-Good to know: a change is dated when it is sent, not when you made it. Adding your own kitchen
-tools, and anything about accounts, households or the catalog, still needs a connection. Signing out with changes waiting asks
+Good to know: a change is dated when you made it (up to 14 days back), not when it is sent. Anything about accounts, households or the catalog still needs a connection. Signing out with changes waiting asks
 first, because they would be lost; signing out removes all saved pages and ticks from the phone.
 To stop the background saving (for example to save mobile data on a shared server), set
 `KH_OFFLINE_PREFETCH=false` in `.env`; pages you open are still saved.

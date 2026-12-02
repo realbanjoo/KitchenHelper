@@ -175,6 +175,12 @@ item made offline are sent oldest first and resolve each other. Forms that make 
 adds what was typed to the waiting label ("New recipe: Milk rice"); `data-online-only` buttons
 rest while offline (they open pages that are not saved).
 
+Dating (stage E4): every queueable form carries `kh_occurred_at` (milliseconds, set at submit).
+`ProcessedRequestMiddleware` reads it through `core.clock.parse_occurred_at` (only the last 14
+days, never the future) and keeps it for the request, so `inventory.services.log_event` and
+`plans.services.finish` use `core.clock.action_time()` instead of `timezone.now()`: a replayed
+change is dated when it was made. Use `action_time()` for any new timestamp a queued action sets.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

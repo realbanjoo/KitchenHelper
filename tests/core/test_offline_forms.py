@@ -12,7 +12,13 @@ from tests.helpers import app_urls, household_url, planned_cook
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 inventory = app_urls("inventory")
-FIELDS = ('name="kh_queue"', 'name="kh_request_id"', 'name="kh_user"', 'name="kh_label"')
+FIELDS = (
+    'name="kh_queue"',
+    'name="kh_request_id"',
+    'name="kh_user"',
+    'name="kh_label"',
+    'name="kh_occurred_at"',
+)
 
 
 def has_fields(page: str) -> bool:
@@ -48,9 +54,9 @@ def test_the_tool_buttons_can_be_saved_offline(
     client.force_login(ana)
     page = client.get(inventory("tools", household)).content.decode()
     assert page.count('name="kh_queue"') >= 1 and "data-offline-queue" in page
-    # Adding a custom tool creates something, so it stays online-only.
     add_form = page.split(inventory("tool_add", household))[1].split("</form>")[0]
-    assert "kh_queue" not in add_form
+    assert "kh_queue" in add_form and 'name="kh_create"' in add_form
+    assert 'data-label-from="name"' in page
 
 
 def test_removing_a_plan_item_and_the_shopping_list_can_be_saved_offline(

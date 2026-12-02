@@ -92,6 +92,7 @@ def test_using_stock_without_signal_is_sent_once_when_back_online(
     expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
     expect(page.get_by_text("Waiting to be sent").first).to_be_visible()
     assert kitchen.amount() == Decimal(800)  # nothing reached the server yet
+    assert "kh_occurred_at=17" in page.evaluate("khQueue.all().then(q => q[0].body)")
 
     kitchen.context.set_offline(False)
     page.wait_for_function("window.khPending === 0")
@@ -279,4 +280,26 @@ def test_a_food_a_recipe_and_a_plan_item_made_offline_are_sent_in_order(
     recipe = Recipe.objects.get(name_en="Saffron rice")
     assert RecipeIngredient.objects.filter(recipe=recipe, food__name_en="Saffron mix").count() == 1
     assert PlanEntry.objects.filter(household=kitchen.household, recipe=recipe).count() == 1
+    kitchen.context.close()
+
+
+def test_a_tool_added_offline_shows_as_not_sent_and_is_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    from inventory.models import OwnedTool
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    tools = f"{kitchen.home}/tools/"
+    kitchen.save_pages_then_go_offline(tools)
+
+    page.goto(f"{kitchen.base}{tools}")
+    page.locator('form[data-label-from] input[name="name"]').fill("Whisk")
+    page.get_by_role("button", name="Add tool").click()
+    expect(page.locator(".overlay-card").get_by_text("New tool: Whisk")).to_be_visible()
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert OwnedTool.objects.filter(household=kitchen.household, custom_name="Whisk").count() == 1
     kitchen.context.close()
