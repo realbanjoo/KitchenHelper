@@ -153,7 +153,7 @@ lists which pages carry the fields, so a new one is a deliberate choice.
 `GET /h/<id>/foods.json` (`inventory.views.FoodsJsonView`, members only, ETag, `private`) holds the
 household's *working set* from `catalog.queries.working_set`: foods it has used (stock, history,
 recipes it owns or planned), its own foods, and catalog foods flagged `Food.essential` (set in the
-catalog admin or the optional `essential` CSV column; no other food is ever added). The cap is 600;
+catalog admin or the required `essential` CSV column; no other food is ever added). The cap is 600;
 used and own foods are never cut. The worker keeps it like a page (`FOODS_LIST` in `sw.js`) and
 `offline-prefetch.js` refreshes it. `core/static/core/foods.js` searches it with the server's name
 rule (no case, no accents) on the `stock/add/` page (`_add_picker.html`); the page is saved so it

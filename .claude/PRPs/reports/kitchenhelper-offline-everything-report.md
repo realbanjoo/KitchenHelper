@@ -8,7 +8,7 @@ Plan items no longer have food or stock-item choices (removed earlier), so only 
 items needed offline forms.
 
 ## What was built (by stage)
-- **E1**: `Food.essential` (catalog only; optional CSV column; admin; about 100 starter foods),
+- **E1**: `Food.essential` (catalog only; required CSV column; admin; about 100 starter foods),
   `catalog.queries.working_set` and `GET /h/<id>/foods.json` (ETag, members only, cap 600, used and
   own foods never cut), `core/static/core/foods.js` picker with the server's accent-insensitive
   matching, the offline message and "Add as my own food", `POST stock/add/` by `food` id or
@@ -34,7 +34,7 @@ Enter-key navigation, a non-ASCII digit 500, a measure mismatch and view-level r
 - The plan's `food_name`/`quantity`/`stock_item` plan forms no longer exist (removed in F4 and the
   eat-from-stock removal), so E2 covers recipe-based plan items only.
 - The review card is on the Stock page; the sync page has no card (it is not tied to one household).
-- The CSV `essential` column is optional (an old file still reads).
+- The CSV `essential` column is required like every other column (no old-format files: nothing is in production yet).
 - None other: the dish form is queueable too (it creates a food in portions on send).
 
 ## Not verified
