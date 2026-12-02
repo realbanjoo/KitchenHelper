@@ -13,6 +13,7 @@ from plans.coverage import Need, Stock
 from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, ToolInput
+from tests.helpers import buy_entry
 
 D = Decimal
 
@@ -63,6 +64,53 @@ def test_a_level_ingredient_is_short_only_when_it_is_out_or_absent() -> None:
 @pytest.mark.unit
 def test_an_empty_plan_has_nothing_missing() -> None:
     assert coverage.balance([], Stock({}, frozenset())) == {}
+
+
+def make_output(key: str, amount: str, producer: int = 1, title: str = "Rice batch") -> Any:
+    return coverage.Output(producer, key, D(amount), title)
+
+
+@pytest.mark.unit
+def test_food_a_planned_meal_prep_makes_covers_another_items_need() -> None:
+    items = [(2, [need("f:5", "200", "Cooked rice")]), (1, [])]  # the consumer comes first
+    result = coverage.walk(items, Stock({}, frozenset()), [make_output("f:5", "600")])
+    shortages, planned = result[2]
+    assert shortages == () and [(p.label, p.text, p.producer) for p in planned] == [
+        ("Cooked rice", "200 g", "Rice batch")
+    ]
+
+
+@pytest.mark.unit
+def test_planned_output_covers_what_stock_does_not_and_stock_is_used_first() -> None:
+    stock = Stock({"f:5": D(100)}, frozenset())
+    result = coverage.walk(
+        [(2, [need("f:5", "250", "Cooked rice")])], stock, [make_output("f:5", "100")]
+    )
+    shortages, planned = result[2]
+    assert [(s.missing) for s in shortages] == [D(50)]  # 100 stock + 100 planned of 250
+    assert [p.text for p in planned] == ["100 g"]
+
+
+@pytest.mark.unit
+def test_an_item_never_uses_its_own_output() -> None:
+    items = [(1, [need("f:5", "100", "Cooked rice")])]
+    result = coverage.balance(items, Stock({}, frozenset()), [make_output("f:5", "600", 1)])
+    assert [s.missing for s in result[1]] == [D(100)]
+
+
+@pytest.mark.unit
+def test_two_consumers_share_one_output_in_plan_order() -> None:
+    items = [(2, [need("f:5", "400")]), (3, [need("f:5", "400")]), (1, [])]
+    result = coverage.balance(items, Stock({}, frozenset()), [make_output("f:5", "600")])
+    assert result[2] == () and [s.missing for s in result[3]] == [D(200)]
+
+
+@pytest.mark.unit
+def test_output_of_another_food_is_not_used() -> None:
+    result = coverage.balance(
+        [(2, [need("f:5", "100")])], Stock({}, frozenset()), [make_output("f:6", "600")]
+    )
+    assert [s.missing for s in result[2]] == [D(100)]
 
 
 # --- With the database -----------------------------------------------------------------------
@@ -130,7 +178,7 @@ def test_other_kinds_and_done_items_are_not_part_of_the_balance(
     from django.utils import timezone
 
     done = plan(household, recipe, status=Status.DONE, done_at=timezone.now())
-    bought = plan(household, None, kind=Kind.BOUGHT, title="Lasagne")
+    bought = buy_entry(household, "Lasagne")
     cooking = plan(household, recipe)
     result = run(household)
     assert set(result) == {cooking.pk} and done.pk not in result and bought.pk not in result
@@ -237,5 +285,92 @@ def test_the_number_of_queries_does_not_grow_with_the_plan(
     for _ in range(8):
         plan(household, recipe)
     entries = list(PlanEntry.objects.filter(household=household).select_related("recipe"))
+    with django_assert_max_num_queries(5):
+        coverage.coverage(household, entries)
+
+
+@pytest.fixture
+def rice(db: None) -> Any:
+    from catalog.models import Food
+
+    return Food.objects.create(
+        key="cooked_rice", name_en="Cooked rice", name_fr="Riz cuit", measure_type="weight",
+        unit="g", default_location="fridge", default_shelf_life_days=3,
+    )  # fmt: skip
+
+
+@pytest.fixture
+def rice_recipes(ana: Any, household: Any, flour: Any, rice: Any) -> tuple[Any, Any]:
+    """A batch that makes 600 g of cooked rice for 4 portions, and a bowl that needs 150 g."""
+    batch = recipe_services.create_recipe(
+        actor=ana,
+        household=household,
+        data=RecipeInput(
+            "Rice batch", 4, None, None, None, (IngredientInput("Wheat flour", D(100)),), (), (),
+            output_food="Cooked rice", output_amount=D(600),
+        ),
+    )  # fmt: skip
+    bowl = make_recipe(ana, household, "Rice bowl", (IngredientInput("Cooked rice", D(150)),))
+    return batch, bowl
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_a_planned_meal_prep_covers_a_recipe_that_needs_its_food_in_either_plan_order(
+    ana: Any, household: Any, rice_recipes: tuple[Any, Any]
+) -> None:
+    batch, bowl = rice_recipes
+    first = plan(household, bowl, servings=4)  # planned before the batch is
+    prep = plan(household, batch, kind=Kind.PREP, servings=4)
+    result = run(household)
+    assert result[first.pk].short == ()
+    (source,) = result[first.pk].from_plan
+    assert (source.label, source.text, source.producer) == ("Cooked rice", "150 g", "Rice batch")
+    assert result[prep.pk].from_plan == ()
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_a_plain_cook_a_done_item_and_a_changed_portion_count_follow_the_rules(
+    ana: Any, household: Any, rice_recipes: tuple[Any, Any]
+) -> None:
+    from django.utils import timezone
+
+    batch, bowl = rice_recipes
+    plan(household, batch, kind=Kind.COOK, servings=4)  # a plain cook keeps nothing
+    plan(household, batch, kind=Kind.PREP, status=Status.DONE, done_at=timezone.now())
+    consumer = plan(household, bowl)
+    assert [s.missing for s in run(household)[consumer.pk].short] == [D(150)]
+    plan(household, batch, kind=Kind.PREP, servings=1)  # 150 g exactly
+    assert run(household)[consumer.pk].short == ()
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_the_grocery_list_shrinks_with_planned_output(
+    ana: Any, household: Any, rice_recipes: tuple[Any, Any]
+) -> None:
+    from groceries import queries
+
+    batch, bowl = rice_recipes
+    plan(household, bowl)
+    assert [line.label for line in queries.grocery_list(household).ingredients] == ["Cooked rice"]
+    plan(household, batch, kind=Kind.PREP)
+    labels = {line.label for line in queries.grocery_list(household).ingredients}
+    assert labels == {"Wheat flour"}  # the batch needs flour; the rice is covered
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_the_coverage_query_count_does_not_grow_with_planned_output(
+    ana: Any, household: Any, rice_recipes: tuple[Any, Any], django_assert_max_num_queries: Any
+) -> None:
+    batch, bowl = rice_recipes
+    for _ in range(4):
+        plan(household, batch, kind=Kind.PREP)
+        plan(household, bowl)
+    entries = list(
+        PlanEntry.objects.filter(household=household).select_related("recipe__output_food")
+    )
     with django_assert_max_num_queries(5):
         coverage.coverage(household, entries)

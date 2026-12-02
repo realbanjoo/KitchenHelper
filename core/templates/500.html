@@ -1,0 +1,21 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% trans "Something went wrong" %} · KitchenHelper</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem 1rem; line-height: 1.5;
+           background: #fbf6ec; color: #2b2118; }
+    main { max-width: 32rem; margin: 0 auto; }
+    @media (prefers-color-scheme: dark) { body { background: #16120e; color: #f3ebdd; } a { color: #9ad3ad; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{% trans "Something went wrong" %}</h1>
+    <p>{% trans "The problem is on our side and your data is safe. Please try again in a minute." %}</p>
+    <p><a href="/">{% trans "Back to the start" %}</a></p>
+  </main>
+</body>
+</html>

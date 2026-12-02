@@ -2,12 +2,14 @@
 {% load i18n %}
 {% block title %}{% blocktrans with name=suggestion.entry.title %}Cooked: {{ name }}{% endblocktrans %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
+  {% blocktrans with name=suggestion.entry.title asvar offline_title %}Cooked: {{ name }}{% endblocktrans %}
   {% include "core/_crumb.html" with href=back_url label=back_label %}
   <h1>{% blocktrans with name=suggestion.entry.title %}Cooked: {{ name }}{% endblocktrans %}</h1>
   <p class="muted">{% trans "Check what you used. Nothing changes in your stock until you save." %}</p>
 
-  <form method="post" class="stack cook-form">
+  <form method="post" class="stack cook-form" data-offline-queue>
     {% csrf_token %}
+    {% include "core/_offline_fields.html" with offline_label=offline_title offline_next=back_url %}
     {{ form.suggested_for }}{{ form.lines }}
     {% if form.errors %}
       <div class="form-error" role="alert">

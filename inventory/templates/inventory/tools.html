@@ -15,12 +15,12 @@
         <span class="badge">{% if row.owned %}{% trans "Owned" %}{% else %}{% trans "Missing" %}{% endif %}</span>
       </span>
       {% if row.custom %}
-        <form method="post" action="{% url 'inventory:tool_remove' household_id=household.pk tool_id=row.owned_id %}" class="inline-form">
-          {% csrf_token %}<button type="submit" class="quiet danger-text">{% trans "Remove tool" %}</button>
+        <form method="post" action="{% url 'inventory:tool_remove' household_id=household.pk tool_id=row.owned_id %}" class="inline-form" data-offline-queue>
+          {% csrf_token %}{% blocktrans with name=row.label asvar tool_label %}Remove the tool {{ name }}{% endblocktrans %}{% url 'inventory:tools' household_id=household.pk as tools_url %}{% include "core/_offline_fields.html" with offline_label=tool_label offline_next=tools_url %}<button type="submit" class="quiet danger-text">{% trans "Remove tool" %}</button>
         </form>
       {% else %}
-        <form method="post" action="{% url 'inventory:tool_toggle' household_id=household.pk key=row.key %}" class="inline-form">
-          {% csrf_token %}<button type="submit"{% if row.owned %} class="secondary"{% endif %}>{% if row.owned %}{% trans "Mark as missing" %}{% else %}{% trans "Mark as owned" %}{% endif %}</button>
+        <form method="post" action="{% url 'inventory:tool_toggle' household_id=household.pk key=row.key %}" class="inline-form" data-offline-queue>
+          {% csrf_token %}{% if row.owned %}{% blocktrans with name=row.label asvar tool_label %}Mark {{ name }} as missing{% endblocktrans %}{% else %}{% blocktrans with name=row.label asvar tool_label %}Mark {{ name }} as owned{% endblocktrans %}{% endif %}{% url 'inventory:tools' household_id=household.pk as tools_url %}{% include "core/_offline_fields.html" with offline_label=tool_label offline_next=tools_url %}<button type="submit"{% if row.owned %} class="secondary"{% endif %}>{% if row.owned %}{% trans "Mark as missing" %}{% else %}{% trans "Mark as owned" %}{% endif %}</button>
         </form>
       {% endif %}
     </div>

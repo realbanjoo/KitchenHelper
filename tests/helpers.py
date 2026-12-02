@@ -41,3 +41,38 @@ def recipe_output(**fields: Any) -> dict[str, Any]:
         default_location="fridge",
     )
     return {"output_food": food, "output_amount": 4, **fields}
+
+
+def buy_food(household: Any, name: str = "Pizza") -> Any:
+    """A household food measured in portions, to plan buying (or to add as a bought item)."""
+    from catalog.models import Food
+
+    found, _ = Food.objects.get_or_create(
+        household=household,
+        name_en=name,
+        defaults={
+            "measure_type": "portions",
+            "unit": "portion",
+            "default_location": "fridge",
+        },
+    )
+    return found
+
+
+def buy_entry(household: Any, name: str = "Pizza", amount: str = "2", **fields: Any) -> Any:
+    """A planned "buy food" item, built directly."""
+    from decimal import Decimal
+
+    from plans.models import Kind, PlanEntry
+
+    food = buy_food(household, name)
+    values: dict[str, Any] = {
+        "household": household,
+        "kind": Kind.BUY,
+        "food": food,
+        "quantity": Decimal(amount),
+        "title": name,
+        "servings": 1,
+    }
+    values.update(fields)
+    return PlanEntry.objects.create(**values)
