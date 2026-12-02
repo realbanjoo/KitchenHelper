@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:44+0000\n"
+"POT-Creation-Date: 2026-12-02 10:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -263,7 +263,6 @@ msgstr "L’unité de ce type de mesure est %(unit)s."
 msgid "Unknown storage place."
 msgstr "Lieu de rangement inconnu."
 
-#| msgid "Level and always-available ingredients have no pack size."
 msgid "Level and always-available foods have no pack size."
 msgstr ""
 "Les aliments par niveau ou toujours disponibles n'ont pas de taille de "
@@ -943,7 +942,6 @@ msgstr ""
 "Seul votre foyer le voit. Un administrateur pourra l'ajouter à la liste "
 "commune plus tard."
 
-#| msgid "Create household"
 msgid "Create food"
 msgstr "Créer l'aliment"
 
@@ -1120,25 +1118,22 @@ msgstr ""
 msgid "Give the dish a name."
 msgstr "Donnez un nom au plat."
 
-#| msgid "You already have a recipe with this name."
-msgid ""
-"You already have a food with this name that is not counted in portions."
-msgstr "Vous avez déjà un aliment de ce nom qui n'est pas compté en portions."
+msgid "You already have something with this name."
+msgstr "Vous avez déjà quelque chose avec ce nom."
 
 msgid "Give it a name."
 msgstr "Donnez-lui un nom."
 
-#| msgid "You have as many custom tools as are allowed."
 msgid "You have as many foods of your own as are allowed."
 msgstr "Vous avez autant d'aliments à vous que permis."
 
-msgid "You already have something with this name."
-msgstr "Vous avez déjà quelque chose avec ce nom."
+#| msgid "That tool is already in the list: tick it there."
+msgid "That food is already in the shared list: search for it."
+msgstr "Cet aliment est déjà dans la liste commune : cherchez-le."
 
 msgid "That item is no longer in your stock."
 msgstr "Cet article n'est plus dans votre stock."
 
-#| msgid "What did you buy?"
 msgid "Which food did you buy?"
 msgstr "Quel aliment avez-vous acheté ?"
 
@@ -1148,7 +1143,6 @@ msgstr "Rechercher"
 msgid "No match."
 msgstr "Aucun résultat."
 
-#| msgid "Add a tool that is not in the list"
 msgid "Add food that is not in the list"
 msgstr "Ajouter un aliment qui n'est pas dans la liste"
 
@@ -1530,7 +1524,6 @@ msgstr ""
 "Vous avez changé les portions ? Appuyez une fois sur Entrée ou sur Marquer "
 "comme cuisiné pour recalculer les quantités, puis vérifiez-les."
 
-#| msgid "Amount used"
 msgid "Food used"
 msgstr "Aliments utilisés"
 
@@ -1538,7 +1531,6 @@ msgstr "Aliments utilisés"
 msgid "In stock: %(text)s"
 msgstr "En stock : %(text)s"
 
-#| msgid "This recipe has no ingredients to take from stock."
 msgid "This recipe has no food to take from stock."
 msgstr "Cette recette n'a aucun aliment à prendre dans le stock."
 
@@ -1633,7 +1625,6 @@ msgstr "Retiré du planning."
 msgid "Done."
 msgstr "Fait."
 
-#| msgid "This ingredient is measured by feel: no amount."
 msgid "This food is measured by feel: no amount."
 msgstr "Cet aliment se mesure au jugé : pas de quantité."
 
@@ -1760,7 +1751,6 @@ msgstr ""
 " recette."
 
 #, python-format
-#| msgid "Unknown tool: %(key)s"
 msgid "Unknown food: %(key)s"
 msgstr "Aliment inconnu : %(key)s"
 
@@ -1777,9 +1767,6 @@ msgid "Unknown tool: %(key)s"
 msgstr "Outil inconnu : %(key)s"
 
 #, python-format
-#| msgid ""
-#| "“%(name)s” is not in the ingredient list. Pick one from the suggestions, or "
-#| "add it as a custom item first."
 msgid ""
 "“%(name)s” is not in the food list. Pick one from the suggestions, or add it"
 " as a food of your own first."
@@ -1799,12 +1786,10 @@ msgid "Use a number below 10 million with at most 3 decimals."
 msgstr "Utilisez un nombre inférieur à 10 millions avec 3 décimales au plus."
 
 #, python-format
-#| msgid "A recipe can have up to %(max)d tools."
 msgid "A recipe can have up to %(max)d food lines."
 msgstr "Une recette peut avoir jusqu'à %(max)d lignes d'aliments."
 
 #, python-format
-#| msgid "Tool %(n)d: "
 msgid "Food %(n)d: "
 msgstr "Aliment %(n)d : "
 
@@ -1892,6 +1877,10 @@ msgstr ""
 msgid "Plan this"
 msgstr "Planifier"
 
+#| msgid "Food"
+msgid "Foods"
+msgstr "Aliments"
+
 msgid "Fewer servings"
 msgstr "Moins de portions"
 
@@ -1908,7 +1897,6 @@ msgstr "Plus de portions"
 msgid "Back to %(n)s"
 msgstr "Revenir à %(n)s"
 
-#| msgid "No households yet"
 msgid "No food yet."
 msgstr "Aucun aliment pour l'instant."
 
@@ -1943,7 +1931,6 @@ msgstr ""
 "dose à l'œil."
 
 #, python-format
-#| msgid "Tool %(n)s"
 msgid "Food %(n)s"
 msgstr "Aliment %(n)s"
 
