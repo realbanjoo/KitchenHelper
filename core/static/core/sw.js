@@ -49,9 +49,19 @@ function clearPages() {
   );
 }
 
+// Pages that create or change things, kept because the change can be saved offline. Plan "add"
+// is one page per kind (?kind=cook or ?kind=prep).
+const SAVED_FORMS =
+  /^\/h\/[0-9a-f-]{36}\/(stock\/add\/|stock\/\d+\/edit\/|plan\/add\/|plan\/\d+\/edit\/)$/;
+const PLAN_KINDS = ["cook", "prep"];
+
 function isSavedPage(url) {
-  if (url.pathname.endsWith("/stock/add/")) {
-    return [...url.searchParams.keys()].length === 0; // the picker page works offline
+  if (SAVED_FORMS.test(url.pathname)) {
+    const names = [...url.searchParams.keys()];
+    if (!url.pathname.endsWith("/plan/add/")) {
+      return names.length === 0;
+    }
+    return names.length === 0 || (names.length === 1 && PLAN_KINDS.includes(url.searchParams.get("kind")));
   }
   if (!SAVED_PAGE.test(url.pathname) || NEVER_SAVED.test(url.pathname)) {
     return false;
@@ -63,7 +73,13 @@ function isSavedPage(url) {
 function pageKey(url) {
   // The grouping choice is part of the page; nothing else in the address matters.
   const group = url.searchParams.get("group");
-  return url.origin + url.pathname + (group ? "?group=" + encodeURIComponent(group) : "");
+  const kind = url.pathname.endsWith("/plan/add/") ? url.searchParams.get("kind") : null;
+  return (
+    url.origin +
+    url.pathname +
+    (group ? "?group=" + encodeURIComponent(group) : "") +
+    (kind ? "?kind=" + encodeURIComponent(kind) : "")
+  );
 }
 
 function isHtml(response) {

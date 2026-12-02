@@ -331,3 +331,15 @@ def test_an_item_covered_by_another_items_output_says_so(
     page = client.get(url("plan", household)).content.decode()
     assert "Cooked rice: 150 g from your plan (Rice batch)" in page
     assert "Covered by your stock and your plan" in page
+
+
+def test_the_kind_can_come_in_the_posted_fields_for_a_replayed_add(
+    client: Client, ana: Any, household: Any, bread: Any
+) -> None:
+    """A change saved offline is sent to the bare address: the kind travels in the body."""
+    client.force_login(ana)
+    response = client.post(
+        url("add", household), {"kind": "cook", "recipe_name": "Pain de campagne", "servings": "4"}
+    )
+    assert response.status_code == 302
+    assert PlanEntry.objects.filter(household=household, kind="cook").count() == 1

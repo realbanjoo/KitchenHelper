@@ -69,7 +69,7 @@ class Kitchen:
         paths = [f"{self.home}/stock/", *action_pages]
         for path in paths:
             page.goto(f"{self.base}{path}")
-        wait_until_saved(page, paths)
+        wait_until_saved(page, [path.split("?")[0] for path in paths])
         page.goto(f"{self.base}{self.home}/stock/")
         self.context.set_offline(True)
 
@@ -181,4 +181,37 @@ def test_adding_stock_offline_from_the_saved_foods_is_sent_once(
     page.wait_for_timeout(500)
     assert StockItem.objects.count() == 3  # the milk, 500 ml more milk, the jam: each once
     assert Food.objects.filter(name_en__iexact="Grandma jam").count() == 1
+    kitchen.context.close()
+
+
+def test_planning_and_editing_stock_offline_are_each_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    from plans.models import PlanEntry
+    from recipes.models import Recipe
+    from tests.helpers import recipe_output
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    Recipe.objects.create(household=kitchen.household, name_en="Pancakes", **recipe_output())
+    plan_add = f"{kitchen.home}/plan/add/"
+    edit = f"{kitchen.home}/stock/{kitchen.item.pk}/edit/"
+    kitchen.save_pages_then_go_offline(f"{kitchen.home}/plan/", f"{plan_add}?kind=cook", edit)
+
+    page.goto(f"{kitchen.base}{plan_add}?kind=cook")
+    page.locator('input[name="recipe_name"]').fill("pancakes")
+    page.get_by_role("button", name="Add to the plan").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+
+    page.goto(f"{kitchen.base}{edit}")
+    page.locator('input[name="amount"]').fill("700")
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("2 changes waiting to be sent")).to_be_visible()
+    assert PlanEntry.objects.count() == 0 and kitchen.amount() == Decimal(800)
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert PlanEntry.objects.filter(household=kitchen.household).count() == 1
+    assert kitchen.amount() == Decimal(700)
     kitchen.context.close()

@@ -287,6 +287,8 @@ class ItemView(StockPageView):
 
 
 class StockEditView(ItemView):
+    offline_queue = True
+
     def _form(self, item: StockItem, data: Any = None) -> StockEntryForm:
         initial = {
             "amount": plain_decimal(item.amount) if item.amount is not None else None,

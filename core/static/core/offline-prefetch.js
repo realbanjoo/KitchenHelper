@@ -9,7 +9,7 @@
   var WANTED = new RegExp(
     '^/households/$|^/sync/$|^/h/' + ID + '/(' +
     '(stock|recipes|plan|groceries|tools|more)/|stock/history/|recipes/\\d+/|' +
-    'stock/\\d+/(used|move|discard)/|stock/add/|plan/\\d+/(cook|remove)/)$|^/h/' + ID + '/foods\\.json$'
+    'stock/\\d+/(used|move|discard)/|stock/add/|stock/\\d+/edit/|plan/add/|plan/\\d+/(cook|remove|edit)/)$|^/h/' + ID + '/foods\\.json$'
   );
   var MAX_PAGES = 120;
   var FRESH_MS = 15 * 60 * 1000;
@@ -23,8 +23,11 @@
     var found = [];
     root.querySelectorAll('.site-nav a[href], .tabs a[href], main a[href]').forEach(function (link) {
       var url = new URL(link.getAttribute('href'), location.href);
-      if (url.origin === location.origin && WANTED.test(url.pathname) && found.indexOf(url.pathname) < 0) {
-        found.push(url.pathname);
+      // The plan's "add" page is one page per kind of item.
+      var kind = /\/plan\/add\/$/.test(url.pathname) && /^\?kind=(cook|prep)$/.test(url.search) ? url.search : '';
+      var path = url.pathname + kind;
+      if (url.origin === location.origin && WANTED.test(url.pathname) && found.indexOf(path) < 0) {
+        found.push(path);
       }
     });
     return found;

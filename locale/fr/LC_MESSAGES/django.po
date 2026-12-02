@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 19:57+0000\n"
+"POT-Creation-Date: 2026-12-02 20:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1465,6 +1465,11 @@ msgstr "Vous avez autant d'aliments à vous que permis."
 msgid "That food is already in the shared list: search for it."
 msgstr "Cet aliment est déjà dans la liste commune : cherchez-le."
 
+#, fuzzy, python-format
+#| msgid "%(name)s is measured by feel, so it has no amount."
+msgid "%(name)s is measured differently from what you entered."
+msgstr "%(name)s ne se mesure pas comme ce que vous avez indiqué."
+
 msgid "That item is no longer in your stock."
 msgstr "Cet article n'est plus dans votre stock."
 
@@ -1909,9 +1914,6 @@ msgstr "Aliment à ranger, endroit %(n)s"
 
 msgid "Mark as cooked"
 msgstr "Marquer comme cuisiné"
-
-msgid "You have no prepared dishes in your stock yet."
-msgstr "Vous n'avez pas encore de plat préparé dans votre stock."
 
 msgid "Items take from your stock in the order they were added."
 msgstr ""
