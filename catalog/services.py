@@ -49,6 +49,14 @@ def food_to_row(food: Food) -> FoodRow:
     )
 
 
+_MEASURE_FIELDS = ("measure_type", "unit", "always_available")
+
+
+def food_is_used(food: Food) -> bool:
+    """True when stock or a recipe line refers to the food (its measure must then stay as it is)."""
+    return food.stock_lines.exists() or food.recipe_lines.exists()
+
+
 @transaction.atomic
 def apply_foods(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResult:
     """Add new catalog foods; change existing ones only when ``update_existing`` is true."""
@@ -60,8 +68,10 @@ def apply_foods(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResul
         if current is None:
             to_create.append(Food(key=row.key, **_food_fields(row)))
         elif update_existing:
+            frozen = _MEASURE_FIELDS if food_is_used(current) else ()
             for name, value in _food_fields(row).items():
-                setattr(current, name, value)
+                if name not in frozen:
+                    setattr(current, name, value)
             current.save()
             updated += 1
         else:

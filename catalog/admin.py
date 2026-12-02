@@ -31,6 +31,7 @@ from catalog.services import (
     ApplyResult,
     apply_foods,
     apply_tools,
+    food_is_used,
     food_rows_from_db,
     tool_rows_from_db,
 )
@@ -168,6 +169,20 @@ class FoodAdmin(CatalogAdmin):
     )
     list_filter = ("measure_type", "default_location", "always_available", "aisle")
     ordering = ("key",)
+    exclude = ("household",)
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Food]:
+        """Only catalog foods: a household's own foods are not the admin's to edit here."""
+        return super().get_queryset(request).filter(household__isnull=True)
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: Model | None = None
+    ) -> list[str] | tuple[str, ...]:
+        """A food in use keeps its measure: changing it would reinterpret stock and recipes."""
+        fields = list(super().get_readonly_fields(request, obj))
+        if isinstance(obj, Food) and food_is_used(obj):
+            fields += ["measure_type", "unit", "always_available"]
+        return fields
 
     @staticmethod
     def parse(text: str) -> ParseResult[FoodRow]:

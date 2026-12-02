@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -183,29 +184,54 @@ def add_stock(
     return item
 
 
-def dish_food(*, actor: User, household: Household, name: str, location: str = "fridge") -> Food:
-    """The household's food of this name counted in portions, created the first time it is used."""
+def _catalog_food_named(name: str) -> Food | None:
+    """The catalog food with this name in either language, ignoring case."""
+    return (
+        Food.objects.filter(household__isnull=True)
+        .filter(Q(name_en__iexact=name) | Q(name_fr__iexact=name))
+        .first()
+    )
+
+
+def dish_food(
+    *,
+    actor: User,
+    household: Household,
+    name: str,
+    location: str = "fridge",
+    aliases: tuple[str, ...] = (),
+) -> Food:
+    """The food of this name counted in portions, created the first time it is used.
+
+    A catalog food counted in portions is used as it is. When the name is already taken by a food
+    measured another way (catalog or the household's own), the dish becomes "<name> (dish)", so
+    cooking or shopping never fails on a name. ``aliases`` are other names of the same dish (a
+    recipe's name in the other language): an existing household dish under one of them is reused.
+    """
     check_access(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give the dish a name."))
-    found = Food.objects.filter(household=household, name_en__iexact=cleaned).first()
-    if found is None:
-        try:
-            return create_food(
-                actor=actor,
+    label = cleaned
+    for _attempt in range(1, 50):
+        for candidate in (label, *aliases):
+            catalog = _catalog_food_named(candidate)
+            if catalog is not None and catalog.measure_type == MeasureType.PORTIONS:
+                return catalog
+            own = Food.objects.filter(household=household, name_en__iexact=candidate).first()
+            if own is not None and own.measure_type == MeasureType.PORTIONS:
+                return own
+        taken = (
+            _catalog_food_named(label) is not None
+            or Food.objects.filter(household=household, name_en__iexact=label).exists()
+        )
+        if not taken:
+            return _new_food(
                 household=household,
-                name=cleaned,
+                name=label,
                 measure_type=MeasureType.PORTIONS,
                 default_location=location,
             )
-        except DuplicateNameError:  # a concurrent request created it just now: use that one
-            found = Food.objects.filter(household=household, name_en__iexact=cleaned).first()
-            if found is None:
-                raise
-    if found.measure_type != MeasureType.PORTIONS:
-        raise DuplicateNameError(
-            _("You already have a food with this name that is not counted in portions.")
-        )
-    return found
+        label = f"{cleaned} ({_('dish')}{'' if _attempt == 1 else f' {_attempt}'})"
+    raise DuplicateNameError(_("You already have something with this name."))
 
 
 @transaction.atomic
@@ -272,6 +298,30 @@ def edit_stock(
     return current
 
 
+def _new_food(
+    *,
+    household: Household,
+    name: str,
+    measure_type: MeasureType,
+    default_location: str = StorageLocation.PANTRY.value,
+    default_shelf_life_days: int | None = None,
+    aisle: str = Aisle.OTHER.value,
+) -> Food:
+    try:
+        with transaction.atomic():
+            return Food.objects.create(
+                household=household,
+                name_en=name,
+                measure_type=measure_type.value,
+                unit=UNIT_FOR[measure_type],
+                default_location=valid_location(default_location),
+                default_shelf_life_days=default_shelf_life_days,
+                aisle=valid_aisle(aisle),
+            )
+    except IntegrityError:
+        raise DuplicateNameError(_("You already have something with this name.")) from None
+
+
 @transaction.atomic
 def create_food(
     *,
@@ -290,19 +340,16 @@ def create_food(
         raise LimitReachedError(_("You have as many foods of your own as are allowed."))
     if Food.objects.filter(household=household, name_en__iexact=cleaned).exists():
         raise DuplicateNameError(_("You already have something with this name."))
-    try:
-        with transaction.atomic():
-            return Food.objects.create(
-                household=household,
-                name_en=cleaned,
-                measure_type=measure_type.value,
-                unit=UNIT_FOR[measure_type],
-                default_location=valid_location(default_location),
-                default_shelf_life_days=default_shelf_life_days,
-                aisle=valid_aisle(aisle),
-            )
-    except IntegrityError:
-        raise DuplicateNameError(_("You already have something with this name.")) from None
+    if _catalog_food_named(cleaned) is not None:
+        raise DuplicateNameError(_("That food is already in the shared list: search for it."))
+    return _new_food(
+        household=household,
+        name=cleaned,
+        measure_type=measure_type,
+        default_location=default_location,
+        default_shelf_life_days=default_shelf_life_days,
+        aisle=aisle,
+    )
 
 
 def unit_of(item: StockItem) -> str:

@@ -63,7 +63,7 @@ def test_level_and_always_available_foods_have_no_pack_size(
 def test_both_names_are_required_in_forms() -> None:
     with pytest.raises(ValidationError) as error:
         make_food(name_fr="").full_clean()
-    assert "catalog_food_has_key_and_both_names" in str(error.value)
+    assert "food_catalog_or_household_shape" in str(error.value)
 
 
 def test_both_names_are_required_in_the_database() -> None:

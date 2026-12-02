@@ -109,7 +109,7 @@ class DishAddView(StockPageView):
             Food.objects.filter(
                 household=self.household, measure_type=MeasureType.PORTIONS, pk=int(known_id)
             ).first()
-            if known_id.isascii() and known_id.isdigit()
+            if known_id.isascii() and known_id.isdigit() and len(known_id) < 12
             else None
         )
         if known is not None:

@@ -90,21 +90,9 @@ def _recipe_of(entry: PlanEntry) -> Recipe:
     return entry.recipe
 
 
-def _item_of(line: RecipeIngredient) -> Food:
-    return line.food
-
-
-def _is_always_available(item: Food) -> bool:
-    return item.always_available
-
-
-def _name_of(item: Food) -> str:
-    return item.display_name
-
-
 def _recipe_lines(recipe: Recipe) -> list[RecipeIngredient]:
     found = recipe.ingredients.select_related("food")
-    return [line for line in found.order_by("position") if _item_of(line) is not None]
+    return list(found.order_by("position"))
 
 
 def _scaled(line: RecipeIngredient, recipe: Recipe, servings: int) -> Decimal | None:
@@ -130,14 +118,16 @@ def cook_suggestion(
     stock = stock_of(household)
     lines: list[LineSuggestion] = []
     for line in _recipe_lines(recipe):
-        item = _item_of(line)
-        if item is None or _is_always_available(item):
+        item = line.food
+        if item.always_available:
             continue
         measure = MeasureType(item.measure_type)
         key = stock_key(line.food_id)
         in_stock = None if measure is MeasureType.LEVEL else stock.amounts.get(key, ZERO)
         amount = None if measure is MeasureType.LEVEL else _scaled(line, recipe, wanted)
-        lines.append(LineSuggestion(line.pk, _name_of(item), amount, item.unit, measure, in_stock))
+        lines.append(
+            LineSuggestion(line.pk, item.display_name, amount, item.unit, measure, in_stock)
+        )
     return Suggestion(
         entry, recipe, wanted, tuple(lines), default_stored(recipe, entry.kind, wanted)
     )
@@ -284,7 +274,7 @@ def _use_food(
     item = line.food
     if item.always_available:
         return [], []
-    label = _name_of(item)
+    label = item.display_name
     if _is_level(line):
         if line.pk not in data.level_steps:
             return [], []

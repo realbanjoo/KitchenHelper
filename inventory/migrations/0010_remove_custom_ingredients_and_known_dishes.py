@@ -5,7 +5,7 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("inventory", "0008_stock_of_food"),
+        ("inventory", "0009_stock_of_food"),
         ("recipes", "0002_recipe_lines_use_food"),
     ]
 

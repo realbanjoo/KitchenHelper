@@ -180,3 +180,38 @@ def test_the_import_page_has_the_safe_check_button_first_so_enter_never_imports(
 def test_enter_in_the_form_without_pressing_import_only_checks(admin_client: Client) -> None:
     response = admin_client.post(import_url(), {"file": csv_file(FLOUR, RICE)})
     assert response.status_code == 200 and Food.objects.count() == 0
+
+
+def test_the_food_admin_lists_catalog_foods_only(admin_client: Client, household: Any) -> None:
+    from catalog.models import Food
+
+    make_flour()
+    Food.objects.create(
+        household=household, name_en="Zaatar", measure_type="weight", unit="g",
+        default_location="pantry",
+    )  # fmt: skip
+    page = admin_client.get(reverse("admin:catalog_food_changelist")).content.decode()
+    assert "Wheat flour" in page and "Zaatar" not in page
+
+
+def test_a_food_in_use_keeps_its_measure_in_the_admin_and_in_imports(
+    admin_client: Client, household: Any, ana: Any
+) -> None:
+    from decimal import Decimal
+
+    from catalog.csv_io import parse_foods
+    from catalog.models import Food
+    from catalog.services import apply_foods
+    from inventory import services as inventory_services
+
+    flour = make_flour()
+    inventory_services.add_stock(
+        actor=ana, household=household, food=flour, amount=Decimal(5), level=None,
+        location="pantry", expiry_date=None,
+    )  # fmt: skip
+    page = admin_client.get(reverse("admin:catalog_food_change", args=[flour.pk])).content.decode()
+    assert 'name="measure_type"' not in page  # read-only while stock uses it
+    changed = "flour,Flour,Farine,level,level,pantry,,,false,pantry"
+    apply_foods(parse_foods(f"{HEADER}\n{changed}\n").rows, update_existing=True)
+    again = Food.objects.get(pk=flour.pk)
+    assert (again.measure_type, again.unit, again.name_en) == ("weight", "g", "Flour")

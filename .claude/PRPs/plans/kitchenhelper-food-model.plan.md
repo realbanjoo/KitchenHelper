@@ -210,6 +210,10 @@ Also before F1 ships: run the migrations on a copy of the preview database (`bac
 | PR #32 and F1 conflict | Medium | Rework | Merge #32 first; F1 starts from main |
 | Portion foods blur the quantity model | Low | Odd amounts | `portions` behaves exactly like today's dish portions; no conversions |
 
+## Progress
+- **F1 (food model): implemented** (see `.claude/PRPs/reports/kitchenhelper-food-model-f1-report.md`). Not yet in F1, moved to F2: the **complete** catalog (output foods for the 12 recipes and the cooked staples' recipes); F1 converts the starter files to the new format and checks every recipe line against `foods.csv`.
+- F2 (recipe outputs) and F3 (buy food, planned cooked food): not started.
+
 ## Notes
 - This supersedes the Part B section of `kitchenhelper-smart-suggestions.plan.md` (outputs on recipes, planned output in the balance); that plan's Part A is done (PR #32).
 - An earlier sentence in the PRD says there is "no link between recipes": still true. A recipe links to foods (inputs and an output), never to another recipe.

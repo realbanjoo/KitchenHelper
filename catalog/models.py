@@ -91,12 +91,15 @@ class Food(models.Model):
         ordering = ["key", "name_en"]
         constraints = [
             models.CheckConstraint(
-                condition=~models.Q(name_en="") | ~models.Q(name_fr=""), name="food_has_a_name"
-            ),
-            models.CheckConstraint(
-                condition=models.Q(household__isnull=False)
-                | (~models.Q(name_en="") & ~models.Q(name_fr="") & models.Q(key__isnull=False)),
-                name="catalog_food_has_key_and_both_names",
+                condition=(models.Q(household__isnull=False) & ~models.Q(name_en=""))
+                | (
+                    models.Q(household__isnull=True)
+                    & ~models.Q(name_en="")
+                    & ~models.Q(name_fr="")
+                    & models.Q(key__isnull=False)
+                    & ~models.Q(key="")
+                ),
+                name="food_catalog_or_household_shape",
             ),
             models.CheckConstraint(
                 condition=models.Q(household__isnull=True) | models.Q(key__isnull=True),

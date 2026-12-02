@@ -8,22 +8,36 @@ from django.db import migrations, models
 logger = logging.getLogger(__name__)
 
 
-def discard_custom_lines(apps, schema_editor):  # type: ignore[no-untyped-def]
-    """Custom ingredients are gone and are not converted (food-model plan, D15)."""
-    RecipeIngredient = apps.get_model("recipes", "RecipeIngredient")
-    removed = RecipeIngredient.objects.filter(custom_ingredient__isnull=False).delete()[0]
-    logger.warning("food migration removed %d recipe lines using custom ingredients", removed)
+def discard_recipes_using_custom_ingredients(apps, schema_editor):  # type: ignore[no-untyped-def]
+    """Household recipes that use a custom ingredient cannot be converted: remove them whole.
+
+    Custom ingredients are gone (food-model plan, D15). A recipe with some of its lines missing
+    would cook the wrong thing, so the recipe and the plan items for it go.
+    """
+    Recipe = apps.get_model("recipes", "Recipe")
+    PlanEntry = apps.get_model("plans", "PlanEntry")
+    affected = Recipe.objects.filter(ingredients__custom_ingredient__isnull=False).distinct()
+    ids = list(affected.values_list("pk", flat=True))
+    plan_items = PlanEntry.objects.filter(recipe_id__in=ids).delete()[0]
+    recipes = Recipe.objects.filter(pk__in=ids).delete()[0]
+    logger.warning(
+        "food migration removed %d recipes using custom ingredients and %d plan items",
+        len(ids),
+        plan_items,
+    )
+    logger.debug("rows deleted with the recipes: %d", recipes)
 
 
 class Migration(migrations.Migration):
     dependencies = [
         ("catalog", "0004_food_households_and_portions"),
-        ("inventory", "0008_stock_of_food"),
+        ("inventory", "0009_stock_of_food"),
+        ("plans", "0001_initial"),
         ("recipes", "0001_initial"),
     ]
 
     operations = [
-        migrations.RunPython(discard_custom_lines, migrations.RunPython.noop),
+        migrations.RunPython(discard_recipes_using_custom_ingredients, migrations.RunPython.noop),
         migrations.RemoveConstraint(
             model_name="recipeingredient", name="recipe_line_one_ingredient"
         ),

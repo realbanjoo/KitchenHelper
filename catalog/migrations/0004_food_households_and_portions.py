@@ -74,21 +74,18 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="food",
             constraint=models.CheckConstraint(
-                condition=models.Q(("name_en", ""), _negated=True)
-                | models.Q(("name_fr", ""), _negated=True),
-                name="food_has_a_name",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="food",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("household__isnull", False))
+                condition=(
+                    models.Q(("household__isnull", False))
+                    & models.Q(("name_en", ""), _negated=True)
+                )
                 | (
-                    models.Q(("name_en", ""), _negated=True)
+                    models.Q(("household__isnull", True))
+                    & models.Q(("name_en", ""), _negated=True)
                     & models.Q(("name_fr", ""), _negated=True)
                     & models.Q(("key__isnull", False))
+                    & models.Q(("key", ""), _negated=True)
                 ),
-                name="catalog_food_has_key_and_both_names",
+                name="food_catalog_or_household_shape",
             ),
         ),
         migrations.AddConstraint(

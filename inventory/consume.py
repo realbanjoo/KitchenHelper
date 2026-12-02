@@ -137,7 +137,13 @@ def add_prepared(
 ) -> StockItem:
     """Store portions of a dish cooked from a recipe (it is not a bought dish)."""
     check_access(actor=actor, household=household)
-    food = dish_food(actor=actor, household=household, name=name, location=location)
+    food = dish_food(
+        actor=actor,
+        household=household,
+        name=name,
+        location=location,
+        aliases=tuple(n for n in (recipe.name_en, recipe.name_fr) if n),
+    )
     quantity = validated_quantity(MeasureType.PORTIONS, portions, None)
     place = valid_location(location)
     ensure_room_for_stock(household)

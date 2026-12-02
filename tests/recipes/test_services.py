@@ -88,8 +88,15 @@ def test_a_households_custom_ingredient_is_found_but_another_households_is_not(
 def test_the_catalog_wins_when_a_custom_item_has_the_same_name(
     ana: Any, household: Any, flour: Any
 ) -> None:
-    inventory_services.create_food(
-        actor=ana, household=household, name="Wheat flour", measure_type=MeasureType.COUNT
+    from catalog.models import Food
+
+    # The service refuses this name now, but a clash can still exist (a catalog seeded later).
+    Food.objects.create(
+        household=household,
+        name_en="Wheat flour",
+        measure_type="count",
+        unit="item",
+        default_location="pantry",
     )
     assert services.Names(household).food("Wheat flour") == flour
 

@@ -56,6 +56,11 @@ def test_the_catalog_survives_and_household_data_is_removed() -> None:
         household=household, kind="cook", recipe=recipe, title="Pasta", servings=2
     )
     plan_model.objects.create(household=household, kind="bought", title="Pizza", servings=2)
+    bread = recipe_model.objects.create(household=household, name_en="Bread", servings=2)
+    line_model.objects.create(recipe=bread, position=1, ingredient=flour, quantity=300)
+    plan_model.objects.create(
+        household=household, kind="cook", recipe=bread, title="Bread", servings=2
+    )
     flour_id = flour.pk
 
     new = migrate(
@@ -71,7 +76,10 @@ def test_the_catalog_survives_and_household_data_is_removed() -> None:
         "pantry",
     )
     assert new.get_model("inventory", "StockItem").objects.count() == 0
+    # A recipe that used a custom ingredient goes whole, with its plan item; the others stay.
+    recipes = new.get_model("recipes", "Recipe").objects.all()
+    assert [recipe.name_en for recipe in recipes] == ["Bread"]
     lines = new.get_model("recipes", "RecipeIngredient").objects.all()
     assert [(line.food_id, line.position) for line in lines] == [(flour_id, 1)]
     plan = new.get_model("plans", "PlanEntry").objects.all()
-    assert [entry.kind for entry in plan] == ["cook"]
+    assert [(entry.kind, entry.title) for entry in plan] == [("cook", "Bread")]

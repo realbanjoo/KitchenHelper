@@ -183,23 +183,6 @@ def test_adding_a_dish_stores_portions_of_a_household_food_of_that_name(
     assert Food.objects.filter(household=household).count() == 1
 
 
-def test_a_dish_cannot_reuse_the_name_of_a_food_that_is_not_counted_in_portions(
-    ana: Any, household: Any
-) -> None:
-    services.create_food(
-        actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
-    )
-    with pytest.raises(DuplicateNameError):
-        services.add_dish(
-            actor=ana,
-            household=household,
-            name="zaatar",
-            portions=Decimal(1),
-            location="fridge",
-            expiry_date=None,
-        )
-
-
 def test_a_dish_needs_a_name_and_a_positive_number_of_portions(ana: Any, household: Any) -> None:
     for name, portions in (("", Decimal(1)), ("Soup", Decimal(0)), ("Soup", Decimal("-2"))):
         with pytest.raises(InvalidQuantityError):
@@ -339,3 +322,75 @@ def test_a_dish_created_by_a_concurrent_request_is_reused_not_an_error(
         expiry_date=None,
     )
     assert Food.objects.filter(household=household).count() == 1
+
+
+# --- Names of foods and dishes: clashes never block cooking or shopping ---
+
+
+def test_a_dish_whose_name_is_a_food_measured_another_way_gets_a_dish_suffix(
+    ana: Any, household: Any
+) -> None:
+    services.create_food(
+        actor=ana, household=household, name="Pesto", measure_type=MeasureType.WEIGHT
+    )
+    dish = services.add_dish(
+        actor=ana,
+        household=household,
+        name="Pesto",
+        portions=Decimal(2),
+        location="fridge",
+        expiry_date=None,
+    )
+    assert dish.food.name_en == "Pesto (dish)" and dish.food.measure_type == "portions"
+    again = services.add_dish(
+        actor=ana,
+        household=household,
+        name="pesto",
+        portions=Decimal(1),
+        location="fridge",
+        expiry_date=None,
+    )
+    assert again.food == dish.food  # reused, not a third food
+
+
+def test_a_food_of_your_own_cannot_copy_a_catalog_name_in_either_language(
+    ana: Any, household: Any, flour: Any
+) -> None:
+    for name in ("wheat flour", "FARINE DE BLÉ".replace("É", "é")):
+        with pytest.raises(DuplicateNameError):
+            services.create_food(
+                actor=ana, household=household, name=name, measure_type=MeasureType.WEIGHT
+            )
+
+
+def test_a_dish_named_like_a_catalog_dish_uses_the_catalog_food(ana: Any, household: Any) -> None:
+    lasagne = Food.objects.create(
+        key="lasagne", name_en="Lasagne", name_fr="Lasagnes", measure_type="portions",
+        unit="portion", default_location="fridge",
+    )  # fmt: skip
+    dish = services.add_dish(
+        actor=ana,
+        household=household,
+        name="lasagnes",
+        portions=Decimal(2),
+        location="fridge",
+        expiry_date=None,
+    )
+    assert dish.food == lasagne
+
+
+def test_dishes_do_not_count_against_the_limit_of_foods_a_household_can_create(
+    ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(services, "MAX_HOUSEHOLD_FOODS", 1)
+    services.create_food(
+        actor=ana, household=household, name="Zaatar", measure_type=MeasureType.WEIGHT
+    )
+    services.add_dish(
+        actor=ana,
+        household=household,
+        name="Soup",
+        portions=Decimal(1),
+        location="fridge",
+        expiry_date=None,
+    )
