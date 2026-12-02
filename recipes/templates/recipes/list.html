@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% trans "Recipes" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{% trans "Recipes" %}</h1>
@@ -18,7 +18,7 @@
     {% endfor %}
   </nav>
 
-  {% if rows %}<div class="card-grid">{% endif %}
+  <div class="card-grid" data-overlay="recipe" data-overlay-label="{% trans 'Not sent yet' %}">
   {% for row in rows %}
     <a class="card card-link" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}">
       <span><span class="card-title">{{ row.label }}</span> <span class="badge">{% if row.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span></span>
@@ -33,5 +33,6 @@
       </div>
     {% endif %}
   {% endfor %}
-  {% if rows %}</div>{% endif %}
+  </div>
+  <script src="{% static 'core/offline-overlay.js' %}" defer></script>
 {% endblock %}

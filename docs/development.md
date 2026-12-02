@@ -168,6 +168,13 @@ creating or editing pages that are kept anyway (`stock/add/`, `stock/<id>/edit/`
 with `?kind=cook|prep`, `plan/<id>/edit/`). The queue sends to the bare path, so anything that
 the address carried must also be in the body: the plan add form posts `kind` as a field.
 
+Recipes (stage E3): the recipe form, copy, delete and the "food of your own" form are queued too.
+Ingredient, tool and recipe references are **names**, so a food, a recipe using it and a plan
+item made offline are sent oldest first and resolve each other. Forms that make something carry
+`kh_create` (not locked while waiting) and `kh_kind` (overlay card); `data-label-from="name"`
+adds what was typed to the waiting label ("New recipe: Milk rice"); `data-online-only` buttons
+rest while offline (they open pages that are not saved).
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

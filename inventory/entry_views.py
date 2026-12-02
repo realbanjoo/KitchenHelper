@@ -35,6 +35,10 @@ class FoodCreateView(StockPageView):
             back_url=from_recipe
             or reverse("inventory:add", kwargs={"household_id": self.household.pk}),
             back_label=_("Your recipe") if from_recipe else _("Add to stock"),
+            offline_label=_("New food"),
+            offline_next=from_recipe or self.stock_url,
+            offline_creates=True,
+            label_from="name",
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:

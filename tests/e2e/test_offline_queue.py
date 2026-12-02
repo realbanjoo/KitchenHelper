@@ -215,3 +215,68 @@ def test_planning_and_editing_stock_offline_are_each_sent_once(
     assert PlanEntry.objects.filter(household=kitchen.household).count() == 1
     assert kitchen.amount() == Decimal(700)
     kitchen.context.close()
+
+
+def test_a_recipe_written_offline_shows_as_not_sent_and_is_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    from recipes.models import Recipe
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    new = f"{kitchen.home}/recipes/new/"
+    kitchen.save_pages_then_go_offline(f"{kitchen.home}/recipes/", new)
+
+    page.goto(f"{kitchen.base}{new}")
+    page.locator('input[name="name"]').fill("Milk rice")
+    page.locator('input[name="ing-0-food"]').fill("Milk")
+    page.locator('input[name="ing-0-amount"]').fill("500")
+    assert page.get_by_role("button", name="Save and add more rows").is_disabled()
+    page.get_by_role("button", name="Save recipe").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+    expect(page.locator(".overlay-card").get_by_text("New recipe: Milk rice")).to_be_visible()
+    assert not Recipe.objects.filter(name_en="Milk rice").exists()
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert Recipe.objects.filter(name_en="Milk rice").count() == 1
+    kitchen.context.close()
+
+
+def test_a_food_a_recipe_and_a_plan_item_made_offline_are_sent_in_order(
+    browser: Browser, live_server: Any
+) -> None:
+    from plans.models import PlanEntry
+    from recipes.models import Recipe, RecipeIngredient
+
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    home = kitchen.home
+    food_new, recipe_new = f"{home}/stock/food/new/", f"{home}/recipes/new/"
+    plan_add = f"{home}/plan/add/"
+    kitchen.save_pages_then_go_offline(
+        f"{home}/plan/", f"{home}/recipes/", food_new, recipe_new, f"{plan_add}?kind=cook"
+    )
+
+    page.goto(f"{kitchen.base}{food_new}")
+    page.locator('input[name="name"]').fill("Saffron mix")
+    page.locator('select[name="measure_type"]').select_option("weight")
+    page.get_by_role("button", name="Create and add to stock").click()
+    page.goto(f"{kitchen.base}{recipe_new}")
+    page.locator('input[name="name"]').fill("Saffron rice")
+    page.locator('input[name="ing-0-food"]').fill("Saffron mix")
+    page.locator('input[name="ing-0-amount"]').fill("5")
+    page.get_by_role("button", name="Save recipe").click()
+    page.goto(f"{kitchen.base}{plan_add}?kind=cook")
+    page.locator('input[name="recipe_name"]').fill("Saffron rice")
+    page.get_by_role("button", name="Add to the plan").click()
+    expect(page.get_by_text("3 changes waiting to be sent")).to_be_visible()
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    recipe = Recipe.objects.get(name_en="Saffron rice")
+    assert RecipeIngredient.objects.filter(recipe=recipe, food__name_en="Saffron mix").count() == 1
+    assert PlanEntry.objects.filter(household=kitchen.household, recipe=recipe).count() == 1
+    kitchen.context.close()

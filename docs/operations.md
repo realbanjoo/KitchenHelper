@@ -131,6 +131,10 @@ sent one by one, in order, and each is applied once even if the connection drops
 If one can no longer be applied (the item was removed, the list changed, there is not enough
 stock any more) it stays on the **Changes to send** page with the reason until you dismiss it.
 
+**Recipes work offline too.** Write, change, copy or delete a recipe, or add a food of your own;
+a recipe can use a food you added offline and be planned, all in one go. They show as "Not sent
+yet" and are sent in the order you made them.
+
 **Planning and editing stock work offline too.** Add a recipe to the plan, change or remove a
 plan item, or edit a stock line; each is kept and sent when the signal is back.
 
@@ -140,8 +144,8 @@ not on the list can be added as your own food (the page says the catalog cannot 
 shows on the Stock page as "Not sent yet" until it is sent. Admins choose the common foods with the
 **essential** box on a catalog food (or the `essential` column of the catalog file).
 
-Good to know: a change is dated when it is sent, not when you made it. Creating or editing things
-(recipes) still needs a connection. Signing out with changes waiting asks
+Good to know: a change is dated when it is sent, not when you made it. Adding your own kitchen
+tools, and anything about accounts, households or the catalog, still needs a connection. Signing out with changes waiting asks
 first, because they would be lost; signing out removes all saved pages and ticks from the phone.
 To stop the background saving (for example to save mobile data on a shared server), set
 `KH_OFFLINE_PREFETCH=false` in `.env`; pages you open are still saved.
