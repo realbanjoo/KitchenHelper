@@ -133,6 +133,20 @@ offline needs its path in `SAVED_PAGE` and in `WANTED` (`offline-prefetch.js`), 
 side effects. Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
 off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`.
 
+### Making an action work offline
+
+A quick action (one tap or one short form, an existing item, no search or creation) can be saved
+on the phone when there is no signal. To allow one: add `data-offline-queue` to its form and
+`{% include "core/_offline_fields.html" with offline_label=... offline_next=... %}` inside it
+(`offline_next` is the saved page to return to); for a stock action set `offline_queue = True` on
+its view. The worker (`sendOrKeep` in `sw.js`) keeps a POST to `/h/<id>/...` that failed for lack
+of signal and carries `kh_queue=1`; `offline-queue.js` shows it as waiting and sends it with the
+`kh_request_id` the form got when it was submitted. `ProcessedRequestMiddleware` applies a request
+id once: it is kept only when the request redirected, so refusals and errors can be sent again.
+Replay goes through the normal view, so every rule in `services.py` still applies; a replay that
+is refused, shows a warning or re-shows the form is kept as failed. `tests/core/test_offline_forms.py`
+lists which pages carry the fields, so a new one is a deliberate choice.
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

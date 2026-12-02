@@ -102,8 +102,17 @@ quietly refreshes them in the background whenever you are online. Without signal
 a banner says when the copy was saved, and you can tick items on the grocery list (ticks stay on
 the phone). The installed app opens on your list of households.
 
-**Things you change still need a connection** for now: saving, using stock, moving, throwing away
-and so on fail without signal. Signing out removes all saved pages and ticks from the phone.
+**Quick actions work offline too**: use, move or throw away stock; mark a plan item done, eaten,
+cooked or removed; mark a tool owned or missing; save your shopping. Without signal the change is
+kept on the phone, the item shows "Waiting to be sent", and a link at the top of the page counts
+what is waiting (it opens the **Changes to send** page). When the signal is back the changes are
+sent one by one, in order, and each is applied once even if the connection drops while sending.
+If one can no longer be applied (the item was removed, the list changed, there is not enough
+stock any more) it stays on the **Changes to send** page with the reason until you dismiss it.
+
+Good to know: a change is dated when it is sent, not when you made it. Creating or editing things
+(adding stock, plan items, recipes) still needs a connection. Signing out with changes waiting asks
+first, because they would be lost; signing out removes all saved pages and ticks from the phone.
 To stop the background saving (for example to save mobile data on a shared server), set
 `KH_OFFLINE_PREFETCH=false` in `.env`; pages you open are still saved.
 
