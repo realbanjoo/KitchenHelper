@@ -24,13 +24,13 @@ Design decisions made to carry those out (flag any you disagree with):
 - D9: `RecipeIngredient.food` replaces `ingredient` + `custom_ingredient`. `Recipe.output_food` (required) and `Recipe.output_amount` (> 0, in the food's unit, for the recipe's stated servings, scaled like lines); a level food cannot be an output.
 - D10: **default output**: a recipe form pre-fills "makes a new food named like the recipe, in portions, amount = servings"; the author can pick any visible food instead (rice: 600 g). Creating a recipe creates that household food when the default is kept.
 - D11: planned output feeds the balance for **meal prep** items (they exist to keep food); a plain **cook** is eaten now, so its output defaults to 0 stored and does not count as future stock. Both store whatever the cook confirms. Documented on the plan page.
-- D12: catalog files stay readable: `ingredients.csv` is read as foods (an optional `foods.csv` name is also accepted and preferred; optional `aisle`); `recipes.csv` gains optional `output_food_key` and `output_amount`; a catalog recipe without them gets a catalog food created from the recipe (key = recipe key, portions, amount = servings) so old files still load.
+- D12 (user, 2026-12-02): **no backward compatibility for now, and the catalog must be complete.** The catalog files change format and are all updated here: `foods.csv` replaces `ingredients.csv` (columns as today plus required `aisle`), `recipes.csv` gains required `output_food_key` and `output_amount`, `recipe_ingredients.csv` uses `food_key`. Old-format files are rejected with a clear error, not read. "Complete" means the starter catalog is internally consistent and validated by a test: every recipe line and every recipe output refers to a catalog food, every food has both names, an aisle, a place and a shelf life where sensible, every recipe has an output, and every food used or produced exists. The 12 recipes get their output foods; the catalog is extended with any food a recipe needs.
 - D13: name lookup for recipe lines resolves catalog foods first, then the household's own (existing behaviour kept); a household food with the same name as a catalog food is allowed.
-- D14: **no compatibility aliases** (`Ingredient`, `CustomIngredient`, `StockKind`) are kept: all code and tests are updated.
-- D15: because this migrates real data, the rollout note is: **take a backup before deploying F1** (the nightly backup exists; run it on demand first) and keep the previous image until the migration is verified.
+- D14: **no compatibility anywhere**: no aliases (`Ingredient`, `CustomIngredient`, `StockKind`), no old-format catalog files, no dual-write, **no data migration of existing households' data** (D15).
+- D15: with no compatibility, **existing stock, recipes' custom lines, history and plans on already deployed instances (previews) are discarded** by the F1 migration (it empties the tables that cannot be converted, then reshapes them), and the catalog is re-seeded from the new files. Catalog foods keep their ids where the key matches; household data does not survive. Rollout: take a backup first anyway (the nightly backup exists, run it on demand), tell the friends before deploying, and say so in the PR description. **Confirm this with the requester when F1 is opened.**
 
 ## Metadata
-- **Complexity**: XL (about 90 files touched, tests included; 3 PRs; 3 migration sets with data migrations)
+- **Complexity**: XL (about 90 files touched, tests included; 3 PRs; schema migrations only, no data conversion)
 - **Source PRD**: `.claude/PRPs/prds/kitchenhelper.prd.md`
 - **PRD Phase**: 6 Smart suggestions, part B (replaces the "makes amount" plan; Part A is PR #32)
 - **Depends on**: PR #32 merged (it touches `plans/coverage.py` and `suggestions/`)
@@ -72,7 +72,7 @@ Plan item shows: "Cooked rice: from your plan (Rice batch)"
 
 ## Patterns to Mirror
 - Catalog-or-household rows with a nullable `household`: `recipes.models.Recipe` (names, `name_for`, `is_catalog`, `visible()` query).
-- Expand, backfill, contract migrations in one release: add nullable columns, copy data, then make them required and drop the old (Django `RunPython` with `apps.get_model`, idempotent, batched). Mirror `inventory/migrations/0006_backfill_event_ingredient.py` for the backfill style.
+- Plain schema migrations with explicit, logged `RunPython` deletes where data cannot be converted (D15); `catalog/migrations/0002_ingredient_aisle.py` is the style for adding a column.
 - Services start with `check_access`, atomic, keyword-only; views thin; field names from identity, never position.
 - Migration tests with Django's `MigrationExecutor` (migrate to the old state, create rows, migrate forward, assert).
 - i18n pipeline helpers; every new string in English and French.
@@ -88,28 +88,29 @@ Plan item shows: "Cooked rice: from your plan (Rice batch)"
 - No unit conversion between foods or between portions and grams (an output amount is in its own food's unit).
 - No nutrition, barcode, brand or price data on foods.
 - No merging of a household food into the catalog (Phase 8 does that).
-- No compatibility aliases for the old names; no dual-write period.
+- No compatibility: no aliases, no old-format catalog files, no conversion of existing household data.
 - No recipe workbook import/export (still a follow-up).
 - No per-entry choice of which lot to use (still expiry order).
 
 ## Stage F1: the food model (PR 1)
 Behaviour stays the same except wording and one list; the point is the unified data.
 
-#### Task F1.1: Migration tests first
-- **ACTION**: `tests/migrations/test_food_merge.py` using `MigrationExecutor`: build the **old** schema state with a catalog ingredient, a custom ingredient, three stock lines (ingredient, custom, dish "Lasagne" twice with different case and household), stock events, a recipe line using each kind, a known dish, plan entries; migrate forward; assert: catalog food ids unchanged; each custom ingredient became a household food with its measure, place, shelf life, aisle; dishes became one household portions food per (household, lowercase name) and both lines point at it; events keep `item_name` and point to the food; recipe lines point to the right food; `KnownDish` rows became foods or were already covered; nothing lost, counts equal; re-running is safe; two households with the same custom name stay separate.
-- **VALIDATE**: fails first (no migration yet).
+#### Task F1.1: Schema tests first
+- **ACTION**: `tests/catalog/test_food_model.py` and `tests/inventory/test_models.py`: a catalog food needs both names and a unique key; a household food needs one name, no key, and a unique lowercase name per household (the same name in two households is fine); `portions` is a measure with unit `portion`; a stock line has one `food`; amount xor level and non-negative amounts still hold; a recipe line has one `food`.
+- **VALIDATE**: fails first.
 
-#### Task F1.2: Schema, expand
-- **ACTION**: `catalog` 0003 renames `Ingredient` to `Food`, adds `household` (nullable FK, `related_name="foods"`), makes `key` nullable, replaces the unique key and non-blank name constraints with the conditional ones (D6), adds measure type `portions`. `inventory`/`recipes` expand migrations add nullable `food` FKs (`StockItem`, `StockEvent`, `RecipeIngredient`) next to the old columns.
-- **GOTCHA**: `RenameModel` renames the table and repoints FKs in other apps; run `makemigrations --check` after. SQLite needs the table rebuild (Django does it); PostgreSQL renames in place. Keep `related_name`s unique.
+#### Task F1.2: Migrations (no data conversion, D15)
+- **ACTION**: `catalog` 0003 renames `Ingredient` to `Food` (table `catalog_food`), adds `household` (nullable FK, `related_name="foods"`), makes `key` nullable, swaps the key and name constraints for the conditional ones (D6), adds measure type `portions`. `inventory` migration: deletes stock lines, stock events and known dishes (tables that cannot be converted), then drops `kind`, `ingredient`, `custom_ingredient`, `name` from `StockItem`, adds `StockItem.food` (not null), replaces `StockEvent.ingredient` by `food`, drops `CustomIngredient` and `KnownDish`. `recipes` migration: deletes household recipe lines that point at custom ingredients, replaces the two line FKs with `food`. `plans`: deletes plan entries that point at removed stock lines (bought and eat-from-stock entries) and keeps recipe entries.
+- **GOTCHA**: `RenameModel` repoints FKs in other apps; run `makemigrations --check`. SQLite rebuilds the table, PostgreSQL renames in place. The delete steps are explicit `RunPython` operations with a comment saying why, and a log line with the counts. Keep `related_name`s unique.
+- **VALIDATE**: `uv run python manage.py migrate` on a scratch database that already holds old-schema data succeeds and leaves the catalog foods in place.
 
-#### Task F1.3: Backfill
-- **ACTION**: one `RunPython`, batched and idempotent, per the test in F1.1: ingredient FKs copy to `food` (same id); custom ingredients create household foods (name in `name_en`, measure and defaults copied, `aisle` copied) and map ids in memory; dish names create one household portions food per (household, lower(name)) with a default place `fridge`; events, recipe lines and stock lines get `food`; known dishes without a stock line become foods too (so quick re-entry keeps working).
-- **VALIDATE**: F1.1 passes; run it twice.
+#### Task F1.3: Catalog files and seeding
+- **ACTION**: the new formats (D12): `foods.csv`, `recipes.csv` with outputs, `recipe_ingredients.csv` with `food_key`; seeding reads only these (an old file gives an error naming the missing column); `seed_catalog` loads foods first, then tools, then recipes; the admin import/export follow.
+- **TESTS**: old-format files are rejected with a clear message; new files round-trip; every error case reports its line and field.
 
-#### Task F1.4: Contract
-- **ACTION**: make `food` non-null on `StockItem` and `RecipeIngredient`, drop `kind`, `ingredient`, `custom_ingredient`, `name` from `StockItem`, `ingredient`/`custom_ingredient` from `RecipeIngredient` and `StockEvent.ingredient`, drop `CustomIngredient` and `KnownDish`; new constraints: `stock_amount_xor_level` and non-negative stay; `recipe_line_food` replaces the one-ingredient check.
-- **GOTCHA**: update the constraint names referenced in tests; check `inventory/admin.py` and `recipes/admin.py` registrations.
+#### Task F1.4: Complete starter catalog
+- **ACTION**: rewrite `starter-catalog/` to the new format: `foods.csv` (the 117 ingredients, aisles already set), plus every food the recipes need that is missing, plus one output food per recipe (portions) and the cooked staples (`cooked_rice`, `cooked_pasta`) with recipes that make them; `recipes.csv` outputs; `recipe_ingredients.csv` keys renamed; README rewritten.
+- **TESTS** (`tests/catalog/test_starter_catalog.py`): the whole folder seeds with no error; every recipe line food and every recipe output food is a catalog food; no recipe without an output; every food has both names, a valid aisle, place and measure; every food that is not an output or always-available is used by at least one recipe or is a plain pantry item (reported, not failed); keys unique; French names have no leftover English placeholders (a short allow-list for words that are the same in both).
 
 #### Task F1.5: Code, module by module (each step keeps `./scripts/checks.sh` green)
 - **ACTION**, in this order, running the module's tests after each:
@@ -129,15 +130,15 @@ Behaviour stays the same except wording and one list; the point is the unified d
 - i18n (Food/Aliment, portions), `docs/development.md` (new "Food" section replacing ingredient notes), `starter-catalog/README.md`, PRD decisions log and quantity model, report; reviewers `django-reviewer` (migrations first), `database-reviewer`, `a11y-architect`; **backup note in the PR description**.
 
 ## Stage F2: recipes produce food (PR 2)
-#### Task F2.1: Fields and backfill (tests first)
-- `Recipe.output_food` (FK `PROTECT`, required after backfill), `output_amount` (`DecimalField(10,3)`, > 0 constraint). Backfill: every recipe gets an output: catalog recipes a **catalog** food (key = recipe key, names from the recipe, portions, aisle other) and household recipes a **household** food named like the recipe (portions); amount = servings.
-- Tests: backfill per recipe kind, constraint, level food refused as output, `PROTECT` stops deleting a food that a recipe makes, copying a recipe copies the output (a new household food if the original was a catalog one).
+#### Task F2.1: Fields (tests first)
+- `Recipe.output_food` (FK `PROTECT`, required) and `output_amount` (`DecimalField(10,3)`, > 0 constraint); no backfill (D12, D15: existing recipes are re-seeded or recreated). Migration deletes household recipes that have no output (they cannot be converted) and adds the columns.
+- Tests: constraint, level food refused as output, `PROTECT` stops deleting a food that a recipe makes, copying a recipe copies the output (a new household food if the original output was a catalog food), a catalog recipe with a household food as output or line is refused.
 
 #### Task F2.2: Recipe service, form, page
 - Output section pre-filled with "new food named like the recipe, portions, servings" (D10); can pick any visible food and an amount; catalog recipes may only use catalog foods; creating a recipe with the default creates the household food (unique name handling: add a number if taken). Detail page: "Makes 4 portions of Lasagne". Field errors follow the existing pattern.
 
 #### Task F2.3: Catalog files
-- `recipes.csv` optional `output_food_key`, `output_amount` (both or neither; the key must be a catalog food; level and always-available refused); missing -> food created from the recipe (D12). Starter catalog: add output foods for the 12 recipes (portions) and `cooked_rice` as the output of a "Cooked rice" recipe (4 servings, 600 g); update the README. Old files still load (test).
+- Outputs are already in the new catalog files (F1.3, F1.4): this task adds the validation in `recipes.seeding` (output food must be a catalog food, level and always-available refused, amount > 0, a recipe whose line or output food is missing is skipped with a row error naming it) and checks the complete catalog test still passes with the real recipe rules.
 
 #### Task F2.4: Cooking stores the output
 - `cook_suggestion` gains `output` (food, amount scaled to the portions cooked, place, expiry from `keeps_days` else the food's shelf life); plain cook pre-fills 0, meal prep pre-fills the full amount (D11); the existing "portions to keep, split between places" rows become output rows of that food; `cook_entry` stores through `add_stock` (records `accepted_default`), keeps `source_recipe`; history shows "Added" with the translated food name; all or nothing.
@@ -145,8 +146,8 @@ Behaviour stays the same except wording and one list; the point is the unified d
 
 ## Stage F3: buy food and planned cooked food (PR 3)
 #### Task F3.1: Buy food (tests first)
-- `Kind.BUY` replaces `BOUGHT`: `PlanEntry.food` FK + `quantity` (amount in the food's unit; for portions foods the portions); migration converts `BOUGHT` entries (title -> a household portions food, servings -> quantity). The add form: search any food, amount with its unit. The grocery list shows buy items in a "To buy" line "planned" and the checklist records them (stock line of that food, entry done); the old "Ready meals" section is removed (they are foods now). Eat-from-stock stays for foods in stock (`kind=stock`).
-- Tests: add, edit, remove, listed on the grocery list, recorded through the checklist (all or nothing, stale protection unchanged), converted old entries, French labels.
+- `Kind.BUY` replaces `BOUGHT`: `PlanEntry.food` FK + `quantity` (amount in the food's unit; for portions foods the portions); the migration deletes existing `BOUGHT` entries (D15). The add form: search any food, amount with its unit. The grocery list shows buy items in a "To buy" line "planned" and the checklist records them (stock line of that food, entry done); the old "Ready meals" section is removed (they are foods now). Eat-from-stock stays for foods in stock (`kind=stock`).
+- Tests: add, edit, remove, listed on the grocery list, recorded through the checklist (all or nothing, stale protection unchanged), French labels.
 
 #### Task F3.2: Planned cooked food in the balance
 - `balance(items, stock, outputs)` (design from the earlier plan): meal prep outputs form a future pool per food; an item never uses its own output; stock first, then planned output; shortages on what remains; `Coverage.from_plan` lines; the grocery list shrinks accordingly.
@@ -159,7 +160,8 @@ Behaviour stays the same except wording and one list; the point is the unified d
 ## Testing Strategy
 | Test | Expected |
 |---|---|
-| migration (old state -> forward) | no row lost, ids kept, custom and dish foods created, events and lines linked |
+| schema and migrations | household tables reshaped, catalog foods kept, constraints hold |
+| complete catalog | every recipe line and output is a catalog food; both names; aisles |
 | household isolation | another household's foods never listed, searched, or usable |
 | unique names | per household, case-insensitive; catalog key unique |
 | catalog recipe rules | lines and output must be catalog foods |
@@ -170,8 +172,7 @@ Behaviour stays the same except wording and one list; the point is the unified d
 | wording | EN and FR, no "ingredient" / "dish" left in screens |
 
 ### Edge Cases Checklist
-- [ ] Two custom ingredients with the same name in different households; a dish named like a catalog food
-- [ ] A dish and a custom ingredient with the same name in one household (merge or suffix, decided in the migration and tested)
+- [ ] The same food name in two households; a household food named like a catalog food
 - [ ] A recipe deleted while planned; a food deleted while in use (PROTECT)
 - [ ] 2,000 stock lines and 500 household foods limits kept
 - [ ] PostgreSQL and SQLite both migrate (CI runs SQLite; add a PostgreSQL migration run before release)
@@ -184,21 +185,21 @@ uv run python manage.py makemigrations --check --dry-run
 ./scripts/checks.sh
 uv run pytest -m e2e -q
 ```
-Also before F1 ships: run the migrations on a copy of the preview database (`backups` module restore into a scratch directory) and compare row counts.
+Also before F1 ships: run the migrations on a copy of the preview database (`backups` module restore into a scratch directory) and check that the catalog survives and the household tables are empty as intended.
 
 ## Acceptance Criteria
-- [ ] F1: one Food model; every screen says food; stock, recipes, plan, grocery list and suggestions work on it; migration verified on a copy of real data
-- [ ] F2: every recipe has an output food; catalog recipes use catalog foods only; cooking stores the output
+- [ ] F1: one Food model; every screen says food; stock, recipes, plan, grocery list and suggestions work on it; the new complete catalog seeds cleanly; migration run on a copy of the preview database
+- [ ] F2: every recipe has an output food; catalog recipes use catalog foods only; cooking stores the output; the starter catalog stays complete
 - [ ] F3: buy food from the plan; planned meal prep output covers other recipes' needs and the grocery list
 - [ ] No leftover `Ingredient`, `CustomIngredient`, `StockKind`, `KnownDish` in code or tests; French complete; 320 px clean; ruff, mypy, bandit clean; coverage at least 80%
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Data migration loses or mislinks rows | Medium | Households lose stock history | Tests on old-state fixtures, idempotent backfill, count checks, backup before deploy, rehearsal on a copy |
+| Existing household data on deployed instances is discarded (D15) | Certain | Friends lose stock, history and plans | Requester accepted no compatibility; confirm at F1; backup first; announce before deploying |
 | Very large diff hides regressions | High | Bugs ship | One module at a time with tests green after each; three PRs; reviewers on migrations first |
-| Catalog repository (external) lacks new columns | Medium | Seeding errors | All new columns optional; old files create outputs automatically |
-| Name clashes when merging dishes and custom foods | Medium | Duplicate or merged foods | Defined rule (suffix on clash), tested |
+| The external catalog repository still has old-format files | Certain | Seeding stops with an error | Replace its files with the new starter catalog at the same time as deploying F1; the error names the missing column |
+| Catalog gaps (a recipe needing a missing food) | Medium | Recipe fails to seed | The complete-catalog test fails the build instead |
 | PR #32 and F1 conflict | Medium | Rework | Merge #32 first; F1 starts from main |
 | Portion foods blur the quantity model | Low | Odd amounts | `portions` behaves exactly like today's dish portions; no conversions |
 
