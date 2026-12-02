@@ -148,6 +148,21 @@ Replay goes through the normal view, so every rule in `services.py` still applie
 is refused, shows a warning or re-shows the form is kept as failed. `tests/core/test_offline_forms.py`
 lists which pages carry the fields, so a new one is a deliberate choice.
 
+### The saved food list and adding stock offline
+
+`GET /h/<id>/foods.json` (`inventory.views.FoodsJsonView`, members only, ETag, `private`) holds the
+household's *working set* from `catalog.queries.working_set`: foods it has used (stock, history,
+recipes it owns or planned), its own foods, and catalog foods flagged `Food.essential` (set in the
+catalog admin or the optional `essential` CSV column; no other food is ever added). The cap is 600;
+used and own foods are never cut. The worker keeps it like a page (`FOODS_LIST` in `sw.js`) and
+`offline-prefetch.js` refreshes it. `core/static/core/foods.js` searches it with the server's name
+rule (no case, no accents) on the `stock/add/` page (`_add_picker.html`); the page is saved so it
+opens offline. `POST stock/add/` takes `food` (an id) or `food_name` + `measure_type` (a food made
+on the phone: `inventory.services.food_by_name` finds the catalog or own food first, otherwise the
+view creates an own food), so one rule set serves online and offline. A form that **creates**
+something carries `kh_create=1` (it must not lock its own page while waiting) and `kh_kind` (the
+`offline-overlay.js` card "Not sent yet" on the list marked `data-overlay`).
+
 ## Errors and logging
 
 - Raise `DomainError` subclasses for rule violations; the message is safe to show a user.

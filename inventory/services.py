@@ -8,13 +8,14 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
 from catalog.models import Aisle, Food
+from core.i18n import normalize
 from households import services as household_services
 from households.models import Household
 from inventory.errors import (
@@ -350,6 +351,22 @@ def create_food(
         default_shelf_life_days=default_shelf_life_days,
         aisle=aisle,
     )
+
+
+def food_by_name(*, actor: User, household: Household, name: str) -> Food | None:
+    """The food this household would mean by ``name``: the catalog's or its own, accents and
+    case ignored, in either language. None when there is no such food."""
+    check_access(actor=actor, household=household)
+    wanted = normalize(name)
+    if not wanted:
+        return None
+    rows = Food.objects.filter(Q(household__isnull=True) | Q(household=household)).order_by(
+        F("household").asc(nulls_first=True), "pk"
+    )
+    for food in rows:  # catalog foods first: a custom food named like one is the catalog's
+        if wanted in (normalize(food.name_en), normalize(food.name_fr)):
+            return food
+    return None
 
 
 def unit_of(item: StockItem) -> str:

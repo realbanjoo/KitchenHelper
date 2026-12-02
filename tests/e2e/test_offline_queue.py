@@ -148,3 +148,37 @@ def test_signing_out_offline_is_refused_and_keeps_the_changes(
     assert asked and "back online" in asked[0]  # signing out needs the server
     assert page.evaluate("khQueue.all().then(q => q.length)") == 1  # nothing was wiped
     kitchen.context.close()
+
+
+def test_adding_stock_offline_from_the_saved_foods_is_sent_once(
+    browser: Browser, live_server: Any
+) -> None:
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    add = f"{kitchen.home}/stock/add/"
+    kitchen.save_pages_then_go_offline(add, f"{kitchen.home}/foods.json")
+
+    page.goto(f"{kitchen.base}{add}")
+    page.locator('input[name="q"]').fill("lait")  # the French name finds the milk
+    page.get_by_role("button", name="Milk").click()
+    page.locator('[data-add-form] input[name="amount"]').fill("500")
+    page.locator("[data-add-form]").get_by_role("button", name="Add to stock").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+    expect(page.locator(".overlay-card").get_by_text("Not sent yet")).to_be_visible()
+
+    page.goto(f"{kitchen.base}{add}")
+    page.locator('input[name="q"]').fill("grandma jam")
+    expect(page.get_by_text("You are offline, so the catalog cannot be searched.")).to_be_visible()
+    page.get_by_role("button", name="Add as my own food").click()
+    page.locator('[data-add-form] select[name="measure_type"]').select_option("weight")
+    page.locator('[data-add-form] input[name="amount"]').fill("300")
+    page.locator("[data-add-form]").get_by_role("button", name="Add to stock").click()
+    expect(page.get_by_text("2 changes waiting to be sent")).to_be_visible()
+    assert StockItem.objects.count() == 1
+
+    kitchen.context.set_offline(False)
+    page.wait_for_function("window.khPending === 0")
+    page.wait_for_timeout(500)
+    assert StockItem.objects.count() == 3  # the milk, 500 ml more milk, the jam: each once
+    assert Food.objects.filter(name_en__iexact="Grandma jam").count() == 1
+    kitchen.context.close()

@@ -85,6 +85,11 @@ class Food(models.Model):
         help_text=_("Always at hand (like water): never on a grocery list or in stock."),
     )
     aisle = models.CharField(_("aisle"), max_length=12, choices=Aisle.choices, default=Aisle.OTHER)
+    essential = models.BooleanField(
+        _("essential"),
+        default=False,
+        help_text=_("A common food every phone keeps in its saved list, so it works offline."),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -105,6 +110,10 @@ class Food(models.Model):
             models.CheckConstraint(
                 condition=models.Q(household__isnull=True) | models.Q(key__isnull=True),
                 name="household_food_has_no_key",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(household__isnull=True) | models.Q(essential=False),
+                name="only_catalog_foods_are_essential",
             ),
             models.UniqueConstraint(
                 Lower("name_en"),

@@ -24,7 +24,7 @@ from catalog.csv_io import (
 pytestmark = pytest.mark.unit
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(FOOD_COLUMNS)
+HEADER = ",".join(FOOD_COLUMNS[:-1])  # the optional essential column left out
 GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry"
 
 
@@ -63,7 +63,7 @@ def test_a_good_row_becomes_a_typed_row() -> None:
 
 
 def test_empty_optional_cells_become_none_and_always_available_defaults_to_false() -> None:
-    text = f"{','.join(FOOD_COLUMNS)}\nsalt,Salt,Sel,level,level,pantry,,,,other\n"
+    text = f"{','.join(FOOD_COLUMNS[:-1])}\nsalt,Salt,Sel,level,level,pantry,,,,other\n"
     row = parse_foods(text).rows[0]
     assert (row.default_shelf_life_days, row.default_pack_size, row.always_available) == (
         None,
@@ -202,7 +202,8 @@ def test_an_aisle_is_read_and_exported_again() -> None:
     (row,) = parse_foods(foods(GOOD)).rows
     assert row.aisle == "pantry"
     exported = export_foods([row])
-    assert exported.splitlines()[0] == HEADER and exported.splitlines()[1].endswith(",pantry")
+    assert exported.splitlines()[0] == ",".join(FOOD_COLUMNS)
+    assert exported.splitlines()[1].endswith(",pantry,false")
     assert parse_foods(exported).rows == (row,)
 
 

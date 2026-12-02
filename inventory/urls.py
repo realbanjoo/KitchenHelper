@@ -11,6 +11,7 @@ _H = "h/<uuid:household_id>"
 urlpatterns = [
     path(f"{_H}/stock/", views.StockListView.as_view(), name="stock"),
     path(f"{_H}/stock/add/", views.AddSearchView.as_view(), name="add"),
+    path(f"{_H}/foods.json", views.FoodsJsonView.as_view(), name="foods_json"),
     path(f"{_H}/stock/add/f/<int:food_id>/", views.AddStockView.as_view(), name="add_food"),
     path(f"{_H}/stock/<int:item_id>/edit/", views.StockEditView.as_view(), name="edit"),
     path(f"{_H}/stock/<int:item_id>/used/", views.StockUseView.as_view(), name="used"),

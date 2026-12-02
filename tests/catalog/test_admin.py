@@ -16,7 +16,7 @@ from catalog.models import Food, Tool
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(FOOD_COLUMNS)
+HEADER = ",".join(FOOD_COLUMNS[:-1])  # the optional essential column left out
 FLOUR = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry"
 RICE = "rice,Rice,Riz,weight,g,pantry,730,1000,false,pantry"
 BAD = "oats,Oats,Avoine,weight,g,attic,365,500,false,pantry"

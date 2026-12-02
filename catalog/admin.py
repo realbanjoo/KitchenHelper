@@ -195,8 +195,9 @@ class FoodAdmin(CatalogAdmin):
         "default_shelf_life_days",
         "always_available",
         "aisle",
+        "essential",
     )
-    list_filter = ("measure_type", "default_location", "always_available", "aisle")
+    list_filter = ("measure_type", "default_location", "always_available", "aisle", "essential")
     ordering = ("key",)
     exclude = ("household",)
 

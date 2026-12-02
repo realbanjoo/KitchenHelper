@@ -65,6 +65,14 @@ def test_removing_a_plan_item_and_the_shopping_list_can_be_saved_offline(
     assert has_fields(groceries)
 
 
+def test_adding_stock_can_be_saved_offline(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    page = client.get(inventory("add", household)).content.decode()
+    form = page.split("data-add-form")[1].split("</form>")[0]
+    assert has_fields(page) and 'name="food_name"' in form and 'name="food"' in form
+    assert inventory("stock", household) in form  # where to go after
+
+
 def test_forms_that_create_or_manage_people_stay_online_only(
     client: Client, ana: Any, household: Any, stock_line: Any
 ) -> None:
