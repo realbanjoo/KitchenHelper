@@ -10,7 +10,7 @@
   <link rel="icon" href="{% static 'core/icons/icon-192.png' %}">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
 </head>
-<body>
+<body{% if not user.is_authenticated %} data-anonymous{% endif %}>
   <a class="skip-link" href="#main">{% trans "Skip to content" %}</a>
   <header class="site-header">
     <div class="wrap bar">

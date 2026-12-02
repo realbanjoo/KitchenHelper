@@ -54,7 +54,7 @@ async function page(request, url) {
   try {
     const response = await fetch(request);
     if (kept && keepablePage(response)) {
-      await cache.put(pageKey(url), response.clone());
+      cache.put(pageKey(url), response.clone()).catch(() => {}); // a full disk is not "offline"
     }
     return response;
   } catch (error) {
@@ -69,7 +69,7 @@ async function staticFile(request) {
   const fresh = fetch(request)
     .then((response) => {
       if (response.status === 200) {
-        cache.put(request, response.clone());
+        cache.put(request, response.clone()).catch(() => {});
       }
       return response;
     })

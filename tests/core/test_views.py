@@ -84,3 +84,16 @@ def test_the_server_error_page_is_standalone_and_translated(language: str, headi
         response = views.server_error(HttpRequest())
     assert response.status_code == 500
     assert heading in response.content.decode()
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_the_offline_page_is_the_same_for_everyone(client: Client) -> None:
+    from django.contrib.auth import get_user_model
+
+    ana = get_user_model().objects.create_user(
+        email="ana@example.org", display_name="Ana Unique", password="household-cook-passphrase-52"
+    )
+    client.force_login(ana)
+    body = client.get("/offline/").content.decode()
+    assert "Ana Unique" not in body and "csrfmiddlewaretoken" not in body

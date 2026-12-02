@@ -12,22 +12,32 @@
   window.addEventListener('offline', showState);
   showState();
 
+  // What this phone saved for the signed-in person: ticks, and the saved list and plan pages.
+  function forget() {
+    try {
+      Object.keys(localStorage).forEach(function (key) {
+        if (key.indexOf('kh-ticks:') === 0) { localStorage.removeItem(key); }
+      });
+    } catch (error) { /* storage may be blocked */ }
+    if (!window.caches) { return; }
+    caches.open('kh-pages-v1').then(function (cache) {
+      return cache.keys().then(function (requests) {
+        return Promise.all(requests.filter(function (request) {
+          return new URL(request.url).pathname !== '/offline/';
+        }).map(function (request) { return cache.delete(request); }));
+      });
+    }).catch(function () {});
+  }
+
+  // Signing out, or any page seen while signed out (expired session, someone else signing in),
+  // forgets what was saved, so the next person never sees it.
+  document.querySelectorAll('form[data-logout]').forEach(function (form) {
+    form.addEventListener('submit', forget);
+  });
+  if (document.body.hasAttribute('data-anonymous')) { forget(); }
+
   if (!('serviceWorker' in navigator)) { return; }
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
-  });
-
-  // Signing out forgets what was saved for this phone: the next person must not see it.
-  document.querySelectorAll('form[data-logout]').forEach(function (form) {
-    form.addEventListener('submit', function () {
-      try {
-        Object.keys(localStorage).forEach(function (key) {
-          if (key.indexOf('kh-ticks:') === 0) { localStorage.removeItem(key); }
-        });
-      } catch (error) { /* storage may be blocked */ }
-      if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'clear' });
-      }
-    });
   });
 })();

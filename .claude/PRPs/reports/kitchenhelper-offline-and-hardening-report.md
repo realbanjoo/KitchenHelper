@@ -29,6 +29,14 @@ after reconnect, caches emptied on sign out).
 - The compose healthcheck and `pip-audit` job were not run (no Docker here, CI-only).
 - The `pip-audit` command syntax runs first in CI.
 
+## Review fixes (reviewer agent)
+Offline page made standalone (no user name or CSRF in the saved copy); ticks no longer removed on
+submit (a successful save changes the list signature, so old ticks drop on the next load); "Tick all"
+is kept; saved pages and ticks are cleared on sign out and on any signed-out page, with or without
+a service worker; cache write failures no longer look like being offline.
+Known limits: the installed app's start address `/` shows the offline page without signal (the saved
+list opens from its own address); static files may be one load stale after a deploy.
+
 ## Deviations
 - 500 view is a small `server_error` function (renders `500.html` with no context) rather than Django's default, so it is tested directly.
 - Cache clearing keeps `/offline/` so the fallback still works after sign out.

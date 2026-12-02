@@ -29,6 +29,7 @@
       form.querySelectorAll('input[type="checkbox"][name^="buy_"]').forEach(function (box) {
         box.checked = true;
       });
+      form.dispatchEvent(new Event('change', { bubbles: true }));  // so the ticks are kept too
     });
   });
 
@@ -56,9 +57,8 @@
       boxes.forEach(function (box) { if (box.checked) { ticked.push(box.name); } });
       store(function (storage) { storage.setItem(key, JSON.stringify(ticked)); });
     });
-    form.addEventListener('submit', function () {
-      store(function (storage) { storage.removeItem(key); });
-    });
+    // Ticks are not removed on save: a failed save must not lose them. A successful save changes
+    // the list, so its signature changes and these ticks are dropped on the next load above.
 
     var connection = function (offline) {
       if (submit) { submit.disabled = offline; }

@@ -242,7 +242,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 | 4 | Meal plan | Running plan including meal prep sessions, cooked entry pre-filled from the recipe | complete | - | 2, 3 | `.claude/PRPs/plans/completed/kitchenhelper-meal-plan.plan.md`, report `.claude/PRPs/reports/kitchenhelper-meal-plan-report.md` |
 | 5 | Grocery list | List generated from plan minus inventory, shopped entry pre-filled | complete | - | 4 | `.claude/PRPs/reports/kitchenhelper-grocery-list-report.md` |
 | 6 | Smart suggestions | Use-what-expires-soon suggestions for recipes and planning, matching needs against cooked future stock | complete (food model F1-F3: PRs #33, #34 and the buy-food PR) | with 7 | 5 | `.claude/PRPs/plans/completed/kitchenhelper-smart-suggestions.plan.md`, `.claude/PRPs/plans/completed/kitchenhelper-food-model.plan.md`, reports `.claude/PRPs/reports/kitchenhelper-food-model-f1-report.md`, `-f2-report.md`, `-f3-report.md` |
-| 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | in-progress (offline lists and hardening; Git push and barcode deferred) | with 6 | 5 | `.claude/PRPs/plans/kitchenhelper-offline-and-hardening.plan.md` |
+| 7 | Polish and operations | Offline lists, backups guide, optional barcode scanning | partly complete (offline lists and hardening done; Git push and barcode scanning deferred) | with 6 | 5 | `.claude/PRPs/plans/completed/kitchenhelper-offline-and-hardening.plan.md`, report `.claude/PRPs/reports/kitchenhelper-offline-and-hardening-report.md` |
 | 8 | Catalog curation | Admins edit custom entries and merge them into the catalog | pending | with 4-7 | 3 | - |
 
 ### Phase Details
