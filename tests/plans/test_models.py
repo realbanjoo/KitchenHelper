@@ -11,6 +11,7 @@ from django.utils import timezone
 from plans import pruning
 from plans.models import Kind, PlanEntry, Status
 from recipes.models import Recipe
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -60,7 +61,9 @@ def test_the_database_ties_each_kind_to_the_right_references(
 ) -> None:
     fields = dict(bad)
     if fields.pop("recipe", None):
-        fields["recipe"] = Recipe.objects.create(key="r", name_en="R", name_fr="R", servings=1)
+        fields["recipe"] = Recipe.objects.create(
+            **recipe_output(), key="r", name_en="R", name_fr="R", servings=1
+        )
     if fields.pop("stock", None):
         from inventory import services as inventory_services
 
@@ -77,7 +80,9 @@ def test_the_database_ties_each_kind_to_the_right_references(
 
 
 def test_deleting_the_recipe_keeps_the_entry_and_its_title(household: Any) -> None:
-    recipe = Recipe.objects.create(key="p", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    recipe = Recipe.objects.create(
+        **recipe_output(), key="p", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     item = entry(household, recipe=recipe)
     recipe.delete()
     item.refresh_from_db()

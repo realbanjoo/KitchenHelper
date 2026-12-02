@@ -115,3 +115,15 @@ chili_flakes,Chili flakes,Piment en flocons,level,level,pantry,1095,,false,pantr
 water,Water,Eau,volume,ml,pantry,,,true,other
 cooked_rice,Cooked rice,Riz cuit,weight,g,fridge,3,300,false,other
 cooked_pasta,Cooked pasta,Pâtes cuites,weight,g,fridge,3,300,false,other
+spaghetti_bolognese,Spaghetti Bolognese,Spaghetti bolognaise,portions,portion,fridge,3,,false,other
+cheese_omelette,Cheese omelette,Omelette au fromage,portions,portion,fridge,1,,false,other
+ratatouille,Ratatouille,Ratatouille,portions,portion,fridge,4,,false,other
+lentil_soup,Lentil soup,Soupe de lentilles,portions,portion,fridge,4,,false,other
+chicken_curry,Chicken coconut curry,Curry de poulet au lait de coco,portions,portion,fridge,3,,false,other
+leek_potato_soup,Leek and potato soup,Soupe poireaux-pommes de terre,portions,portion,fridge,4,,false,other
+quiche_lorraine,Quiche Lorraine,Quiche lorraine,portions,portion,fridge,3,,false,other
+crepes,Crêpes,Crêpes,portions,portion,fridge,2,,false,other
+chili_con_carne,Chili con carne,Chili con carne,portions,portion,fridge,4,,false,other
+tomato_mozzarella_salad,Tomato and mozzarella salad,Salade tomate-mozzarella,portions,portion,fridge,1,,false,other
+yogurt_cake,Yogurt cake,Gâteau au yaourt,portions,portion,fridge,4,,false,other
+potato_gratin,Potato gratin,Gratin dauphinois,portions,portion,fridge,3,,false,other

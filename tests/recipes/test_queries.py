@@ -11,6 +11,7 @@ from recipes import queries, services
 from recipes.errors import RecipeNotFoundError
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -44,7 +45,9 @@ def make(actor: Any, household: Any, name: str = "My cake", **overrides: Any) ->
 def catalog_recipe(
     name_en: str = "Pancakes", name_fr: str = "Crêpes", key: str = "pancakes"
 ) -> Recipe:
-    return Recipe.objects.create(key=key, name_en=name_en, name_fr=name_fr, servings=4)
+    return Recipe.objects.create(
+        **recipe_output(), key=key, name_en=name_en, name_fr=name_fr, servings=4
+    )
 
 
 # --- The list --------------------------------------------------------------------------------

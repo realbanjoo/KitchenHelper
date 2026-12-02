@@ -43,3 +43,7 @@ potato_gratin,1,"Heat the oven to 180 °C and rub a baking dish with the garlic 
 potato_gratin,2,"Slice the potatoes thinly and layer them in the dish.","Couper les pommes de terre en fines rondelles et les disposer dans le plat."
 potato_gratin,3,"Pour over the cream and milk mixed with nutmeg, salt and pepper.","Verser la crème et le lait mélangés avec la muscade, le sel et le poivre."
 potato_gratin,4,"Bake for 1 hour until golden and tender.","Cuire 1 heure jusqu'à ce que le gratin soit doré et tendre."
+cooked_rice,1,Rinse the rice and put it in a pot with twice its volume of water and a pinch of salt.,Rincer le riz et le mettre dans une casserole avec deux fois son volume d'eau et une pincée de sel.
+cooked_rice,2,"Bring to the boil, cover and cook on low heat for 12 to 15 minutes until the water is absorbed.","Porter à ébullition, couvrir et cuire à feu doux 12 à 15 minutes, jusqu'à absorption de l'eau."
+cooked_pasta,1,Boil plenty of salted water in a pot.,Porter à ébullition beaucoup d'eau salée dans une casserole.
+cooked_pasta,2,"Cook the pasta for the time on the pack, then drain it in a colander.","Cuire les pâtes le temps indiqué sur le paquet, puis les égoutter dans une passoire."

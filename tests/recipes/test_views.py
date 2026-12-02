@@ -11,7 +11,7 @@ from inventory import tools as inventory_tools
 from recipes import services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
-from tests.helpers import app_urls
+from tests.helpers import app_urls, recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -45,7 +45,9 @@ def make(actor: Any, household: Any, name: str = "My cake", **overrides: Any) ->
 
 
 def catalog_recipe() -> Recipe:
-    return Recipe.objects.create(key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    return Recipe.objects.create(
+        **recipe_output(), key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
 
 
 # --- The list --------------------------------------------------------------------------------
@@ -259,3 +261,13 @@ def test_catalog_and_foreign_recipes_cannot_be_deleted(
         assert client.get(url("delete", household, recipe_id=recipe.pk)).status_code == 404
         assert client.post(url("delete", household, recipe_id=recipe.pk)).status_code == 404
     assert Recipe.objects.count() == 2
+
+
+def test_the_detail_says_what_the_recipe_makes_scaled_to_the_servings(
+    client: Client, ana: Any, household: Any
+) -> None:
+    recipe = make(ana, household)
+    client.force_login(ana)
+    base = url("detail", household, recipe_id=recipe.pk)
+    assert "Makes 4 portions" in client.get(base).content.decode()
+    assert "Makes 8 portions" in client.get(base + "?servings=8").content.decode()

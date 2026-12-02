@@ -5,6 +5,8 @@ belongs to a household, has no key, and keeps its single-language text in the ``
 (display falls back to the other language when one is blank).
 """
 
+from decimal import Decimal
+
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
@@ -49,6 +51,15 @@ class Recipe(models.Model):
         blank=True,
         help_text=_("How many days the prepared dish keeps in the fridge."),
     )
+    # What the recipe makes: a food and an amount of it (in the food's unit) for the stated
+    # servings. A catalog recipe makes a catalog food (checked when it is loaded).
+    output_food = models.ForeignKey(Food, on_delete=models.RESTRICT, related_name="made_by")
+    output_amount = models.DecimalField(
+        _("amount made"),
+        max_digits=10,
+        decimal_places=3,
+        validators=[MinValueValidator(Decimal("0.001"))],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -68,6 +79,9 @@ class Recipe(models.Model):
             models.CheckConstraint(
                 condition=models.Q(servings__gte=1, servings__lte=MAX_SERVINGS),
                 name="recipe_servings_in_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(output_amount__gt=0), name="recipe_output_amount_positive"
             ),
             models.UniqueConstraint(
                 Lower("name_en"),

@@ -12,7 +12,7 @@ from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
 from inventory.models import EventKind, StockEvent, StockItem
 from plans import cooking
-from plans.cooking import CookInput, ExtraLine, StoredPortions
+from plans.cooking import CookInput, ExtraLine, StoredOutput
 from plans.errors import AlreadyDoneError, EntryNotFoundError, InvalidEntryError
 from plans.models import Kind, PlanEntry, Status
 from recipes import services as recipe_services
@@ -114,9 +114,9 @@ def test_a_meal_prep_suggests_storing_every_portion_in_the_fridge_until_the_keep
     household: Any, pancakes: Recipe
 ) -> None:
     entry = planned(household, pancakes, kind=Kind.PREP, servings=8)
-    stored = cooking.cook_suggestion(household, entry).stored
-    assert (stored.portions, stored.location, stored.expiry_date) == (
-        8,
+    output = cooking.cook_suggestion(household, entry).output
+    assert (output.keep, output.location, output.expiry_date) == (
+        D(8),
         "fridge",
         TODAY + timedelta(days=3),
     )
@@ -124,7 +124,7 @@ def test_a_meal_prep_suggests_storing_every_portion_in_the_fridge_until_the_keep
 
 def test_a_plain_cook_suggests_storing_nothing(household: Any, pancakes: Recipe) -> None:
     entry = planned(household, pancakes, kind=Kind.COOK, servings=4)
-    assert cooking.cook_suggestion(household, entry).stored.portions == 0
+    assert cooking.cook_suggestion(household, entry).output.keep == 0
 
 
 def test_a_recipe_without_keeps_days_suggests_no_expiry(
@@ -135,7 +135,7 @@ def test_a_recipe_without_keeps_days_suggests_no_expiry(
     )
     recipe = recipe_services.create_recipe(actor=ana, household=household, data=data)
     entry = planned(household, recipe, kind=Kind.PREP, servings=2)
-    assert cooking.cook_suggestion(household, entry).stored.expiry_date is None
+    assert cooking.cook_suggestion(household, entry).output.expiry_date is None
 
 
 # --- Confirming ------------------------------------------------------------------------------
@@ -270,7 +270,7 @@ def test_a_meal_prep_stores_the_portions_with_their_recipe_and_expiry(
     entry = planned(household, pancakes, kind=Kind.PREP, servings=8)
     suggestion = cooking.cook_suggestion(household, entry)
     cooked(
-        ana, household, entry, stored=(StoredPortions(8, "fridge", suggestion.stored.expiry_date),)
+        ana, household, entry, stored=(StoredOutput(D(8), "fridge", suggestion.output.expiry_date),)
     )
     dish = StockItem.objects.get(household=household, food__measure_type="portions")
     assert (
@@ -297,9 +297,9 @@ def test_prepared_portions_can_be_split_between_places(
         household,
         entry,
         stored=(
-            StoredPortions(5, "fridge", TODAY + timedelta(days=3)),
-            StoredPortions(3, "freezer", TODAY + timedelta(days=90)),
-            StoredPortions(0, "pantry", None),  # a row left at zero stores nothing
+            StoredOutput(D(5), "fridge", TODAY + timedelta(days=3)),
+            StoredOutput(D(3), "freezer", TODAY + timedelta(days=90)),
+            StoredOutput(D(0), "pantry", None),  # a row left at zero stores nothing
         ),
     )
     places = dict(
@@ -334,7 +334,7 @@ def test_bad_input_changes_nothing(ana: Any, household: Any, pancakes: Recipe, f
             household,
             entry,
             food_amounts={ids["Wheat flour"]: D(200)},
-            stored=(StoredPortions(4, "attic", None),),
+            stored=(StoredOutput(D(4), "attic", None),),
         )
     assert stocked(household, flour) == D(800)
     entry.refresh_from_db()
@@ -352,8 +352,8 @@ def test_bad_input_changes_nothing(ana: Any, household: Any, pancakes: Recipe, f
         {"food_amounts": {987654: D(1)}},
         {"food_amounts": {0: D(-1)}},
         {"level_steps": frozenset({987654})},
-        {"stored": tuple(StoredPortions(1, "fridge", None) for _ in range(4))},
-        {"stored": (StoredPortions(-1, "fridge", None),)},
+        {"stored": tuple(StoredOutput(D(1), "fridge", None) for _ in range(4))},
+        {"stored": (StoredOutput(D(-1), "fridge", None),)},
         {"extra_lines": tuple(ExtraLine(1, D(1)) for _ in range(11))},
         {"extra_lines": (ExtraLine(1, D(-1)),)},
     ],
@@ -480,3 +480,80 @@ def test_an_extra_level_line_that_is_already_out_is_reported_not_raised(
     assert [line.label for line in result.missing] == ["Salt"]
     entry.refresh_from_db()
     assert entry.status == Status.DONE
+
+
+# --- A recipe that makes a food measured another way (food-model plan, F2) -------------------
+
+
+@pytest.fixture
+def rice_batch(ana: Any, household: Any, flour: Any) -> Recipe:
+    """Makes 600 g of a catalog food, "Cooked rice", for 4 servings; the food keeps 3 days."""
+    from catalog.models import Food
+
+    Food.objects.create(
+        key="cooked_rice", name_en="Cooked rice", name_fr="Riz cuit", measure_type="weight",
+        unit="g", default_location="fridge", default_shelf_life_days=3,
+    )  # fmt: skip
+    data = RecipeInput(
+        "Rice batch", 4, None, None, None, (IngredientInput("Wheat flour", D(200)),), (), (),
+        output_food="Cooked rice", output_amount=D(600),
+    )  # fmt: skip
+    return recipe_services.create_recipe(actor=ana, household=household, data=data)
+
+
+def test_the_output_is_scaled_to_the_portions_cooked_in_the_foods_unit(
+    household: Any, rice_batch: Recipe
+) -> None:
+    entry = planned(household, rice_batch, kind=Kind.PREP, servings=8)
+    output = cooking.cook_suggestion(household, entry).output
+    assert (output.food.key, output.made, output.keep, output.location) == (
+        "cooked_rice", D(1200), D(1200), "fridge",
+    )  # fmt: skip
+    assert output.expiry_date == TODAY + timedelta(days=3)  # the food's own shelf life
+    plain = planned(household, rice_batch, kind=Kind.COOK, servings=2)
+    assert cooking.cook_suggestion(household, plain).output.keep == 0
+    assert cooking.cook_suggestion(household, plain).output.made == D(300)
+
+
+def test_cooking_a_recipe_stores_the_amount_of_the_food_it_makes(
+    ana: Any, household: Any, rice_batch: Recipe
+) -> None:
+    entry = planned(household, rice_batch, kind=Kind.PREP, servings=8)
+    result = cooked(
+        ana, household, entry, stored=(StoredOutput(D(1000), "fridge", TODAY + timedelta(days=3)),)
+    )
+    lot = StockItem.objects.get(household=household, food__key="cooked_rice")
+    assert (lot.amount, lot.location, lot.source_recipe) == (D(1000), "fridge", rice_batch)
+    assert [line.text for line in result.stored] == ["1 kg"]
+    event = StockEvent.objects.get(item=lot)
+    assert (event.kind, event.unit, event.amount) == (EventKind.PREPARED, "g", D(1000))
+
+
+def test_what_was_made_can_be_split_and_a_zero_row_stores_nothing(
+    ana: Any, household: Any, rice_batch: Recipe
+) -> None:
+    entry = planned(household, rice_batch, kind=Kind.PREP, servings=4)
+    cooked(
+        ana, household, entry,
+        stored=(
+            StoredOutput(D(400), "fridge", None),
+            StoredOutput(D(200), "freezer", None),
+            StoredOutput(D(0), "pantry", None),
+        ),
+    )  # fmt: skip
+    places = dict(
+        StockItem.objects.filter(food__key="cooked_rice").values_list("location", "amount")
+    )
+    assert places == {"fridge": D(400), "freezer": D(200)}
+
+
+def test_cooked_food_is_then_available_to_other_recipes(
+    ana: Any, household: Any, rice_batch: Recipe, flour: Any
+) -> None:
+    from catalog.models import Food
+    from plans import coverage
+
+    entry = planned(household, rice_batch, kind=Kind.PREP, servings=4)
+    cooked(ana, household, entry, stored=(StoredOutput(D(600), "fridge", None),))
+    rice = Food.objects.get(key="cooked_rice")
+    assert coverage.stock_of(household).amounts[coverage.stock_key(rice.pk)] == D(600)

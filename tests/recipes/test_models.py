@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import RestrictedError
 
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -20,13 +21,13 @@ def catalog_recipe(**overrides: Any) -> Recipe:
         "servings": 4,
     }
     values.update(overrides)
-    return Recipe.objects.create(**values)
+    return Recipe.objects.create(**recipe_output(), **values)
 
 
 def custom_recipe(household: Any, **overrides: Any) -> Recipe:
     values: dict[str, Any] = {"household": household, "name_en": "My cake", "servings": 6}
     values.update(overrides)
-    return Recipe.objects.create(**values)
+    return Recipe.objects.create(**recipe_output(), **values)
 
 
 def test_a_catalog_recipe_has_a_key_and_both_names(db: None) -> None:

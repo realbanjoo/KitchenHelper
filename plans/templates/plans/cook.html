@@ -48,15 +48,15 @@
     </details>
 
     <section class="section">
-      <h2>{% trans "Portions to store" %}</h2>
-      <p class="muted">{% trans "Prepared portions go to your stock with an expiry date. Split them between places if you like." %}</p>
+      <h2>{% trans "What you made" %}</h2>
+      <p class="muted">{% blocktrans with food=form.suggestion.output.food.display_name %}This recipe makes {{ food }}. What you keep goes to your stock with an expiry date. Split it between places if you like.{% endblocktrans %}</p>
       {% for portions, place, expiry in form.stored_rows %}
         {% if forloop.counter == 2 %}
           <details class="split-rows"{% if form.split_open %} open{% endif %}>
             <summary>{% trans "Split between places" %}</summary>
         {% endif %}
         <fieldset class="cook-line stored-row">
-          <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Portions to store, place {{ n }}{% endblocktrans %}</legend>
+          <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Food to store, place {{ n }}{% endblocktrans %}</legend>
           <label>{{ portions.label }} {{ portions }} {{ portions.errors }}</label>
           <label>{{ place.label }} {{ place }} {{ place.errors }}</label>
           <label>{{ expiry.label }} {{ expiry }} {{ expiry.errors }}</label>

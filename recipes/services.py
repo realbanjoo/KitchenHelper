@@ -20,7 +20,7 @@ from catalog.measures import MeasureType
 from catalog.models import Food, Tool, visible_foods
 from core.i18n import normalize, pick_name
 from households.models import Household
-from inventory.services import check_access
+from inventory.services import check_access, dish_food
 from recipes.errors import (
     InvalidRecipeError,
     LimitReachedError,
@@ -81,6 +81,10 @@ class RecipeInput:
     ingredients: tuple[IngredientInput, ...]
     steps: tuple[StepInput, ...]
     tools: tuple[ToolInput, ...]
+    # What it makes. Empty: a household food named like the recipe, counted in portions, for the
+    # servings. The amount is in the food's own unit, for the stated servings.
+    output_food: str = ""
+    output_amount: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -278,6 +282,38 @@ def _validated_header(data: RecipeInput) -> str:
     return name
 
 
+def _validated_output(
+    *,
+    actor: User,
+    household: Household,
+    data: RecipeInput,
+    name: str,
+    names: Names,
+    current: Recipe | None = None,
+) -> tuple[Food, Decimal]:
+    """The food the recipe makes and the amount, or the default dish food (decision D10)."""
+    text = data.output_food.strip()
+    prefix = _("Makes: ")
+    if not text:
+        amount = data.output_amount if data.output_amount is not None else Decimal(data.servings)
+        if current is not None and current.output_food.household_id == household.pk:
+            food = current.output_food  # keep the household food the recipe already makes
+        else:
+            food = dish_food(actor=actor, household=household, name=name)
+        return food, _check_number(amount, prefix)
+    try:
+        food = names.food(text)
+    except UnknownFoodError as error:
+        raise UnknownFoodError(prefix + str(error)) from error
+    if MeasureType(food.measure_type) is MeasureType.LEVEL or food.always_available:
+        raise InvalidRecipeError(
+            prefix + _("%(name)s cannot be made by a recipe.") % {"name": food.display_name}
+        )
+    if data.output_amount is None or data.output_amount <= 0:
+        raise InvalidRecipeError(prefix + _("Give the amount made, above zero."))
+    return food, _check_number(data.output_amount, prefix)
+
+
 def _ensure_name_free(household: Household, name: str, *, exclude: Recipe | None = None) -> None:
     taken = Recipe.objects.filter(household=household, name_en__iexact=name)
     if exclude is not None:
@@ -342,11 +378,16 @@ def create_recipe(*, actor: User, household: Household, data: RecipeInput) -> Re
     )
     _ensure_room(household)
     _ensure_name_free(household, name)
+    output, output_amount = _validated_output(
+        actor=actor, household=household, data=data, name=name, names=names
+    )
     try:
         with transaction.atomic():
             recipe = Recipe.objects.create(
                 household=household,
                 name_en=name,
+                output_food=output,
+                output_amount=output_amount,
                 servings=data.servings,
                 prep_minutes=data.prep_minutes,
                 cook_minutes=data.cook_minutes,
@@ -374,6 +415,10 @@ def update_recipe(
         _validated_tools(data, names),
     )
     _ensure_name_free(household, name, exclude=current)
+    output, output_amount = _validated_output(
+        actor=actor, household=household, data=data, name=name, names=names, current=current
+    )
+    current.output_food, current.output_amount = output, output_amount
     current.name_en, current.servings = name, data.servings
     current.prep_minutes, current.cook_minutes, current.keeps_days = (
         data.prep_minutes,
@@ -429,6 +474,8 @@ def _create_copy(household: Household, source: Recipe, language: str | None) -> 
                     prep_minutes=source.prep_minutes,
                     cook_minutes=source.cook_minutes,
                     keeps_days=source.keeps_days,
+                    output_food=source.output_food,
+                    output_amount=source.output_amount,
                 )
         except IntegrityError:
             continue

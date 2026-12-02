@@ -89,6 +89,14 @@ class RecipeForm(forms.Form):
     prep_minutes = _minutes_field(_("Preparation (minutes)"), MAX_MINUTES)
     cook_minutes = _minutes_field(_("Cooking (minutes)"), MAX_MINUTES)
     keeps_days = _minutes_field(_("Keeps (days)"), MAX_KEEPS_DAYS)
+    output_food = forms.CharField(
+        label=_("Makes (a food)"),
+        required=False,
+        max_length=MAX_NAME_LENGTH,
+        help_text=_("Leave empty for a dish named like the recipe."),
+        widget=forms.TextInput(attrs={"list": "food-names", "autocomplete": "off"}),
+    )
+    output_amount = _amount_field(_("Amount made"))
 
 
 class IngredientRowForm(forms.Form):
@@ -226,6 +234,8 @@ def recipe_input(
         prep_minutes=head.get("prep_minutes"),
         cook_minutes=head.get("cook_minutes"),
         keeps_days=head.get("keeps_days"),
+        output_food=head.get("output_food") or "",
+        output_amount=head.get("output_amount"),
         ingredients=lines,
         steps=texts,
         tools=tool_lines,
@@ -244,6 +254,8 @@ def forms_for(
             "prep_minutes": recipe.prep_minutes,
             "cook_minutes": recipe.cook_minutes,
             "keeps_days": recipe.keeps_days,
+            "output_food": recipe.output_food.name_for(language),
+            "output_amount": _tidy(recipe.output_amount),
         }
     )
     lines = [

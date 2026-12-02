@@ -12,6 +12,7 @@ from inventory import consume, removal, services
 from inventory.errors import InvalidQuantityError
 from inventory.models import EventKind, StockEvent, StockItem
 from recipes.models import Recipe
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -155,7 +156,9 @@ def test_outsiders_cannot_consume(marc: Any, household: Any, flour: Any) -> None
 
 @pytest.fixture
 def stew(db: None) -> Recipe:
-    return Recipe.objects.create(key="stew", name_en="Lentil stew", name_fr="Ragoût", servings=8)
+    return Recipe.objects.create(
+        **recipe_output(), key="stew", name_en="Lentil stew", name_fr="Ragoût", servings=8
+    )
 
 
 def prepared(actor: Any, household: Any, recipe: Recipe, **extra: Any) -> StockItem:
@@ -163,8 +166,8 @@ def prepared(actor: Any, household: Any, recipe: Recipe, **extra: Any) -> StockI
         "actor": actor,
         "household": household,
         "recipe": recipe,
-        "name": "Lentil stew",
-        "portions": D(4),
+        "food": recipe.output_food,
+        "amount": D(4),
         "location": "fridge",
         "expiry_date": date(2027, 1, 4),
     }
@@ -181,14 +184,31 @@ def test_a_prepared_dish_records_its_recipe_and_is_logged_as_prepared(
     assert event.kind == EventKind.PREPARED and event.amount == D(4)
 
 
-def test_a_prepared_dish_is_stock_of_a_household_food_counted_in_portions(
+def test_prepared_food_is_stock_of_the_food_the_recipe_makes(
     ana: Any, household: Any, stew: Recipe
 ) -> None:
     first = prepared(ana, household, stew)
-    second = prepared(ana, household, stew)  # the same food is used again, not created twice
-    assert first.food == second.food
-    assert (first.food.household, first.food.name_en) == (household, "Lentil stew")
-    assert first.food.measure_type == "portions" and first.food.unit == "portion"
+    second = prepared(ana, household, stew)  # a new line of the same food
+    assert first.food == second.food == stew.output_food
+    assert first.pk != second.pk and first.food.measure_type == "portions"
+
+
+def test_a_food_that_cannot_be_made_is_refused(
+    ana: Any, household: Any, stew: Recipe, salt: Any, water: Any
+) -> None:
+    for food in (salt, water):
+        with pytest.raises(InvalidQuantityError):
+            prepared(ana, household, stew, food=food, amount=D(1))
+
+
+def test_another_households_food_cannot_be_stored(
+    ana: Any, marc: Any, household: Any, other_household: Any, stew: Recipe
+) -> None:
+    theirs = services.create_food(
+        actor=marc, household=other_household, name="Secret", measure_type=MeasureType.WEIGHT
+    )
+    with pytest.raises(InvalidQuantityError):
+        prepared(ana, household, stew, food=theirs, amount=D(5))
 
 
 @pytest.mark.parametrize("portions", ["0", "-1"])
@@ -196,7 +216,7 @@ def test_prepared_portions_must_be_positive(
     ana: Any, household: Any, stew: Recipe, portions: str
 ) -> None:
     with pytest.raises(InvalidQuantityError):
-        prepared(ana, household, stew, portions=D(portions))
+        prepared(ana, household, stew, amount=D(portions))
 
 
 def test_prepared_dishes_need_a_real_place(ana: Any, household: Any, stew: Recipe) -> None:

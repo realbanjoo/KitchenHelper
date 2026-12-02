@@ -59,6 +59,11 @@ def check(folder: Path) -> list[str]:
     for recipe in bundle.recipes:
         if not recipe.ingredients:
             problems.append(f"recipe {recipe.key}: has no food lines")
+        output = by_key.get(recipe.output_food_key)
+        if output is None:
+            problems.append(f"recipe {recipe.key}: unknown output food {recipe.output_food_key}")
+        elif output.measure_type == MeasureType.LEVEL or output.always_available:
+            problems.append(f"recipe {recipe.key}: {recipe.output_food_key} cannot be made")
         for line in recipe.ingredients:
             food = by_key.get(line.food_key)
             if food is None:

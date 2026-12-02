@@ -9,6 +9,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from catalog.models import Food
 from inventory import consume
 from inventory import queries as stock_queries
 from plans.models import Kind, PlanEntry
@@ -21,13 +22,28 @@ D = Decimal
 
 @pytest.fixture
 def stew(ana: Any, household: Any) -> Any:
-    recipe = Recipe.objects.create(key="stew", name_en="Lentil stew", name_fr="Ragoût", servings=8)
+    stew_dish = Food.objects.create(
+        key="stew_dish",
+        name_en="Lentil stew",
+        name_fr="Ragoût",
+        measure_type="portions",
+        unit="portion",
+        default_location="fridge",
+    )
+    recipe = Recipe.objects.create(
+        output_food=stew_dish,
+        output_amount=8,
+        key="stew",
+        name_en="Lentil stew",
+        name_fr="Ragoût",
+        servings=8,
+    )
     consume.add_prepared(
         actor=ana,
         household=household,
         recipe=recipe,
-        name="Lentil stew",
-        portions=D(4),
+        food=recipe.output_food,
+        amount=D(4),
         location="fridge",
         expiry_date=date(2027, 1, 4),
     )

@@ -56,6 +56,7 @@ class RecipeDetail:
     steps: tuple[str, ...]
     tools: tuple[ToolView, ...]
     missing_required: tuple[str, ...]
+    makes: str = ""
 
 
 def visible(household: Household) -> Q:
@@ -93,7 +94,7 @@ def recipes_for_household(
 def visible_recipe(household: Household, recipe_id: int) -> Recipe:
     """A catalog recipe or one of the household's own, else ``RecipeNotFoundError``."""
     try:
-        return Recipe.objects.get(visible(household), pk=recipe_id)
+        return Recipe.objects.select_related("output_food").get(visible(household), pk=recipe_id)
     except Recipe.DoesNotExist:
         raise RecipeNotFoundError("That recipe does not exist.") from None
 
@@ -138,6 +139,14 @@ def tool_status(
     return {recipe_id: tuple(views) for recipe_id, views in status.items()}
 
 
+def _makes_text(recipe: Recipe, base: int, wanted: int, language: str) -> str:
+    """What the recipe makes for ``wanted`` servings: the amount and the food's name."""
+    food = recipe.output_food
+    measure = MeasureType(food.measure_type)
+    amount = tidy_amount(measure, scale_amount(recipe.output_amount, base, wanted))
+    return f"{format_quantity(measure, amount, None)} · {food.name_for(language)}"
+
+
 def recipe_detail(
     household: Household, recipe_id: int, servings: str | None, *, language: str | None = None
 ) -> RecipeDetail:
@@ -177,4 +186,5 @@ def recipe_detail(
         steps=steps,
         tools=tools,
         missing_required=missing,
+        makes=_makes_text(recipe, base, wanted, lang),
     )

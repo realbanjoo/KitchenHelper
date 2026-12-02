@@ -17,7 +17,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import F, Q
-from django.utils import timezone, translation
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from accounts.models import User
@@ -26,7 +26,7 @@ from catalog.models import Food
 from households.models import Household
 from inventory import removal
 from inventory.consume import add_prepared, consume_food
-from inventory.defaults import format_portions, format_quantity
+from inventory.defaults import format_quantity
 from inventory.errors import AlreadyOutError, ItemNotFoundError
 from inventory.models import StockItem
 from inventory.services import check_access, locked_item
@@ -65,8 +65,12 @@ class LineSuggestion:
 
 
 @dataclass(frozen=True)
-class StoredSuggestion:
-    portions: int
+class OutputSuggestion:
+    """What the recipe makes, for the portions cooked, and what to keep of it."""
+
+    food: Food
+    made: Decimal  # the whole output, in the food's unit
+    keep: Decimal  # the amount pre-filled to store (all of it for a meal prep, none for a cook)
     location: str
     expiry_date: date | None
 
@@ -77,7 +81,7 @@ class Suggestion:
     recipe: Recipe
     servings: int
     lines: tuple[LineSuggestion, ...]
-    stored: StoredSuggestion
+    output: OutputSuggestion
 
 
 def _recipe_of(entry: PlanEntry) -> Recipe:
@@ -101,12 +105,14 @@ def _scaled(line: RecipeIngredient, recipe: Recipe, servings: int) -> Decimal | 
     return scale_amount(line.quantity, recipe.servings, servings)
 
 
-def default_stored(recipe: Recipe, kind: str, servings: int) -> StoredSuggestion:
-    """A meal prep stores every portion in the fridge; a plain cook stores none."""
-    expiry = None
-    if recipe.keeps_days is not None:
-        expiry = timezone.localdate() + timedelta(days=recipe.keeps_days)
-    return StoredSuggestion(servings if kind == Kind.PREP else 0, DEFAULT_PLACE, expiry)
+def default_output(recipe: Recipe, kind: str, servings: int) -> OutputSuggestion:
+    """What a recipe makes for ``servings`` portions. A meal prep keeps all of it, a cook none."""
+    food = recipe.output_food
+    made = scale_amount(recipe.output_amount, recipe.servings, servings)
+    days = recipe.keeps_days if recipe.keeps_days is not None else food.default_shelf_life_days
+    expiry = timezone.localdate() + timedelta(days=days) if days is not None else None
+    keep = made if kind == Kind.PREP else ZERO
+    return OutputSuggestion(food, made, keep, food.default_location, expiry)
 
 
 def cook_suggestion(
@@ -129,7 +135,7 @@ def cook_suggestion(
             LineSuggestion(line.pk, item.display_name, amount, item.unit, measure, in_stock)
         )
     return Suggestion(
-        entry, recipe, wanted, tuple(lines), default_stored(recipe, entry.kind, wanted)
+        entry, recipe, wanted, tuple(lines), default_output(recipe, entry.kind, wanted)
     )
 
 
@@ -145,10 +151,10 @@ class ExtraLine:
 
 
 @dataclass(frozen=True)
-class StoredPortions:
-    """Portions to keep, in one place, with one expiry date."""
+class StoredOutput:
+    """An amount of the food the recipe made to keep, in one place, with one expiry date."""
 
-    portions: int
+    amount: Decimal
     location: str
     expiry_date: date | None
 
@@ -161,7 +167,7 @@ class CookInput:
     food_amounts: Mapping[int, Decimal | None] = field(default_factory=dict)
     level_steps: frozenset[int] = frozenset()
     extra_lines: tuple[ExtraLine, ...] = ()
-    stored: tuple[StoredPortions, ...] = ()
+    stored: tuple[StoredOutput, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -172,7 +178,7 @@ class ResultLine:
 
 @dataclass(frozen=True)
 class CookResult:
-    """What cooking did: food taken, other lines used, portions stored, what was short."""
+    """What cooking did: food taken, other lines used, food stored, what was short."""
 
     taken: tuple[ResultLine, ...]
     extras: tuple[ResultLine, ...]
@@ -195,8 +201,8 @@ def _validate(data: CookInput, lines: dict[int, RecipeIngredient]) -> None:
         raise InvalidEntryError(_("There are too many lines."))
     places = {place.value for place in StorageLocation}
     for row in data.stored:
-        if row.portions < 0 or (row.portions > 0 and row.location not in places):
-            raise InvalidEntryError(_("Choose where the portions are kept."))
+        if row.amount < ZERO or (row.amount > ZERO and row.location not in places):
+            raise InvalidEntryError(_("Choose where the food is kept."))
     if any(extra.amount <= ZERO for extra in data.extra_lines):
         raise InvalidEntryError(_("One of the amounts cannot be used."))
 
@@ -297,25 +303,26 @@ def _use_food(
     return (taken if consumed.taken > ZERO else []), (short if consumed.missing > ZERO else [])
 
 
-def _store_portions(
+def _store_output(
     actor: User, household: Household, recipe: Recipe, data: CookInput
 ) -> list[ResultLine]:
-    """Store the prepared portions the cook asked to keep, each with its recipe and expiry."""
-    name = recipe.name_for(translation.get_language())
+    """Store the amounts of the food the recipe made that the cook asked to keep."""
+    food = recipe.output_food
+    measure = MeasureType(food.measure_type)
     stored: list[ResultLine] = []
     for row in data.stored:
-        if row.portions == 0:
+        if row.amount == ZERO:
             continue
         add_prepared(
             actor=actor,
             household=household,
             recipe=recipe,
-            name=name,
-            portions=Decimal(row.portions),
+            food=food,
+            amount=row.amount,
             location=row.location,
             expiry_date=row.expiry_date,
         )
-        stored.append(ResultLine(name, format_portions(Decimal(row.portions))))
+        stored.append(ResultLine(food.display_name, format_quantity(measure, row.amount, None)))
     return stored
 
 
@@ -346,7 +353,7 @@ def cook_entry(
         if short_extra is not None:
             missing.append(short_extra)
 
-    stored = _store_portions(actor, household, recipe, data)
+    stored = _store_output(actor, household, recipe, data)
 
     finish(household, current)
     logger.info("item cooked", extra={"household_id": str(household.pk), "entry_id": current.pk})

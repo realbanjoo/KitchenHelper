@@ -29,7 +29,10 @@ def run_command(*args: str) -> str:
 def write_empty_recipe_files(folder: Path) -> None:
     """The four recipe files with only their header rows (a catalog without recipes yet)."""
     headers = {
-        "recipes": "key,name_en,name_fr,servings,prep_minutes,cook_minutes,keeps_days",
+        "recipes": (
+            "key,name_en,name_fr,servings,prep_minutes,cook_minutes,keeps_days,"
+            "output_food_key,output_amount"
+        ),
         "recipe_ingredients": (
             "recipe_key,food_key,quantity,measure_quantity,measure_en,measure_fr,note_en,note_fr"
         ),
@@ -190,7 +193,7 @@ def test_the_command_names_the_github_repository_but_never_the_token(settings: A
 
 def test_the_seed_command_prints_the_recipes_line(settings: Any) -> None:
     settings.CATALOG_DIR = str(STARTER)
-    assert "recipes: 12 added, 0 already there, 0 invalid rows" in run_command()
+    assert "recipes: 14 added, 0 already there, 0 invalid rows" in run_command()
 
 
 def test_a_failed_seed_says_why_in_the_log_not_only_that_it_failed(

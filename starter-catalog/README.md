@@ -22,9 +22,11 @@ Seed `foods.csv` first. The recipe files refer to foods by their `key`. As with 
 
 | File | Columns |
 |------|---------|
-| `recipes.csv` | `key`, `name_en`, `name_fr`, `servings`, `prep_minutes`, `cook_minutes`, `keeps_days` |
+| `recipes.csv` | `key`, `name_en`, `name_fr`, `servings`, `prep_minutes`, `cook_minutes`, `keeps_days`, `output_food_key`, `output_amount` |
 | `recipe_ingredients.csv` | `recipe_key`, `food_key`, `quantity`, `measure_quantity`, `measure_en`, `measure_fr`, `note_en`, `note_fr` |
 | `recipe_steps.csv` | `recipe_key`, `step`, `text_en`, `text_fr` |
+
+Every recipe makes a food: `output_food_key` is a key of `foods.csv` and `output_amount` is how much of it the recipe makes for its stated `servings`, in that food's unit (4 for 4 portions of a dish, 600 for 600 g of cooked rice). A dish has its own food counted in `portions` (the dish food uses the recipe's key); a cooked staple like `cooked_rice` is the output of its own recipe, so other recipes can use it as a food. The output food cannot be measured by level or always available.
 
 Rules for `recipe_ingredients.csv`:
 

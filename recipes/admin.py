@@ -26,12 +26,17 @@ class CatalogRecipeForm(forms.ModelForm):
             "prep_minutes",
             "cook_minutes",
             "keeps_days",
+            "output_food",
+            "output_amount",
         )
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         for name in ("key", "name_en", "name_fr"):
             self.fields[name].required = True
+        output = self.fields["output_food"]
+        if isinstance(output, forms.ModelChoiceField):  # a catalog recipe makes a catalog food
+            output.queryset = Food.objects.filter(household__isnull=True)
 
 
 class IngredientLineForm(forms.ModelForm):

@@ -24,9 +24,7 @@ from households.models import Household
 from inventory.errors import InvalidQuantityError
 from inventory.models import EventKind, StockItem
 from inventory.services import (
-    PORTION_UNIT,
     check_access,
-    dish_food,
     ensure_room_for_stock,
     log_event,
     valid_location,
@@ -130,21 +128,20 @@ def add_prepared(
     actor: User,
     household: Household,
     recipe: Recipe,
-    name: str,
-    portions: Decimal,
+    food: Food,
+    amount: Decimal,
     location: str,
     expiry_date: date | None,
 ) -> StockItem:
-    """Store portions of a dish cooked from a recipe (it is not a bought dish)."""
+    """Store some of the food a recipe makes, with the recipe it came from (a new stock line)."""
     check_access(actor=actor, household=household)
-    food = dish_food(
-        actor=actor,
-        household=household,
-        name=name,
-        location=location,
-        aliases=tuple(n for n in (recipe.name_en, recipe.name_fr) if n),
-    )
-    quantity = validated_quantity(MeasureType.PORTIONS, portions, None)
+    if food.household_id not in (None, household.pk):
+        raise InvalidQuantityError(_("That item does not exist in this household."))
+    if MeasureType(food.measure_type) is MeasureType.LEVEL or food.always_available:
+        raise InvalidQuantityError(
+            _("%(name)s cannot be kept this way.") % {"name": food.display_name}
+        )
+    quantity = validated_quantity(MeasureType(food.measure_type), amount, None)
     place = valid_location(location)
     ensure_room_for_stock(household)
     item = StockItem.objects.create(
@@ -161,10 +158,10 @@ def add_prepared(
         kind=EventKind.PREPARED,
         item=item,
         item_name=food.display_name,
-        unit=PORTION_UNIT,
+        unit=food.unit,
         amount=quantity.amount,
     )
     logger.info(
-        "prepared dish stored", extra={"household_id": str(household.pk), "item_id": item.pk}
+        "prepared food stored", extra={"household_id": str(household.pk), "item_id": item.pk}
     )
     return item

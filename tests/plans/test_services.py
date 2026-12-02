@@ -22,6 +22,7 @@ from plans.services import EntryInput
 from recipes import services as recipe_services
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput
+from tests.helpers import recipe_output
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -69,7 +70,9 @@ def test_a_cook_item_resolves_the_recipe_by_name_in_either_language_without_acce
         Kind.COOK,
     )
     assert item.created_by == ana and item.status == Status.PLANNED
-    catalog = Recipe.objects.create(key="cr", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    catalog = Recipe.objects.create(
+        **recipe_output(), key="cr", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     assert add(ana, household, cook("crepes")).recipe == catalog
     with translation.override("fr"):
         assert add(ana, household, cook("PANCAKES")).title == "Crêpes"
@@ -315,7 +318,9 @@ def test_only_stock_items_are_eaten(ana: Any, household: Any, bread: Recipe) -> 
 def test_when_a_household_recipe_and_a_catalog_recipe_share_a_name_the_households_wins(
     ana: Any, household: Any, flour: Any
 ) -> None:
-    Recipe.objects.create(key="cr", name_en="Pancakes", name_fr="Crêpes", servings=4)
+    Recipe.objects.create(
+        **recipe_output(), key="cr", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
     mine = recipe_services.create_recipe(
         actor=ana,
         household=household,
