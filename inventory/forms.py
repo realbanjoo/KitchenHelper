@@ -176,3 +176,18 @@ class FoodForm(forms.Form):
 
     def clean_measure_type(self) -> MeasureType:
         return MeasureType(self.cleaned_data["measure_type"])
+
+
+class MatchAnswerForm(forms.Form):
+    """A member's answer about one of their own foods: which catalog food it is, and a conversion
+    when the unit differs."""
+
+    food = forms.IntegerField(min_value=1)
+    target = forms.IntegerField(min_value=1, required=False)
+    factor = forms.DecimalField(
+        required=False, localize=True, min_value=MIN_AMOUNT, max_digits=14, decimal_places=6
+    )
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean() or {}
+        return dict(cleaned)

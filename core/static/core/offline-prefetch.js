@@ -9,7 +9,7 @@
   var WANTED = new RegExp(
     '^/households/$|^/sync/$|^/h/' + ID + '/(' +
     '(stock|recipes|plan|groceries|tools|more)/|stock/history/|recipes/\\d+/|' +
-    'stock/\\d+/(used|move|discard)/|stock/add/|stock/food/new/|stock/\\d+/edit/|plan/add/|plan/\\d+/(cook|remove|edit)/|recipes/new/|recipes/\\d+/(edit|delete)/)$|^/h/' + ID + '/foods\\.json$'
+    'stock/\\d+/(used|move|discard)/|stock/add/|stock/food/new/|stock/dish/new/|stock/\\d+/edit/|plan/add/|plan/\\d+/(cook|remove|edit)/|recipes/new/|recipes/\\d+/(edit|delete)/)$|^/h/' + ID + '/foods\\.json$'
   );
   var MAX_PAGES = 120;
   var FRESH_MS = 15 * 60 * 1000;

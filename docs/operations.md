@@ -131,6 +131,15 @@ sent one by one, in order, and each is applied once even if the connection drops
 If one can no longer be applied (the item was removed, the list changed, there is not enough
 stock any more) it stays on the **Changes to send** page with the reason until you dismiss it.
 
+**Matching your own foods with the catalog.** A food you added yourself (offline or not) may exist
+in the shared catalog. On **Stock**, a line "N foods you added may be in the catalog. Review" opens
+**Did you mean …?**. For each food it proposes up to three catalog foods (accents and language
+ignored). "Yes" moves your stock, history and recipe lines to the catalog food and keeps their
+amounts; when the unit differs you enter the conversion ("1 item is how many g?"). "Accept all
+exact matches" does it for every food with the same name and unit. "No, keep mine" is
+remembered. Nothing is merged without your answer, and each merge is recorded in the catalog
+change log (admin). This page needs a connection. Admins still curate what no household matched.
+
 **Recipes work offline too.** Write, change, copy or delete a recipe, or add a food of your own;
 a recipe can use a food you added offline and be planned, all in one go. They show as "Not sent
 yet" and are sent in the order you made them.

@@ -14,6 +14,10 @@
     {% endfor %}
   </nav>
 
+  {% if to_review %}
+    <p class="card">{% blocktrans count n=to_review %}{{ n }} food you added may be in the catalog.{% plural %}{{ n }} foods you added may be in the catalog.{% endblocktrans %} <a href="{% url 'inventory:food_review' household_id=household.pk %}">{% trans "Review" %}</a></p>
+  {% endif %}
+
   {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
 
   <div class="card-grid" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">

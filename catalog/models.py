@@ -90,6 +90,10 @@ class Food(models.Model):
         default=False,
         help_text=_("A common food every phone keeps in its saved list, so it works offline."),
     )
+    match_dismissed = models.BooleanField(
+        default=False,
+        help_text=_("The household said this is not a catalog food: do not ask again."),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

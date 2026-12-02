@@ -1,0 +1,43 @@
+{% extends "households/household_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Did you mean …?" %} · {{ household.name }} · KitchenHelper{% endblock %}
+{% block content %}
+  {% trans "Stock" as stock_label %}
+  {% include "core/_crumb.html" with href=back_url label=stock_label %}
+  <h1>{% trans "Did you mean …?" %}</h1>
+  <p class="lead">{% trans "These foods were added by you. They may be in the shared catalog. If you say yes, your stock and recipes use the catalog food and keep their amounts." %}</p>
+
+  {% if exact_count %}
+    <form method="post" class="actions">
+      {% csrf_token %}
+      <button type="submit" name="action" value="accept_exact">{% trans "Accept all exact matches" %} ({{ exact_count }})</button>
+    </form>
+  {% endif %}
+
+  {% for suggestion in suggestions %}
+    <section class="card stack" aria-labelledby="food-{{ suggestion.food.pk }}">
+      <h2 id="food-{{ suggestion.food.pk }}">{{ suggestion.food.name_en }} <span class="muted">({{ suggestion.food.unit }})</span></h2>
+      {% for candidate in suggestion.candidates %}
+        <form method="post" class="stack">
+          {% csrf_token %}
+          <input type="hidden" name="food" value="{{ suggestion.food.pk }}">
+          <input type="hidden" name="target" value="{{ candidate.food.pk }}">
+          <p>{% trans "Did you mean" %} <strong>{{ candidate.food.display_name }}</strong> <span class="muted">({{ candidate.food.unit }})</span>?</p>
+          {% if not candidate.same_unit %}
+            <label>{% blocktrans with a=suggestion.food.unit b=candidate.food.unit %}1 {{ a }} is how many {{ b }}?{% endblocktrans %}
+              <input type="text" name="factor" inputmode="decimal" autocomplete="off" required>
+            </label>
+          {% endif %}
+          <button type="submit" name="action" value="accept">{% trans "Yes, this is it" %}</button>
+        </form>
+      {% endfor %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="food" value="{{ suggestion.food.pk }}">
+        <button type="submit" name="action" value="dismiss" class="quiet">{% trans "No, keep mine" %}</button>
+      </form>
+    </section>
+  {% empty %}
+    <div class="empty-state"><h2>{% trans "Nothing to review" %}</h2></div>
+  {% endfor %}
+{% endblock %}

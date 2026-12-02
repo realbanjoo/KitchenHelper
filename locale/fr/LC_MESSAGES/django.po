@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:26+0000\n"
+"POT-Creation-Date: 2026-12-02 20:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -336,6 +336,9 @@ msgstr ""
 msgid "One of the foods no longer exists. Check it again."
 msgstr "Un des aliments n’existe plus. Vérifiez à nouveau."
 
+msgid "This food does not belong to your household."
+msgstr "Cet aliment n’appartient pas à votre foyer."
+
 #, python-format
 msgid "Food: %(name)s"
 msgstr "Aliment : %(name)s"
@@ -537,6 +540,11 @@ msgid ""
 msgstr ""
 "Un aliment courant que chaque téléphone garde dans sa liste enregistrée, "
 "pour fonctionner hors ligne."
+
+msgid "The household said this is not a catalog food: do not ask again."
+msgstr ""
+"Le foyer a indiqué que ce n’est pas un aliment du catalogue : ne plus le "
+"demander."
 
 #, python-format
 msgid ""
@@ -1425,6 +1433,14 @@ msgstr "Ce qui se mesure par niveau ne peut pas être partagé."
 msgid "Choose why it is being thrown away."
 msgstr "Indiquez pourquoi c'est jeté."
 
+#, python-format
+msgid "%(name)s is now %(target)s."
+msgstr "%(name)s est maintenant %(target)s."
+
+#, python-format
+msgid "%(n)d foods matched with the catalog."
+msgstr "%(n)d aliments rapprochés du catalogue."
+
 msgid "Enter an amount with at most 3 decimals, or choose a level."
 msgstr ""
 "Saisissez une quantité avec 3 décimales au plus, ou choisissez un niveau."
@@ -1511,6 +1527,36 @@ msgstr "Ajouter un aliment qui n'est pas dans la liste"
 msgid "Dishes you entered before"
 msgstr "Plats saisis précédemment"
 
+msgid "Did you mean …?"
+msgstr "Vouliez-vous dire … ?"
+
+msgid ""
+"These foods were added by you. They may be in the shared catalog. If you say"
+" yes, your stock and recipes use the catalog food and keep their amounts."
+msgstr ""
+"Ces aliments ont été ajoutés par vous. Ils sont peut-être dans le catalogue "
+"partagé. Si vous répondez oui, votre stock et vos recettes utilisent "
+"l’aliment du catalogue et gardent leurs quantités."
+
+msgid "Accept all exact matches"
+msgstr "Accepter toutes les correspondances exactes"
+
+msgid "Did you mean"
+msgstr "Vouliez-vous dire"
+
+#, python-format
+msgid "1 %(a)s is how many %(b)s?"
+msgstr "1 %(a)s correspond à combien de %(b)s ?"
+
+msgid "Yes, this is it"
+msgstr "Oui, c’est bien lui"
+
+msgid "No, keep mine"
+msgstr "Non, garder le mien"
+
+msgid "Nothing to review"
+msgstr "Rien à vérifier"
+
 msgid "The latest changes to your stock, newest first."
 msgstr ""
 "Les derniers changements de votre stock, du plus récent au plus ancien."
@@ -1528,6 +1574,17 @@ msgstr "Filtrer par lieu"
 
 msgid "All"
 msgstr "Tout"
+
+#, python-format
+msgid "%(n)s food you added may be in the catalog."
+msgid_plural "%(n)s foods you added may be in the catalog."
+msgstr[0] ""
+"%(n)s aliment que vous avez ajouté est peut-être dans le catalogue."
+msgstr[1] ""
+"%(n)s aliments que vous avez ajoutés sont peut-être dans le catalogue."
+
+msgid "Review"
+msgstr "Vérifier"
 
 msgid "Not sent yet"
 msgstr "Pas encore envoyé"

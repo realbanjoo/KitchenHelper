@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
 
+from catalog import matching
 from catalog import queries as catalog_queries
 from catalog.measures import MeasureType, StorageLocation
 from catalog.models import Food, visible_foods
@@ -80,6 +81,7 @@ class StockListView(StockPageView):
             where=where,
             places=places,
             use_soon=suggestions.use_soon(self.household, only=request.GET.get("use")),
+            to_review=len(matching.suggestions(self.household)),
             show_all_url=f"{request.path}?where={where}" if where else request.path,
         )
 

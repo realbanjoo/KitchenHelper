@@ -98,6 +98,10 @@ class DishAddView(StockPageView):
             form=form,
             submit_label=_("Add to stock"),
             known_dishes=self._known(),
+            offline_label=_("Add a dish"),
+            offline_next=self.stock_url,
+            offline_creates=True,
+            label_from="name",
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
             back_label=_("Add to stock"),
         )
