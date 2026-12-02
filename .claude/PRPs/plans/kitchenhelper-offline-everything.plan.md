@@ -195,5 +195,5 @@ EXPECT: green. Manual: real phone in airplane mode through the whole journey; br
 | Scope too big for one change | High | Medium | Ship E1 to E4 as separate PRs |
 
 ## Notes
-- Recommended order of the three new plans: **F4 buy offsets shortages** (small, do first), **Phase 8 catalog curation**, **Phase 9 offline everything** (benefits from curation for the foods made offline).
+- Recommended order of the three new plans: **F4 no planned buy** (small, do first), **Phase 8 catalog curation**, **Phase 9 offline everything** (benefits from curation for the foods made offline).
 - The working-set design also keeps the door open to a large external catalog: only what the household uses is ever on the phone.
