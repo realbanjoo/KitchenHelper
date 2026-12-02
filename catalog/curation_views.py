@@ -68,6 +68,8 @@ def _flow(
             shown = preview(form.cleaned_data)
             if "confirm" in request.POST:
                 expected = CurationPreview.from_token(request.POST.get("expected", ""))
+                if expected is None:
+                    raise CurationError(_("Preview the change first."))
                 apply(form.cleaned_data, expected)
                 messages.success(request, DONE_MESSAGE)
                 return HttpResponseRedirect(reverse(LIST_URL))
@@ -131,9 +133,14 @@ def merge_food(request: HttpRequest, pk: int) -> HttpResponse:
         return [food, *data["also"]]
 
     def factors(data: dict[str, Any]) -> dict[int, Decimal] | None:
+        """The conversion applies only to foods whose measure differs from the target's."""
         if data["factor"] is None:
             return None
-        return {source.pk: data["factor"] for source in sources(data)}
+        return {
+            source.pk: data["factor"]
+            for source in sources(data)
+            if source.measure_type != data["target"].measure_type
+        }
 
     return _flow(
         request,
@@ -183,7 +190,7 @@ def promote_tool(request: HttpRequest) -> HttpResponse:
         request,
         form,
         title=_("Promote the tool “%(name)s” to the catalog") % {"name": name},
-        preview=lambda data: CurationPreview(),
+        preview=lambda data: curation.preview_promote_tool(name=name),
         apply=lambda data, expected: curation.promote_tool(
             actor=request.user,
             name=name,

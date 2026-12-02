@@ -17,12 +17,15 @@ from django.utils.translation import gettext as _
 from catalog.measures import UNIT_FOR, MeasureType
 from catalog.models import KEY_VALIDATOR, CatalogChange, Food, Tool
 from core.errors import DomainError
+from core.i18n import normalize
 from inventory.models import OwnedTool, StockEvent, StockItem
 from plans.models import PlanEntry
 from recipes.models import Recipe, RecipeIngredient, RecipeTool
 
 PRECISION = Decimal("0.001")
 ONE = Decimal(1)
+TOLERANCE = Decimal("0.01")
+MAX_AMOUNT = Decimal(10) ** 7  # columns hold ten digits, three of them decimals
 
 
 class CurationError(DomainError):
@@ -84,7 +87,12 @@ def _factor_for(source: Food, target_measure: MeasureType, supplied: Decimal | N
         raise CurationError(_("The conversion factor must be greater than zero."))
     source_measure = _measure(source)
     if source_measure == target_measure:
-        return supplied if supplied is not None else ONE
+        if supplied is not None:
+            raise CurationError(
+                _("%(name)s already has the right unit: leave the conversion empty.")
+                % {"name": source}
+            )
+        return ONE
     if MeasureType.LEVEL in (source_measure, target_measure):
         raise CurationError(
             _("%(name)s cannot change between a level and an amount.") % {"name": source}
@@ -134,8 +142,16 @@ def _usage(sources: Sequence[tuple[Food, Decimal]], target_measure: MeasureType)
     )
 
 
+def _lossy(value: Decimal, factor: Decimal) -> bool:
+    """True when scaling rounds away more than 1% of the amount, or overflows the column."""
+    scaled = _scaled(value, factor)
+    if scaled is None or scaled >= MAX_AMOUNT or scaled == 0:
+        return True
+    return abs(scaled / factor - value) > value * TOLERANCE
+
+
 def _rounding_problems(source: Food, rows: Mapping[str, Any], factor: Decimal) -> list[str]:
-    """Amounts that would round to zero where zero is not allowed."""
+    """Amounts that would lose precision when scaled, or no longer fit the column."""
     problems: list[str] = []
     checks = (
         ("stock", "amount", _("a stock line")),
@@ -147,9 +163,10 @@ def _rounding_problems(source: Food, rows: Mapping[str, Any], factor: Decimal) -
         for value in (
             rows[name].exclude(**{f"{column}__isnull": True}).values_list(column, flat=True)
         ):
-            if value > 0 and _scaled(value, factor) == 0:
+            if value > 0 and _lossy(value, factor):
                 problems.append(
-                    _("%(food)s: %(what)s would round to zero.") % {"food": source, "what": label}
+                    _("%(food)s: %(what)s would lose precision or no longer fit.")
+                    % {"food": source, "what": label}
                 )
                 break
     return problems
@@ -171,6 +188,13 @@ def _validate_catalog_entry(*, key: str, name_en: str, name_fr: str, model: Any)
         raise CurationError(" ".join(error.messages)) from error
     if model.objects.filter(key=key).exists():
         raise CurationError(_("The key “%(key)s” is already used.") % {"key": key})
+    named = model.objects.filter(name_en__iexact=name_en.strip())
+    if model is not Tool:
+        named = named.filter(household__isnull=True)
+    if named.exists():
+        raise CurationError(
+            _("The catalog already has “%(name)s”: merge into it instead.") % {"name": name_en}
+        )
 
 
 def _record(
@@ -187,8 +211,11 @@ def _record(
     )
 
 
-def _move(source: Food, target: Food, factor: Decimal) -> None:
-    """Point everything that uses ``source`` at ``target``, converting amounts by ``factor``."""
+def _move(source: Food, target: Food, factor: Decimal) -> set[int]:
+    """Point everything that uses ``source`` at ``target``, converting amounts by ``factor``.
+
+    Returns the recipes that gained a line of ``target``."""
+    touched: set[int] = set()
     rows = _source_rows(source)
     for line in rows["stock"].select_for_update():
         line.food, line.amount = target, _scaled(line.amount, factor)
@@ -199,6 +226,7 @@ def _move(source: Food, target: Food, factor: Decimal) -> None:
     for ingredient in rows["lines"].select_for_update():
         ingredient.food, ingredient.quantity = target, _scaled(ingredient.quantity, factor)
         ingredient.save(update_fields=["food", "quantity"])
+        touched.add(ingredient.recipe_id)
     for recipe in rows["outputs"].select_for_update():
         recipe.output_food = target
         recipe.output_amount = _scaled(recipe.output_amount, factor)
@@ -206,17 +234,24 @@ def _move(source: Food, target: Food, factor: Decimal) -> None:
     for entry in rows["plan"].select_for_update():
         entry.food, entry.quantity = target, _scaled(entry.quantity, factor)
         entry.save(update_fields=["food", "quantity"])
+    return touched
 
 
-def _sum_duplicate_lines(target: Food) -> None:
-    """A recipe that now holds the target food twice gets one line with the amounts added."""
+def _sum_duplicate_lines(target: Food, recipe_ids: set[int]) -> None:
+    """A recipe that gained a line of ``target`` and now holds it twice gets the amounts added.
+
+    Only the recipes touched by the merge are looked at, and a sum that would not fit the
+    column leaves both lines as they are."""
     seen: dict[int, RecipeIngredient] = {}
-    for line in RecipeIngredient.objects.filter(food=target).order_by("recipe_id", "position"):
+    lines = RecipeIngredient.objects.filter(food=target, recipe_id__in=recipe_ids)
+    for line in lines.order_by("recipe_id", "position"):
         first = seen.get(line.recipe_id)
         if first is None:
             seen[line.recipe_id] = line
             continue
         if first.quantity is not None and line.quantity is not None:
+            if first.quantity + line.quantity >= MAX_AMOUNT:
+                continue
             first.quantity += line.quantity
             first.save(update_fields=["quantity"])
         line.delete()
@@ -257,8 +292,9 @@ def promote_food(
     new_measure = MeasureType(measure_type) if measure_type else _measure(food)
     applied = _factor_for(food, new_measure, factor)
     source_name = str(food)
+    changed_measure = new_measure != _measure(food)
     food.measure_type, food.unit = new_measure.value, UNIT_FOR[new_measure]
-    if applied != ONE:
+    if applied != ONE or changed_measure:
         _move(food, food, applied)
         food.default_pack_size = _scaled(food.default_pack_size, applied)
     food.household, food.key = None, key
@@ -299,14 +335,23 @@ def merge_foods(
 ) -> Food:
     """Move several households' own foods into one catalog food, then delete the sources."""
     _require_admin(actor)
+    target = Food.objects.select_for_update().get(pk=target.pk)
+    locked = {
+        food.pk: food
+        for food in Food.objects.select_for_update().filter(pk__in=[food.pk for food in sources])
+    }
+    if len(locked) != len({source.pk for source in sources}):
+        raise CurationError(_("One of the foods no longer exists. Check it again."))
+    sources = [locked[source.pk] for source in sources]
     preview = preview_merge_foods(sources=sources, target=target, factors=factors)
     _check_unchanged(preview, expected)
-    target = Food.objects.select_for_update().get(pk=target.pk)
     names = ", ".join(str(source) for source in sources)
+    touched: set[int] = set()
     for source in sources:
-        _move(source, target, _factor_for(source, _measure(target), (factors or {}).get(source.pk)))
+        factor = _factor_for(source, _measure(target), (factors or {}).get(source.pk))
+        touched |= _move(source, target, factor)
         source.delete()
-    _sum_duplicate_lines(target)
+    _sum_duplicate_lines(target, touched)
     only = next(iter((factors or {}).values()), None) if len(sources) == 1 else None
     _record(actor, "merge_foods", names, target.key or str(target), only, preview)
     return target
@@ -335,6 +380,7 @@ def recipe_blockers(recipe: Recipe) -> list[str]:
 def promote_recipe(*, actor: Any, recipe: Recipe, key: str, name_en: str, name_fr: str) -> Recipe:
     """Make a custom recipe a catalog recipe (same row, so plan items keep working)."""
     _require_admin(actor)
+    recipe = Recipe.objects.select_for_update().get(pk=recipe.pk)
     if recipe.is_catalog:
         raise CurationError(_("This recipe is already in the catalog."))
     blockers = recipe_blockers(recipe)
@@ -346,10 +392,36 @@ def promote_recipe(*, actor: Any, recipe: Recipe, key: str, name_en: str, name_f
     source_name = str(recipe)
     recipe.household, recipe.key = None, key
     recipe.name_en, recipe.name_fr = name_en.strip(), name_fr.strip()
-    recipe.save()
+    recipe.save(update_fields=["household", "key", "name_en", "name_fr", "updated_at"])
     preview = CurationPreview(recipe_lines=recipe.ingredients.count(), households=1)
     _record(actor, "promote_recipe", source_name, key, None, preview)
     return recipe
+
+
+def _tool_rows(name: str) -> tuple[list[OwnedTool], list[RecipeTool]]:
+    """Custom tools called ``name``, ignoring case, accents and extra spaces (as the list does)."""
+    wanted = normalize(name)
+    owned = [
+        row
+        for row in OwnedTool.objects.exclude(custom_name="")
+        if normalize(row.custom_name) == wanted
+    ]
+    used = [
+        row
+        for row in RecipeTool.objects.exclude(custom_name="")
+        if normalize(row.custom_name) == wanted
+    ]
+    return owned, used
+
+
+def preview_promote_tool(*, name: str) -> CurationPreview:
+    """How many households and recipe lines use a custom tool called ``name``."""
+    owned, used = _tool_rows(name)
+    if not owned and not used:
+        raise CurationError(_("No household uses a tool called “%(name)s”.") % {"name": name})
+    return CurationPreview(
+        recipe_lines=len(used), households=len({row.household_id for row in owned})
+    )
 
 
 @transaction.atomic
@@ -364,25 +436,19 @@ def promote_tool(
 ) -> Tool:
     """Link every household's custom tool called ``name`` to one catalog tool."""
     _require_admin(actor)
-    owned = OwnedTool.objects.filter(custom_name__iexact=name)
-    used = RecipeTool.objects.filter(custom_name__iexact=name)
-    if not owned.exists() and not used.exists():
-        raise CurationError(_("No household uses a tool called “%(name)s”.") % {"name": name})
+    preview = preview_promote_tool(name=name)
+    owned, used = _tool_rows(name)
     if existing is None:
         _validate_catalog_entry(key=key, name_en=name_en, name_fr=name_fr, model=Tool)
         existing = Tool.objects.create(key=key, name_en=name_en.strip(), name_fr=name_fr.strip())
     tool = existing
-    preview = CurationPreview(
-        recipe_lines=used.count(),
-        households=owned.values("household_id").distinct().count(),
-    )
-    for row in owned.select_for_update():
+    for row in owned:
         if OwnedTool.objects.filter(household_id=row.household_id, tool=tool).exists():
             row.delete()
         else:
             row.tool, row.custom_name = tool, ""
             row.save(update_fields=["tool", "custom_name"])
-    for line in used.select_for_update():
+    for line in used:
         if RecipeTool.objects.filter(recipe_id=line.recipe_id, tool=tool).exists():
             line.delete()
         else:

@@ -144,7 +144,9 @@ def test_promote_recipe_page_lists_blockers_and_promotes(
     line.save()
     recipe.output_food.household = None
     post = {"key": "gratin", "name_en": "Gratin", "name_fr": "Gratin"}
-    done = admin_client.post(url, {**post, "confirm": "1"})
+    assert admin_client.post(url, {**post, "confirm": "1"}).status_code == 200  # no preview yet
+    token = admin_client.post(url, post).context["preview"].token()
+    done = admin_client.post(url, {**post, "confirm": "1", "expected": token})
     assert done.status_code == 302
     recipe.refresh_from_db()
     assert recipe.key == "gratin" and recipe.household_id is None
@@ -159,7 +161,8 @@ def test_promote_tool_page(admin_client: Client, household: Any) -> None:
         "key": "mandoline",
         "name_en": "Mandoline",
         "name_fr": "Mandoline",
-        "confirm": "1",
     }
+    token = admin_client.post(url, post).context["preview"].token()
+    post = {**post, "confirm": "1", "expected": token}
     assert admin_client.post(url, post).status_code == 302
     assert OwnedTool.objects.get().tool.key == "mandoline"
