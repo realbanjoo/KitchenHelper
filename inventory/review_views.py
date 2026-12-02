@@ -50,14 +50,18 @@ class FoodReviewView(StockPageView):
     def _accept_exact(self, request: HttpRequest) -> None:
         merged = 0
         for suggestion in matching.suggestions(self.household):
-            if suggestion.all_exact:
+            if not suggestion.all_exact:
+                continue
+            try:  # one that changed meanwhile must not stop the others
                 curation.merge_own_food(
                     actor=self.user,
                     household=self.household,
                     source=suggestion.food,
                     target=suggestion.candidates[0].food,
                 )
-                merged += 1
+            except DomainError:
+                continue
+            merged += 1
         messages.success(request, _("%(n)d foods matched with the catalog.") % {"n": merged})
 
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:

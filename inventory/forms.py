@@ -187,7 +187,3 @@ class MatchAnswerForm(forms.Form):
     factor = forms.DecimalField(
         required=False, localize=True, min_value=MIN_AMOUNT, max_digits=14, decimal_places=6
     )
-
-    def clean(self) -> dict[str, Any]:
-        cleaned = super().clean() or {}
-        return dict(cleaned)

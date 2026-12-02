@@ -343,3 +343,14 @@ def test_the_kind_can_come_in_the_posted_fields_for_a_replayed_add(
     )
     assert response.status_code == 302
     assert PlanEntry.objects.filter(household=household, kind="cook").count() == 1
+
+
+def test_a_replayed_add_without_a_kind_is_refused_with_a_message(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    response = client.post(
+        url("add", household), {"recipe_name": "x", "servings": "2"}, follow=True
+    )
+    assert "Choose what to plan first." in response.content.decode()
+    assert PlanEntry.objects.count() == 0

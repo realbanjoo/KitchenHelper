@@ -15,7 +15,7 @@ const SAVED_PAGE =
 // The household's saved food list (see inventory FoodsJsonView): kept like a page, used offline.
 const FOODS_LIST = /^\/h\/[0-9a-f-]{36}\/foods\.json$/;
 // Pages that create or change who is in the household, or hold one-off links, are never saved.
-const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join)(\/|$)/;
+const NEVER_SAVED = /\/(new|add|create|edit|copy|invite|leave|join|review)(\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
