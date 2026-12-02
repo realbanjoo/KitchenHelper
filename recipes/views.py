@@ -8,11 +8,10 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.views import View
 
 from core.errors import DomainError
 from households.errors import PermissionDeniedError
-from households.mixins import HouseholdMemberRequiredMixin
+from households.pages import HouseholdPageView
 from recipes import forms, queries, services
 from recipes.errors import RecipeNotFoundError, UnknownFoodError
 from recipes.models import Recipe
@@ -21,22 +20,11 @@ from recipes.scaling import MAX_SERVINGS
 MAX_SEARCH_LENGTH = 100
 
 
-class RecipePageView(HouseholdMemberRequiredMixin, View):
+class RecipePageView(HouseholdPageView):
     """Shared helpers for the household's recipe pages."""
 
     active_tab = "recipes"
-
-    def page(self, request: HttpRequest, template: str, **context: Any) -> HttpResponse:
-        context.update(household=self.household, active_tab=self.active_tab)
-        return render(request, template, context)
-
-    def url(self, name: str, **kwargs: Any) -> str:
-        return reverse(f"recipes:{name}", kwargs={"household_id": self.household.pk, **kwargs})
-
-    def fail(self, request: HttpRequest, error: DomainError) -> None:
-        if isinstance(error, PermissionDeniedError):
-            raise Http404 from error
-        messages.error(request, str(error))
+    url_namespace = "recipes"
 
     def visible_recipe(self, recipe_id: int) -> Recipe:
         """A catalog recipe or one of this household's own; anything else is a 404."""

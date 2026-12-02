@@ -6,29 +6,21 @@ from typing import Any
 
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.shortcuts import redirect
 from django.utils.translation import gettext as _
-from django.views import View
 
 from core.errors import DomainError
 from groceries import forms, queries, services
 from groceries.errors import StaleListError
 from households.errors import PermissionDeniedError
-from households.mixins import HouseholdMemberRequiredMixin
+from households.pages import HouseholdPageView
 
 
-class GroceryPageView(HouseholdMemberRequiredMixin, View):
+class GroceryPageView(HouseholdPageView):
     """Shared helpers for the household's grocery pages."""
 
     active_tab = "groceries"
-
-    def page(self, request: HttpRequest, template: str, **context: Any) -> HttpResponse:
-        context.update(household=self.household, active_tab=self.active_tab)
-        return render(request, template, context)
-
-    def url(self, name: str, **kwargs: Any) -> str:
-        return reverse(f"groceries:{name}", kwargs={"household_id": self.household.pk, **kwargs})
+    url_namespace = "groceries"
 
 
 SESSION_GROUP = "grocery_group"

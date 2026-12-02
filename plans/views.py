@@ -7,13 +7,11 @@ from typing import Any
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.views import View
 
 from core.errors import DomainError
 from households.errors import PermissionDeniedError
-from households.mixins import HouseholdMemberRequiredMixin
+from households.pages import HouseholdPageView
 from plans import forms, queries, services
 from plans.errors import AlreadyDoneError
 from plans.models import Kind, PlanEntry, Status
@@ -28,22 +26,11 @@ KIND_CHOICES = (
 )
 
 
-class PlanPageView(HouseholdMemberRequiredMixin, View):
+class PlanPageView(HouseholdPageView):
     """Shared helpers for the household's plan pages."""
 
     active_tab = "plan"
-
-    def page(self, request: HttpRequest, template: str, **context: Any) -> HttpResponse:
-        context.update(household=self.household, active_tab=self.active_tab)
-        return render(request, template, context)
-
-    def url(self, name: str, **kwargs: Any) -> str:
-        return reverse(f"plans:{name}", kwargs={"household_id": self.household.pk, **kwargs})
-
-    def fail(self, request: HttpRequest, error: DomainError) -> None:
-        if isinstance(error, PermissionDeniedError):
-            raise Http404 from error
-        messages.error(request, str(error))
+    url_namespace = "plans"
 
     def entry(self, entry_id: int) -> PlanEntry:
         return get_object_or_404(PlanEntry, pk=entry_id, household=self.household)
