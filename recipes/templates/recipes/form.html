@@ -4,8 +4,10 @@
 {% block content %}
   {% include "core/_crumb.html" with href=back_url label=back_label %}
   <h1>{{ heading }}</h1>
-  <form method="post" class="stack recipe-form">
+  <form method="post" class="stack recipe-form" data-offline-queue data-label-from="name">
     {% csrf_token %}
+    {% include "core/_offline_fields.html" with offline_label=heading offline_next=back_to_list %}
+    {% if creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="recipe">{% endif %}
     {% if error %}
       <div class="form-error" role="alert">
         {{ error }}
@@ -59,7 +61,7 @@
 
     <div class="actions">
       <button type="submit">{% trans "Save recipe" %}</button>
-      <button type="submit" name="more" value="1" class="secondary">{% trans "Save and add more rows" %}</button>
+      <button type="submit" name="more" value="1" class="secondary" data-online-only>{% trans "Save and add more rows" %}</button>
       <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
     </div>
   </form>

@@ -92,6 +92,36 @@ def test_planning_and_changing_a_plan_item_can_be_saved_offline(
     assert has_fields(edit) and 'name="kh_create"' not in edit
 
 
+def test_recipes_can_be_written_changed_copied_and_deleted_offline(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    from recipes.models import Recipe
+    from tests.helpers import recipe_output
+
+    client.force_login(ana)
+    new = client.get(household_url("recipes:create", household)).content.decode()
+    assert has_fields(new) and 'name="kh_create"' in new and "data-label-from" in new
+    mine = Recipe.objects.create(household=household, name_en="Soup", **recipe_output())
+    edit = client.get(household_url("recipes:edit", household, recipe_id=mine.pk)).content.decode()
+    assert has_fields(edit) and 'name="kh_create"' not in edit
+    shared = Recipe.objects.create(
+        key="shared_soup", name_en="Shared", name_fr="Partagée", **recipe_output()
+    )
+    detail = client.get(household_url("recipes:detail", household, recipe_id=shared.pk)).content
+    copy_form = detail.decode().split("/copy/")[1].split("</form>")[0]
+    assert "kh_queue" in copy_form and 'name="kh_create"' in copy_form
+    delete = client.get(household_url("recipes:delete", household, recipe_id=mine.pk))
+    assert has_fields(delete.content.decode())
+
+
+def test_a_food_of_your_own_can_be_created_offline(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(inventory("food_new", household)).content.decode()
+    assert has_fields(page) and 'name="kh_create"' in page and "data-label-from" in page
+
+
 def test_forms_that_create_or_manage_people_stay_online_only(
     client: Client, ana: Any, household: Any, stock_line: Any
 ) -> None:
@@ -99,6 +129,5 @@ def test_forms_that_create_or_manage_people_stay_online_only(
     for page in (
         client.get(household_url("households:more", household)),
         client.get(household_url("households:leave", household)),
-        client.get(household_url("recipes:create", household)),
     ):
         assert "kh_queue" not in page.content.decode()
