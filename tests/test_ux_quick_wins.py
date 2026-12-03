@@ -87,4 +87,71 @@ def test_the_tools_page_has_one_toggle_per_tool(
 ) -> None:
     client.force_login(ana)
     page = client.get(inventory_url("tools", household)).content.decode()
-    assert 'aria-pressed="false"' in page and "I do not have this" in page
+    assert 'aria-pressed="false"' in page and "I do not have this" not in page  # state: aria only
+
+
+def test_back_links_keep_the_list_the_user_came_from(
+    client: Client, ana: Any, household: Any
+) -> None:
+    catalog = Recipe.objects.create(
+        **recipe_output(), key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
+    client.force_login(ana)
+    came_from = recipes_url("list", household) + "?scope=catalog&q=pan"
+    page = client.get(
+        recipes_url("detail", household, recipe_id=catalog.pk), {"back": came_from}
+    ).content.decode()
+    assert (
+        f'<a href="{came_from.replace("&", "&amp;")}"><span aria-hidden="true">‹</span> Recipes'
+        in page
+    )
+    assert "back=" in page  # the servings stepper keeps it too
+
+
+def test_a_back_address_must_stay_inside_the_household(
+    client: Client, ana: Any, household: Any, other_household: Any
+) -> None:
+    client.force_login(ana)
+    catalog = Recipe.objects.create(
+        **recipe_output(), key="pancakes", name_en="Pancakes", name_fr="Crêpes", servings=4
+    )
+    for bad in (
+        "https://evil.example/",
+        "//evil.example/",
+        f"/h/{other_household.pk}/recipes/",
+        "/h/x/\\evil",
+    ):
+        page = client.get(
+            recipes_url("detail", household, recipe_id=catalog.pk), {"back": bad}
+        ).content.decode()
+        assert 'href="https://evil' not in page and 'href="//evil' not in page
+        assert (
+            f'href="/h/{other_household.pk}' not in page and "back=" not in page.split("<main")[1]
+        )
+
+
+def test_stock_actions_return_to_the_filtered_list(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    item = add_stock(ana, household, flour)
+    client.force_login(ana)
+    back = inventory_url("stock", household) + "?where=pantry"
+    edit = inventory_url("edit", household, item_id=item.pk)
+    page = client.get(edit, {"back": back}).content.decode()
+    assert f'href="{back}"' in page  # Cancel and the back link
+    done = client.post(f"{edit}?back={back}", {"amount": "400", "location": "pantry"})
+    assert done.status_code == 302 and done["Location"] == back
+
+
+def test_the_offline_note_is_what_describes_the_save_button(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    make_plan(
+        household,
+        make_recipe(ana, household, "Bread", (IngredientInput("Wheat flour", Decimal(300)),)),
+    )
+    client.force_login(ana)
+    page = client.get(groceries_url("list", household)).content.decode()
+    note = re.search(r'<p[^>]*id="offline-note"[^>]*>', page)
+    assert note is not None and 'role="status"' in note.group(0) and "data-text=" in note.group(0)
+    assert "aria-describedby" not in page.split("data-commit")[1].split(">")[0]  # only offline

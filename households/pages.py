@@ -32,6 +32,12 @@ class HouseholdPageView(HouseholdMemberRequiredMixin, View):
             f"{self.url_namespace}:{name}", kwargs={"household_id": self.household.pk, **kwargs}
         )
 
+    def came_from(self, request: HttpRequest, default: str) -> str:
+        """Where "back" leads: the list state the user came from, if it is on this household."""
+        target = request.GET.get("back", "")
+        own = target.startswith(f"/h/{self.household.pk}/") and "//" not in target
+        return target if own and "\\" not in target else default
+
     def fail(self, request: HttpRequest, error: DomainError) -> None:
         """A refused permission is a 404 (nothing is revealed); anything else is a message."""
         if isinstance(error, PermissionDeniedError):

@@ -18,7 +18,7 @@
       {% trans "Shopping" as shopping_label %}{% include "core/_offline_fields.html" with offline_label=shopping_label offline_next=request.get_full_path %}
       {{ form.lines }}
       {% if form.errors %}
-        <div class="form-error" role="alert" tabindex="-1" autofocus id="shop-errors">
+        <div class="form-error" role="alert" tabindex="-1" id="shop-errors">
           {% trans "Please fix the errors below." %}
           <ul>
             {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
@@ -67,7 +67,7 @@
         <p class="commit-count" role="status" data-tick-count data-template="{% trans '@n@ of @total@ ticked' %}"></p>
         <button type="submit" data-commit>{% trans "Add ticked items to stock" %}</button>
       </div>
-      <p class="muted" data-offline-note hidden>{% trans "You are offline. Your ticks are kept on this phone. Save when you are back online." %}</p>
+      <p class="muted" id="offline-note" role="status" data-offline-note data-text="{% trans 'You are offline. Your ticks are kept on this phone. Save when you are back online.' %}"></p>
     </form>
   {% endif %}
 {% endblock %}

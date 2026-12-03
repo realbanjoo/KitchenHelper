@@ -4,12 +4,12 @@
 {% block content %}
   {% include "core/_crumb.html" with href=back_url label=back_label %}
   <h1>{{ heading }}</h1>
-  <form method="post" class="stack recipe-form" data-offline-queue data-label-from="name">
+  <form method="post" class="stack recipe-form" data-offline-queue data-dirty-guard data-label-from="name">
     {% csrf_token %}
     {% include "core/_offline_fields.html" with offline_label=heading offline_next=back_to_list %}
     {% if creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="recipe">{% endif %}
     {% if error %}
-      <div class="form-error" role="alert">
+      <div class="form-error" role="alert" tabindex="-1">
         {{ error }}
         {% if custom_url %}<a href="{{ custom_url }}" target="_blank" rel="noopener">{% trans "Add a food of your own" %}</a>{% endif %}
       </div>
@@ -17,7 +17,7 @@
     {% include "core/_error_summary.html" with form=header error="" %}
     <div class="form-grid">
       {% for field in header %}
-        <label class="{% if field.name == 'name' or field.name == 'output_food' %}wide{% endif %}">{{ field.label }} {{ field }}{% if field.help_text %} <span class="muted hint">{{ field.help_text }}</span>{% endif %} {{ field.errors }}</label>
+        {% if field.name == 'name' or field.name == 'output_food' %}{% include "core/_field.html" with field=field css="wide" %}{% else %}{% include "core/_field.html" with field=field %}{% endif %}
       {% endfor %}
     </div>
 
@@ -28,13 +28,13 @@
     {% for row in ingredients %}
       <fieldset class="recipe-row">
         <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Food {{ n }}{% endblocktrans %}</legend>
-        <label>{{ row.food.label }} {{ row.food }} {{ row.food.errors }}</label>
-        <label>{{ row.amount.label }} {{ row.amount }} {{ row.amount.errors }}</label>
+        {% include "core/_field.html" with field=row.food %}
+        {% include "core/_field.html" with field=row.amount %}
         <details{% if row.measure_name.value or row.note.value or row.measure_quantity.errors or row.measure_name.errors or row.note.errors %} open{% endif %}>
           <summary>{% trans "More" %}</summary>
-          <label>{{ row.measure_quantity.label }} {{ row.measure_quantity }} {{ row.measure_quantity.errors }}</label>
-          <label>{{ row.measure_name.label }} {{ row.measure_name }} {{ row.measure_name.errors }}</label>
-          <label>{{ row.note.label }} {{ row.note }} {{ row.note.errors }}</label>
+          {% include "core/_field.html" with field=row.measure_quantity %}
+          {% include "core/_field.html" with field=row.measure_name %}
+          {% include "core/_field.html" with field=row.note %}
         </details>
       </fieldset>
     {% endfor %}
@@ -43,7 +43,7 @@
     {{ steps.management_form }}
     {{ steps.non_form_errors }}
     {% for row in steps %}
-      <label>{% blocktrans with n=forloop.counter %}Step {{ n }}{% endblocktrans %} {{ row.text }} {{ row.text.errors }}</label>
+      {% blocktrans with n=forloop.counter asvar step_label %}Step {{ n }}{% endblocktrans %}{% include "core/_field.html" with field=row.text label=step_label %}
     {% endfor %}
 
     <h2>{% trans "Tools" %}</h2>
@@ -52,7 +52,7 @@
     {% for row in tools %}
       <fieldset class="recipe-row">
         <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Tool {{ n }}{% endblocktrans %}</legend>
-        <label>{{ row.tool.label }} {{ row.tool }} {{ row.tool.errors }}</label>
+        {% include "core/_field.html" with field=row.tool %}
         <label class="check">{{ row.required }} {{ row.required.label }}</label>
       </fieldset>
     {% endfor %}

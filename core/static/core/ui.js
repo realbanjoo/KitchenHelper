@@ -29,8 +29,9 @@
       if (!count) { return; }
       var all = boxes();
       var ticked = Array.prototype.filter.call(all, function (box) { return box.checked; }).length;
-      count.textContent = (count.dataset.template || '@n@ of @total@ ticked')
+      var text = (count.dataset.template || '@n@ of @total@ ticked')
         .replace('@n@', ticked).replace('@total@', all.length);
+      if (count.textContent !== text) { count.textContent = text; }
     };
     var setAll = function (value) {
       boxes().forEach(function (box) { box.checked = value; });
@@ -47,6 +48,16 @@
     form.addEventListener('change', update);
     window.addEventListener('pageshow', update);
     update();
+  });
+
+  // A form that asks for it warns before leaving with unsaved changes.
+  document.querySelectorAll('form[data-dirty-guard]').forEach(function (form) {
+    var dirty = false;
+    form.addEventListener('input', function () { dirty = true; });
+    form.addEventListener('submit', function () { dirty = false; });
+    window.addEventListener('beforeunload', function (event) {
+      if (dirty) { event.preventDefault(); event.returnValue = ''; }
+    });
   });
 
   // After a failed save, the error summary takes focus so it is read first.
@@ -93,10 +104,23 @@
     // Ticks are not removed on save: a failed save must not lose them. A successful save changes
     // the list, so its signature changes and these ticks are dropped on the next load above.
 
+    // Offline, the save button stays focusable but inactive (aria-disabled), so its explanation
+    // can be reached; the note is a live region whose text appears only offline.
     var connection = function (offline) {
-      if (submit) { submit.disabled = offline; }
-      if (note) { note.hidden = !offline; }
+      if (submit) {
+        if (offline) {
+          submit.setAttribute('aria-disabled', 'true');
+          if (note) { submit.setAttribute('aria-describedby', note.id); }
+        } else {
+          submit.removeAttribute('aria-disabled');
+          submit.removeAttribute('aria-describedby');
+        }
+      }
+      if (note) { note.textContent = offline ? (note.dataset.text || '') : ''; }
     };
+    form.addEventListener('submit', function (event) {
+      if (submit && submit.getAttribute('aria-disabled') === 'true') { event.preventDefault(); }
+    });
     document.addEventListener('kh:connection', function (event) { connection(event.detail.offline); });
     connection(!navigator.onLine);
   });

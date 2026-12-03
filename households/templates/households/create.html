@@ -6,7 +6,7 @@
   <form method="post" class="stack">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <label>{{ form.name.label }} {{ form.name }} {{ form.name.errors }}</label>
+    {% include "core/_field.html" with field=form.name %}
     <button type="submit" class="primary">{% trans "Create household" %}</button>
   </form>
   <p class="muted">{% trans "You become its moderator and can invite others with a link." %}</p>

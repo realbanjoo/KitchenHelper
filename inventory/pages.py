@@ -17,4 +17,4 @@ class StockPageView(HouseholdPageView):
         return self.url("stock")
 
     def to_stock(self) -> HttpResponse:
-        return redirect(self.stock_url)
+        return redirect(self.came_from(self.request, self.stock_url))

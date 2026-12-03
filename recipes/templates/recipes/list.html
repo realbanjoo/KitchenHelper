@@ -20,7 +20,7 @@
 
   <div class="card-grid" data-overlay="recipe" data-overlay-label="{% trans 'Not sent yet' %}">
   {% for row in rows %}
-    <a class="card card-link" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}">
+    <a class="card card-link" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}?back={{ request.get_full_path|urlencode:'' }}">
       <span><span class="card-title">{{ row.label }}</span> <span class="badge">{% if row.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span></span>
     </a>
   {% empty %}

@@ -10,7 +10,7 @@
     {% if creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="plan"><input type="hidden" name="kind" value="{{ kind }}">{% endif %}
     {% include "core/_error_summary.html" %}
     {% for field in form %}
-      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+      {% include "core/_field.html" with field=field %}
     {% endfor %}
     {% if recipe_names %}
       <datalist id="recipe-names">{% for name in recipe_names %}<option value="{{ name }}">{% endfor %}</datalist>

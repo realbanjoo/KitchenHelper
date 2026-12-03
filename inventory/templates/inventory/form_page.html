@@ -11,7 +11,7 @@
     {% if offline_label %}{% include "core/_offline_fields.html" %}{% if offline_creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="food">{% endif %}{% endif %}
     {% include "core/_error_summary.html" %}
     {% for field in form %}
-      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+      {% include "core/_field.html" with field=field %}
     {% endfor %}
     <div class="actions">
       <button type="submit"{% if submit_class %} class="{{ submit_class }}"{% endif %}>{{ submit_label }}</button>

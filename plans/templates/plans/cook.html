@@ -13,7 +13,7 @@
     {{ form.suggested_for }}{{ form.lines }}
     {% include "core/_error_summary.html" %}
 
-    <label>{{ form.servings_cooked.label }} {{ form.servings_cooked }} {{ form.servings_cooked.errors }}</label>
+    {% include "core/_field.html" with field=form.servings_cooked %}
     <p class="muted hint">{% trans "Changed the portions? Press Enter or Mark as cooked once to recalculate the amounts, then check them." %}</p>
 
     <section class="section">
@@ -21,7 +21,7 @@
       {% for row in form.line_rows %}
         <div class="cook-line">
           {% if row.amount %}
-            <label>{{ row.line.label }} ({{ row.line.unit }}) {{ row.amount }} {{ row.amount.errors }}</label>
+            {% blocktrans with name=row.line.label unit=row.line.unit asvar amount_label %}{{ name }} ({{ unit }}){% endblocktrans %}{% include "core/_field.html" with field=row.amount label=amount_label %}
             <span class="muted">{% blocktrans with text=row.in_stock_text %}In stock: {{ text }}{% endblocktrans %}</span>
           {% else %}
             <label class="check">{{ row.level }} {{ row.line.label }}: {{ row.level.label }}</label>
@@ -38,8 +38,8 @@
       {% for item, amount in form.extra_rows %}
         <fieldset class="cook-line">
           <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Other stock {{ n }}{% endblocktrans %}</legend>
-          <label>{{ item.label }} {{ item }} {{ item.errors }}</label>
-          <label>{{ amount.label }} {{ amount }} {{ amount.errors }}</label>
+          {% include "core/_field.html" with field=item %}
+          {% include "core/_field.html" with field=amount %}
         </fieldset>
       {% endfor %}
     </details>
@@ -54,9 +54,9 @@
         {% endif %}
         <fieldset class="cook-line stored-row">
           <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Food to store, place {{ n }}{% endblocktrans %}</legend>
-          <label>{{ portions.label }} {{ portions }} {{ portions.errors }}</label>
-          <label>{{ place.label }} {{ place }} {{ place.errors }}</label>
-          <label>{{ expiry.label }} {{ expiry }} {{ expiry.errors }}</label>
+          {% include "core/_field.html" with field=portions %}
+          {% include "core/_field.html" with field=place %}
+          {% include "core/_field.html" with field=expiry %}
         </fieldset>
         {% if forloop.last and forloop.counter >= 2 %}</details>{% endif %}
       {% endfor %}

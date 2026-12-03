@@ -61,11 +61,12 @@ class ItemView(StockPageView):
         return str(_("portions")) if item.food.is_portions else None
 
     def form_page(self, request: HttpRequest, item: StockItem, **context: Any) -> HttpResponse:
-        context.setdefault("back_url", self.stock_url)
+        back = self.came_from(request, self.stock_url)
+        context.setdefault("back_url", back)
         context.setdefault("back_label", _("Stock"))
         if self.offline_queue:  # a quick action: it can be saved on the phone without signal
             context.setdefault("offline_label", context.get("heading"))
-            context.setdefault("offline_next", self.stock_url)
+            context.setdefault("offline_next", back)
         return self.page(request, "inventory/form_page.html", item=item, **context)
 
 

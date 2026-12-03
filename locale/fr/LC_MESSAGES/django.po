@@ -2476,8 +2476,8 @@ msgstr "Tout décocher"
 msgid "@n@ of @total@ ticked"
 msgstr "@n@ sur @total@ cochés"
 
-msgid "I have this"
-msgstr "Je l’ai"
+msgid "%(name)s (%(unit)s)"
+msgstr "%(name)s (%(unit)s)"
 
-msgid "I do not have this"
-msgstr "Je ne l’ai pas"
+msgid "Remove %(name)s"
+msgstr "Retirer %(name)s"
