@@ -6,6 +6,7 @@ from datetime import date
 from django.utils import timezone
 
 from catalog.measures import Level, MeasureType
+from catalog.models import Food
 from households.models import Household
 from inventory.defaults import (
     ExpiryStatus,
@@ -14,7 +15,7 @@ from inventory.defaults import (
     format_quantity,
     level_label,
 )
-from inventory.models import StockEvent, StockItem
+from inventory.models import EventKind, StockEvent, StockItem
 
 DEFAULT_HISTORY_LIMIT = 50
 
@@ -105,6 +106,26 @@ def describe_event(event: StockEvent) -> str:
         return format_portions(event.amount)
     measure = UNIT_MEASURE.get(event.unit, MeasureType.COUNT)
     return format_quantity(measure, event.amount, None)
+
+
+RECENT_FOODS = 8
+
+
+def recent_foods(household: Household, limit: int = RECENT_FOODS) -> list[Food]:
+    """The foods the household added most recently (each once, newest first)."""
+    seen: dict[int, Food] = {}
+    events = (
+        StockEvent.objects.filter(household=household, kind=EventKind.SHOPPED, food__isnull=False)
+        .select_related("food")
+        .order_by("-created_at", "-id")[: limit * 10]
+    )
+    for event in events:
+        food = event.food
+        if food is not None and not food.always_available and food.pk not in seen:
+            seen[food.pk] = food
+        if len(seen) == limit:
+            break
+    return list(seen.values())
 
 
 def history_rows(household: Household, limit: int = DEFAULT_HISTORY_LIMIT) -> list[EventRow]:

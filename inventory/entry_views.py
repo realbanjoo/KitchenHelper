@@ -16,7 +16,7 @@ from catalog.models import Aisle, Food, visible_foods
 from core.errors import DomainError
 from core.feedback import refuse
 from households.mixins import HouseholdMemberRequiredMixin
-from inventory import services
+from inventory import queries, services
 from inventory.defaults import (
     Suggestion,
     format_quantity,
@@ -205,6 +205,7 @@ class AddSearchView(StockPageView):
             "inventory/add_search.html",
             q=query,
             choices=choices,
+            recent=[] if query else queries.recent_foods(self.household),
             form=form,
             levels=LEVEL_CHOICES,
             places=[(place.value, LOCATION_LABELS[place]) for place in StorageLocation],
@@ -289,6 +290,14 @@ class AddStockView(StockPageView):
             intro=_("Filled in with the usual values. Change anything, or just tap Add."),
             form=form,
             submit_label=_("Add to stock"),
+            extra_buttons=[
+                {
+                    "name": "another",
+                    "value": "1",
+                    "css": "secondary",
+                    "label": _("Add and add another"),
+                }
+            ],
             back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
             back_label=_("Add to stock"),
         )
@@ -329,4 +338,6 @@ class AddStockView(StockPageView):
             return self._render(request, target, form)
         what = f"{format_quantity(measure, item.amount, data['level'])} {target.display_name}"
         messages.success(request, _("Added %(what)s.") % {"what": what.strip()})
+        if request.POST.get("another"):
+            return redirect(self.url("add"))
         return self.to_stock()

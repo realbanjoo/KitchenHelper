@@ -354,3 +354,15 @@ def test_a_replayed_add_without_a_kind_is_refused_with_a_message(
     )
     assert "Choose what to plan first." in response.content.decode()
     assert PlanEntry.objects.count() == 0
+
+
+def test_removing_a_planned_recipe_says_what_changes_and_offers_to_add_it_back(
+    client: Client, ana: Any, household: Any, bread: Recipe
+) -> None:
+    entry = planned(household, bread)
+    client.force_login(ana)
+    confirm = client.get(url("delete", household, entry_id=entry.pk)).content.decode()
+    assert "groceries list will no longer include" in confirm
+    done = client.post(url("delete", household, entry_id=entry.pk), follow=True).content.decode()
+    assert "Removed from the plan." in done
+    assert f"recipe={bread.pk}" in done and ">Add it back<" in done

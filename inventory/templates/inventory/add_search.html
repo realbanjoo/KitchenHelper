@@ -15,6 +15,15 @@
 
   {% include "inventory/_add_picker.html" %}
 
+  {% if recent %}
+    <h2 class="day-heading">{% trans "Recently added" %}</h2>
+    <div class="search-results">
+      {% for food in recent %}
+        <a class="card card-link" href="{% url 'inventory:add_food' household_id=household.pk food_id=food.pk %}"><span class="card-title">{{ food.display_name }}</span></a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   <div class="search-results">
     {% for choice in choices %}
       <a class="card card-link" href="{% url 'inventory:add_food' household_id=household.pk food_id=choice.ref %}">
