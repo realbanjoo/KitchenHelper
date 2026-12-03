@@ -65,7 +65,7 @@ Keep the paper and ink. Change who gets which colour:
 
 ### 3.2b Theming (System, Light, Dark)
 
-- The menu offers System (follow the phone), Light and Dark, under Language. The choice lives in the `kh_theme` cookie on the device: no account field, no migration. No cookie means System.
+- The menu holds two collapsed submenus with an icon each (a globe for Language, a palette for Theme; inline SVG from `core/_icon.html`). Opening one closes the other, and Escape closes the open submenu before the menu. A new setting or a new theme is one more button in the right submenu. Theme offers System (follow the phone), Light and Dark. The choice lives in the `kh_theme` cookie on the device: no account field, no migration. No cookie means System.
 - `core/static/core/theme.js` runs in the `<head>` before the stylesheet and sets `data-theme` on `<html>`, so there is no flash. It runs on every load, which also corrects saved (offline) copies of pages that were saved under another theme. `core:set_theme` is the same choice as a plain form, for when JavaScript is off.
 - The dark colours are written twice in `app.css`: under `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])`, and under `:root[data-theme="dark"]`. A test fails when the copies differ, so change both. Contrast tests cover light and dark.
 - `offline.html` and `500.html` carry their own small colour rules and read the cookie inline.

@@ -70,10 +70,25 @@
       if (menu.open && !menu.contains(event.target)) { menu.open = false; }
     });
     menu.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && menu.open) {
-        menu.open = false;
-        menu.querySelector('summary').focus();
+      if (event.key !== 'Escape' || !menu.open) { return; }
+      // A choice list that is open closes first, and keeps the focus on its own row.
+      var openSub = menu.querySelector('details.submenu[open]');
+      if (openSub) {
+        openSub.open = false;
+        openSub.querySelector('summary').focus();
+        return;
       }
+      menu.open = false;
+      menu.querySelector(':scope > summary').focus();
+    });
+    // One choice list at a time.
+    menu.querySelectorAll('details.submenu').forEach(function (sub) {
+      sub.addEventListener('toggle', function () {
+        if (!sub.open) { return; }
+        menu.querySelectorAll('details.submenu').forEach(function (other) {
+          if (other !== sub) { other.open = false; }
+        });
+      });
     });
   });
 
