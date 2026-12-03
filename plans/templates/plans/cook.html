@@ -11,12 +11,7 @@
     {% csrf_token %}
     {% include "core/_offline_fields.html" with offline_label=offline_title offline_next=back_url %}
     {{ form.suggested_for }}{{ form.lines }}
-    {% if form.errors %}
-      <div class="form-error" role="alert">
-        {% trans "Please fix the highlighted fields." %}
-        {% for error in form.non_field_errors %}<br>{{ error }}{% endfor %}
-      </div>
-    {% endif %}
+    {% include "core/_error_summary.html" %}
 
     <label>{{ form.servings_cooked.label }} {{ form.servings_cooked }} {{ form.servings_cooked.errors }}</label>
     <p class="muted hint">{% trans "Changed the portions? Press Enter or Mark as cooked once to recalculate the amounts, then check them." %}</p>

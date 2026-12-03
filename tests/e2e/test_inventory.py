@@ -69,7 +69,7 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
     expect(page.get_by_text("1 kg", exact=True)).to_be_visible()
 
     # Use 200 g.
-    page.get_by_role("link", name="Use", exact=True).click()
+    page.get_by_role("link", name="Use Wheat flour").click()
     page.fill('input[name="amount"]', "200")
     page.get_by_role("button", name="Use", exact=True).click()
     expect(page.get_by_text("800 g", exact=True)).to_be_visible()
@@ -82,6 +82,9 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
     page.select_option('select[name="level"]', "a_bit")
     page.get_by_role("button", name="Add to stock").click()
     expect(page.get_by_text("A bit left", exact=True)).to_be_visible()
+    page.evaluate(
+        "document.querySelectorAll('details.more-actions').forEach(d => { d.open = true; })"
+    )
     page.get_by_role("link", name="Throw away").nth(1).click()
     page.select_option('select[name="reason"]', "spoiled")
     page.get_by_role("button", name="Throw away").click()
@@ -89,14 +92,15 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
 
     # The history remembers it.
     page.get_by_role("link", name="History").click()
-    expect(page.get_by_text("Discarded · Salt")).to_be_visible()
+    expect(page.locator(".badge", has_text="Discarded")).to_be_visible()
+    expect(page.get_by_text("Salt", exact=True).first).to_be_visible()
     expect(page.get_by_text("Spoiled").first).to_be_visible()
 
     # Tools: tick the pan.
     page.get_by_role("link", name="More", exact=True).click()
     page.get_by_role("link", name="Tools").click()
-    page.get_by_role("button", name="Mark as owned").click()
-    expect(page.get_by_role("button", name="Mark as missing")).to_be_visible()
+    page.get_by_role("button", name="Pan").click()
+    expect(page.get_by_role("button", name="Pan")).to_have_attribute("aria-pressed", "true")
 
     # Nothing forces sideways scrolling on the smallest phones.
     page.set_viewport_size({"width": 320, "height": 640})

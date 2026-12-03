@@ -1,0 +1,122 @@
+"""Browser checks of the first UX round: the commit bar, the menu and the stock card."""
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import Client
+from playwright.sync_api import Browser, Page, expect
+
+from catalog.models import Food
+from households import services as household_services
+from inventory.models import StockItem
+from plans.models import PlanEntry
+from recipes import services as recipe_services
+from recipes.services import IngredientInput, RecipeInput, StepInput
+
+pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
+
+
+def kitchen(browser: Browser, live_server: Any, width: int, height: int) -> tuple[Page, Any, str]:
+    cook = get_user_model().objects.create_user(
+        email="ana@example.org", display_name="Ana", password="household-cook-passphrase-52"
+    )
+    household = household_services.create_household(creator=cook, name="Casa Dupont")
+    milk = Food.objects.create(
+        key="milk", name_en="Milk", name_fr="Lait", measure_type="volume", unit="ml",
+        default_location="fridge", default_shelf_life_days=7,
+        default_pack_size=Decimal("1000"), aisle="dairy_eggs",
+    )  # fmt: skip
+    egg = Food.objects.create(
+        key="eggs", name_en="Eggs", name_fr="Oeufs", measure_type="count", unit="piece",
+        default_location="fridge", default_shelf_life_days=14,
+        default_pack_size=Decimal("6"), aisle="dairy_eggs",
+    )  # fmt: skip
+    recipe = recipe_services.create_recipe(
+        actor=cook,
+        household=household,
+        data=RecipeInput(
+            "Crepes", 4, 10, 20, 3,
+            (IngredientInput("Milk", Decimal(500)), IngredientInput("Eggs", Decimal(3))),
+            (StepInput("Whisk and fry."),), (),
+        ),
+    )  # fmt: skip
+    PlanEntry.objects.create(
+        household=household, kind="cook", recipe=recipe, servings=4, title="Crepes"
+    )
+    StockItem.objects.create(household=household, food=milk, amount=Decimal(100), location="fridge")
+    base = live_server.url
+    signed_in = Client()
+    signed_in.force_login(cook)
+    context = browser.new_context(viewport={"width": width, "height": height})
+    context.add_cookies(
+        [
+            {
+                "name": settings.SESSION_COOKIE_NAME,
+                "value": signed_in.cookies[settings.SESSION_COOKIE_NAME].value,
+                "url": base,
+            }
+        ]
+    )
+    del egg
+    return context.new_page(), household, base
+
+
+def test_the_commit_bar_counts_ticks_and_stays_above_the_tab_bar(
+    browser: Browser, live_server: Any
+) -> None:
+    page, household, base = kitchen(browser, live_server, 320, 640)
+    page.goto(f"{base}/h/{household.pk}/groceries/")
+    status = page.get_by_role("status").filter(has_text="ticked")
+    expect(status).to_have_text("0 of 2 ticked")
+    page.get_by_role("button", name="Tick all", exact=True).click()
+    expect(status).to_have_text("2 of 2 ticked")
+    page.get_by_role("button", name="Untick all", exact=True).click()
+    expect(status).to_have_text("0 of 2 ticked")
+    page.locator('input[name^="buy_"]').first.check()
+    expect(status).to_have_text("1 of 2 ticked")
+
+    # The bar is on screen without scrolling, and does not hide behind the tab bar.
+    commit = page.get_by_role("button", name="Add ticked items to stock")
+    expect(commit).to_be_in_viewport()
+    save = commit.bounding_box()
+    tabs = page.locator("nav.tabs").bounding_box()
+    assert save is not None and tabs is not None
+    assert save["y"] + save["height"] <= tabs["y"] + 1
+    widths = page.evaluate(
+        "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+    )
+    assert widths[0] <= widths[1]
+
+
+def test_the_menu_closes_on_an_outside_tap_and_on_escape(
+    browser: Browser, live_server: Any
+) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    page.goto(f"{base}/h/{household.pk}/")
+    menu = page.locator("details.menu")
+    page.locator("details.menu summary").click()
+    assert menu.evaluate("el => el.open")
+    page.mouse.click(10, 700)  # empty space below the panel
+    assert not menu.evaluate("el => el.open")
+    page.locator("details.menu summary").click()
+    page.keyboard.press("Escape")
+    assert not menu.evaluate("el => el.open")
+    focused = page.evaluate("document.activeElement.tagName")
+    assert focused == "SUMMARY"
+
+
+def test_stock_cards_keep_move_edit_and_throw_away_under_more(
+    browser: Browser, live_server: Any
+) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    page.goto(f"{base}/h/{household.pk}/stock/")
+    expect(page.get_by_role("link", name="Use Milk")).to_be_visible()
+    expect(page.get_by_role("link", name="Throw away")).to_be_hidden()
+    page.locator("details.more-actions summary").first.click()
+    expect(page.get_by_role("link", name="Throw away")).to_be_visible()
+    for name in ("Use Milk", "Move", "Edit", "Throw away"):
+        box = page.get_by_role("link", name=name).first.bounding_box()
+        assert box is not None and box["height"] >= 43

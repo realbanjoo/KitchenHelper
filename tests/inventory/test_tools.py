@@ -180,16 +180,17 @@ def test_a_very_long_search_text_is_cut_and_never_breaks_the_page(
     assert box is not None and len(box.group(1)) == 100
 
 
-def test_each_tool_shows_its_status_and_a_button_named_after_the_action(
+def test_each_tool_is_one_toggle_that_says_whether_you_have_it(
     client: Client, ana: Any, household: Any, pan: Any, pot: Any
 ) -> None:
     own(ana, household, pan)
     tools.add_custom_tool(actor=ana, household=household, name="Mandoline")
     client.force_login(ana)
     page = client.get(url("tools", household)).content.decode()
-    assert ">Mark as missing<" in page  # the pan is owned
-    assert ">Mark as owned<" in page  # the pot is not
-    assert ">Owned<" in page and ">Missing<" in page
+    assert 'aria-pressed="true"' in page  # the pan is owned
+    assert 'aria-pressed="false"' in page  # the pot is not
+    assert "I have this" in page and "I do not have this" in page
+    assert 'name="owned" value="0"' in page and 'name="owned" value="1"' in page
     assert ">Remove tool<" in page
     assert "I have it" not in page and "I don't have it" not in page
     assert 'enterkeyhint="done"' in page

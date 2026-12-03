@@ -17,20 +17,20 @@
 
   <div class="actions">
     {% if detail.mine %}
-      <a class="button" href="{% url 'recipes:edit' household_id=household.pk recipe_id=detail.recipe.pk %}">{% trans "Edit recipe" %}</a>
+      <a class="button secondary" href="{% url 'recipes:edit' household_id=household.pk recipe_id=detail.recipe.pk %}">{% trans "Edit recipe" %}</a>
     {% else %}
       <form method="post" action="{% url 'recipes:copy' household_id=household.pk recipe_id=detail.recipe.pk %}" data-offline-queue>
         {% csrf_token %}
         {% trans "Copy to my recipes" as copy_label %}{% url 'recipes:list' household_id=household.pk as list_url %}
         {% include "core/_offline_fields.html" with offline_label=copy_label offline_next=list_url %}
         <input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="recipe">
-        <button type="submit">{% trans "Copy to my recipes" %}</button>
+        <button type="submit" class="secondary">{% trans "Copy to my recipes" %}</button>
       </form>
       {% if detail.servings != detail.base_servings %}
         <p class="muted">{% blocktrans with n=detail.base_servings %}The recipe is copied as written, for {{ n }} servings, not the amounts shown.{% endblocktrans %}</p>
       {% endif %}
     {% endif %}
-    <a class="button secondary" href="{% url 'plans:add' household_id=household.pk %}?kind=cook&amp;recipe={{ detail.recipe.pk }}&amp;servings={{ detail.servings }}">{% trans "Plan this" %}</a>
+    <a class="button" href="{% url 'plans:add' household_id=household.pk %}?kind=cook&amp;recipe={{ detail.recipe.pk }}&amp;servings={{ detail.servings }}">{% trans "Plan this" %}</a>
   </div>
 
   <p class="muted">{% blocktrans with makes=detail.makes %}Makes {{ makes }}{% endblocktrans %}</p>

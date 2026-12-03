@@ -14,6 +14,7 @@
         {% if custom_url %}<a href="{{ custom_url }}" target="_blank" rel="noopener">{% trans "Add a food of your own" %}</a>{% endif %}
       </div>
     {% endif %}
+    {% include "core/_error_summary.html" with form=header error="" %}
     <div class="form-grid">
       {% for field in header %}
         <label class="{% if field.name == 'name' or field.name == 'output_food' %}wide{% endif %}">{{ field.label }} {{ field }}{% if field.help_text %} <span class="muted hint">{{ field.help_text }}</span>{% endif %} {{ field.errors }}</label>

@@ -2469,3 +2469,15 @@ msgstr[1] "manquent %(n)s"
 
 msgid "Eat soon"
 msgstr "À manger bientôt"
+
+msgid "Untick all"
+msgstr "Tout décocher"
+
+msgid "@n@ of @total@ ticked"
+msgstr "@n@ sur @total@ cochés"
+
+msgid "I have this"
+msgstr "Je l’ai"
+
+msgid "I do not have this"
+msgstr "Je ne l’ai pas"

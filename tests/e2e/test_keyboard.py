@@ -68,18 +68,24 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     expect(page.get_by_text("750 g", exact=True)).to_be_visible()
 
     # Use: Enter means "Use" (the typed amount), not "Use all".
-    page.get_by_role("link", name="Use", exact=True).click()
+    page.get_by_role("link", name="Use Wheat flour").click()
     page.fill('input[name="amount"]', "50")
     enter(page, 'input[name="amount"]')
     expect(page.get_by_text("700 g", exact=True)).to_be_visible()
 
     # Edit: Enter in the note saves.
+    page.evaluate(
+        "document.querySelectorAll('details.more-actions').forEach(d => { d.open = true; })"
+    )
     page.get_by_role("link", name="Edit").click()
     page.fill('input[name="note"]', "opened")
     enter(page, 'input[name="note"]')
     expect(page.get_by_text("700 g", exact=True)).to_be_visible()
 
     # Move: Enter in "how much to move" moves that part.
+    page.evaluate(
+        "document.querySelectorAll('details.more-actions').forEach(d => { d.open = true; })"
+    )
     page.get_by_role("link", name="Move", exact=True).click()
     page.select_option('select[name="location"]', "freezer")
     page.fill('input[name="portions"]', "100")
@@ -95,7 +101,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     expect(page.get_by_role("heading", name="Add Zaatar")).to_be_visible()
     page.fill('input[name="amount"]', "80")
     enter(page, 'input[name="amount"]')
-    expect(page.get_by_text("Zaatar", exact=True)).to_be_visible()
+    expect(page.locator(".stock-name", has_text="Zaatar")).to_be_visible()
 
     # A dish: Enter in its name adds it.
     page.get_by_role("link", name="Add to stock").click()
