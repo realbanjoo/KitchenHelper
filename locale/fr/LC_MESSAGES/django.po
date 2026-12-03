@@ -2379,7 +2379,7 @@ msgstr "Ustensile %(n)s"
 msgid "Save recipe"
 msgstr "Enregistrer la recette"
 
-msgid "Save and add more rows"
+msgid "Save and add rows"
 msgstr "Enregistrer et ajouter des lignes"
 
 msgid "New recipe"
@@ -2481,3 +2481,30 @@ msgstr "%(name)s (%(unit)s)"
 
 msgid "Remove %(name)s"
 msgstr "Retirer %(name)s"
+
+msgid "Recently added"
+msgstr "Ajoutés récemment"
+
+msgid "Add and add another"
+msgstr "Ajouter et en ajouter un autre"
+
+msgid "Recalculate amounts"
+msgstr "Recalculer les quantités"
+
+msgid "Changed the portions? Press Recalculate amounts, then check them. Mark as cooked also recalculates once if you changed the portions."
+msgstr "Vous avez changé les portions ? Appuyez sur Recalculer les quantités, puis vérifiez-les. Marquer comme cuisiné recalcule aussi une fois si vous avez changé les portions."
+
+msgid "Add it back"
+msgstr "Le remettre"
+
+msgid "Nothing changes in your stock. The groceries list will no longer include what this needs."
+msgstr "Rien ne change dans votre stock. La liste de courses n'inclura plus ce dont cela a besoin."
+
+msgid "Add a food"
+msgstr "Ajouter un aliment"
+
+msgid "Add a step"
+msgstr "Ajouter une étape"
+
+msgid "Add a tool"
+msgstr "Ajouter un outil"

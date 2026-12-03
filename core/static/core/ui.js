@@ -153,4 +153,47 @@
       navigator.share({ title: button.dataset.shareTitle, url: field.value }).catch(function () {});
     });
   });
+  // Recipe form: "Add a food/step/tool" clones the last row (without script, the server adds rows).
+  document.querySelectorAll('[data-formset]').forEach(function (box) {
+    var rows = box.querySelectorAll('[data-row]');
+    var total = box.parentNode.querySelector('input[name$="-TOTAL_FORMS"]');
+    if (!rows.length || !total) { return; }
+    var prefix = total.name.replace('-TOTAL_FORMS', '');
+    var max = box.parentNode.querySelector('input[name="' + prefix + '-MAX_NUM_FORMS"]');
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'secondary';
+    add.textContent = box.dataset.addLabel;
+    var atLimit = function () { return max && Number(total.value) >= Number(max.value); };
+    add.addEventListener('click', function () {
+      var all = box.querySelectorAll('[data-row]');
+      var old = Number(total.value) - 1;
+      var next = Number(total.value);
+      var copy = all[all.length - 1].cloneNode(true);
+      var pattern = new RegExp('(^|[^0-9])' + prefix + '-' + old + '-', 'g');
+      copy.querySelectorAll('.errorlist').forEach(function (list) { list.remove(); });
+      copy.querySelectorAll('*').forEach(function (el) {
+        Array.prototype.slice.call(el.attributes).forEach(function (attr) {
+          if (attr.name === 'aria-invalid' || attr.name === 'aria-describedby' && !/helptext/.test(attr.value)) {
+            el.removeAttribute(attr.name);
+          } else if (/^(name|id|for|aria-describedby)$/.test(attr.name)) {
+            el.setAttribute(attr.name, attr.value.replace(pattern, '$1' + prefix + '-' + next + '-'));
+          }
+        });
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+          if (el.type === 'checkbox') { el.checked = el.defaultChecked; } else { el.value = ''; }
+        }
+        if (el.tagName === 'DETAILS') { el.open = false; }
+        if (el.tagName === 'LEGEND' || el.tagName === 'LABEL' && /\d/.test(el.textContent) && !el.querySelector('input')) {
+          el.textContent = el.textContent.replace(/\d+/, String(next + 1));
+        }
+      });
+      box.appendChild(copy);
+      total.value = String(next + 1);
+      var first = copy.querySelector('input:not([type=hidden]), textarea');
+      if (first) { first.focus(); }
+      add.disabled = atLimit();
+    });
+    box.parentNode.insertBefore(add, box.nextSibling);
+  });
 })();

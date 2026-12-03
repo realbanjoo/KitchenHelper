@@ -134,3 +134,25 @@ def test_the_recipe_form_warns_before_losing_changes(browser: Browser, live_serv
     assert page.evaluate(ask) is True  # typed text would be lost
     page.get_by_role("button", name="Save").first.click()  # saving is not leaving
     page.wait_for_url("**/recipes/**")
+
+
+def test_add_a_food_row_clones_the_last_row_and_saves_it(
+    browser: Browser, live_server: Any
+) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    page.goto(f"{base}/h/{household.pk}/recipes/new/")
+    rows = page.locator("fieldset.recipe-row", has=page.locator('input[name^="ing-"]'))
+    before = rows.count()
+    page.get_by_role("button", name="Add a food").click()
+    assert rows.count() == before + 1
+    new = before  # the index of the cloned row
+    assert page.locator(f'input[name="ing-{new}-food"]').is_visible()
+    page.get_by_label("Name").fill("Milk soup")
+    page.locator(f'input[name="ing-{new}-food"]').fill("Milk")
+    page.locator(f'input[name="ing-{new}-amount"]').fill("250")
+    page.get_by_role("button", name="Save recipe").click()
+    page.wait_for_url("**/recipes/**")
+    from recipes.models import Recipe
+
+    recipe = Recipe.objects.get(name_en="Milk soup")
+    assert recipe.ingredients.count() == 1
