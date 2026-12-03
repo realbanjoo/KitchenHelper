@@ -16,24 +16,14 @@ from inventory.errors import (
     NotEnoughStockError,
 )
 from inventory.models import EventKind, StockEvent, StockItem
+from tests.factories import add_stock
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 
-def stock(
-    actor: Any, household: Any, ingredient: Any, amount: str | None = "500", **extra: Any
-) -> StockItem:
-    values: dict[str, Any] = {
-        "actor": actor,
-        "household": household,
-        "food": ingredient,
-        "amount": Decimal(amount) if amount is not None else None,
-        "level": None,
-        "location": "pantry",
-        "expiry_date": date(2027, 1, 31),
-    }
-    values.update(extra)
-    return services.add_stock(**values)
+def stock(*args: Any, **extra: Any) -> StockItem:
+    extra.setdefault("expiry_date", date(2027, 1, 31))
+    return add_stock(*args, **extra)
 
 
 def used(

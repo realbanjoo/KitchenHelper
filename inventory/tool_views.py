@@ -11,7 +11,6 @@ from django.utils.translation import gettext as _
 from catalog.models import Tool
 from core.errors import DomainError
 from inventory import tools
-from inventory.models import OwnedTool
 from inventory.views import StockPageView
 
 
@@ -44,11 +43,10 @@ class ToolToggleView(ToolPageView):
 
     def post(self, request: HttpRequest, household_id: Any, key: str) -> HttpResponse:
         tool = get_object_or_404(Tool, key=key)
-        owned = OwnedTool.objects.filter(household=self.household, tool=tool).exists()
+        # The form says which state it wants, so a late replay cannot flip the opposite way.
+        wanted = request.POST.get("owned") == "1"
         try:
-            tools.set_tool_owned(
-                actor=self.user, household=self.household, tool=tool, owned=not owned
-            )
+            tools.set_tool_owned(actor=self.user, household=self.household, tool=tool, owned=wanted)
         except DomainError as error:
             self.fail(request, error)
         return self.to_tools()

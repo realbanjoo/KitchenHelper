@@ -4,9 +4,8 @@ from decimal import Decimal
 from typing import Any
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponse, HttpResponseNotModified, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -18,8 +17,9 @@ from catalog import queries as catalog_queries
 from catalog.measures import MeasureType, StorageLocation
 from catalog.models import Food, visible_foods
 from core.errors import DomainError
-from households.errors import PermissionDeniedError
+from core.feedback import refuse
 from households.mixins import HouseholdMemberRequiredMixin
+from households.pages import HouseholdPageView
 from inventory import queries, removal, services
 from inventory.defaults import (
     Suggestion,
@@ -41,26 +41,18 @@ LOCATION_LABELS = {
 }
 
 
-class StockPageView(HouseholdMemberRequiredMixin, View):
+class StockPageView(HouseholdPageView):
     """Shared helpers for the household's stock pages."""
 
     active_tab = "stock"
-
-    def page(self, request: HttpRequest, template: str, **context: Any) -> HttpResponse:
-        context.update(household=self.household, active_tab=self.active_tab)
-        return render(request, template, context)
+    url_namespace = "inventory"
 
     @property
     def stock_url(self) -> str:
-        return reverse("inventory:stock", kwargs={"household_id": self.household.pk})
+        return self.url("stock")
 
     def to_stock(self) -> HttpResponse:
         return redirect(self.stock_url)
-
-    def fail(self, request: HttpRequest, error: DomainError) -> None:
-        if isinstance(error, PermissionDeniedError):
-            raise PermissionDenied from error
-        messages.error(request, str(error))
 
 
 # --- The list --------------------------------------------------------------------------------
@@ -163,7 +155,7 @@ class AddSearchView(StockPageView):
                 target.measure_type if target else request.POST.get("measure_type", "")
             )
         except ValueError:
-            messages.error(request, _("Choose how the food is measured."))
+            refuse(request, _("Choose how the food is measured."))
             return self._page(request, name)
         form = StockEntryForm(request.POST, measure_type=measure)
         if not form.is_valid():

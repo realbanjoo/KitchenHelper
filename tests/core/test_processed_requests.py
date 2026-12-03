@@ -26,10 +26,11 @@ def test_the_same_request_id_is_applied_once(
 ) -> None:
     client.force_login(ana)
     request_id = str(uuid.uuid4())
-    first = client.post(toggle(household), {"kh_request_id": request_id})
-    second = client.post(toggle(household), {"kh_request_id": request_id})
+    body = {"kh_request_id": request_id, "owned": "1"}
+    first = client.post(toggle(household), body)
+    second = client.post(toggle(household), {**body, "owned": "0"})  # would undo it if it ran
     assert first.status_code == 302 and second.status_code == 303
-    assert OwnedTool.objects.filter(household=household, tool=pan).exists()  # not toggled back
+    assert OwnedTool.objects.filter(household=household, tool=pan).exists()  # second never ran
     assert ProcessedRequest.objects.count() == 1
 
 
@@ -135,3 +136,24 @@ def test_the_worker_stores_the_request_id_it_made_up_and_refuses_odd_addresses(
     script = client.get("/sw.js").content.decode()
     assert 'fields.set("kh_request_id"' in script
     assert '"\\\\"' in script  # a backslash in the return address is refused
+
+
+def test_a_refused_change_can_be_sent_again(client: Client, ana: Any, household: Any) -> None:
+    client.force_login(ana)
+    request_id = str(uuid.uuid4())
+    refused = client.post(url("tool_add", household), {"kh_request_id": request_id, "name": ""})
+    assert refused.status_code == 302  # a refusal also redirects
+    assert ProcessedRequest.objects.count() == 0  # so it must not use the id up
+    client.post(url("tool_add", household), {"kh_request_id": request_id, "name": "Mandoline"})
+    assert OwnedTool.objects.filter(household=household, custom_name="Mandoline").exists()
+
+
+def test_the_tool_form_says_which_state_it_wants(
+    client: Client, ana: Any, household: Any, pan: Any
+) -> None:
+    client.force_login(ana)
+    for _ in range(2):  # the same wish sent twice leaves the same result
+        client.post(toggle(household), {"owned": "1"})
+        assert OwnedTool.objects.filter(household=household, tool=pan).exists()
+    client.post(toggle(household), {"owned": "0"})
+    assert not OwnedTool.objects.filter(household=household, tool=pan).exists()

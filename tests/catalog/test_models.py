@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.utils import translation
 
 from catalog.models import Food, Tool
+from tests.factories import household_food
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -102,18 +103,6 @@ def test_aisles_are_declared_in_shopping_walk_order() -> None:
 
 
 # --- Foods of a household ---
-
-
-def household_food(household: Any, name: str = "Zaatar", **overrides: Any) -> Food:
-    values: dict[str, Any] = {
-        "household": household,
-        "name_en": name,
-        "measure_type": "weight",
-        "unit": "g",
-        "default_location": "pantry",
-    }
-    values.update(overrides)
-    return Food(**values)
 
 
 @pytest.mark.django_db

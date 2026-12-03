@@ -6,29 +6,22 @@ from typing import Any
 
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.shortcuts import redirect
 from django.utils.translation import gettext as _
-from django.views import View
 
 from core.errors import DomainError
+from core.feedback import refuse
 from groceries import forms, queries, services
 from groceries.errors import StaleListError
 from households.errors import PermissionDeniedError
-from households.mixins import HouseholdMemberRequiredMixin
+from households.pages import HouseholdPageView
 
 
-class GroceryPageView(HouseholdMemberRequiredMixin, View):
+class GroceryPageView(HouseholdPageView):
     """Shared helpers for the household's grocery pages."""
 
     active_tab = "groceries"
-
-    def page(self, request: HttpRequest, template: str, **context: Any) -> HttpResponse:
-        context.update(household=self.household, active_tab=self.active_tab)
-        return render(request, template, context)
-
-    def url(self, name: str, **kwargs: Any) -> str:
-        return reverse(f"groceries:{name}", kwargs={"household_id": self.household.pk, **kwargs})
+    url_namespace = "groceries"
 
 
 SESSION_GROUP = "grocery_group"
@@ -64,8 +57,10 @@ class GroceriesView(GroceryPageView):
     def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         grocery = queries.grocery_list(self.household)
         if request.POST.get("lines") != grocery.signature:
-            messages.warning(
-                request, _("Your list changed while you were shopping. Check it again.")
+            refuse(
+                request,
+                _("Your list changed while you were shopping. Check it again."),
+                warning=True,
             )
             return redirect(request.get_full_path())
         form = forms.ShoppingForm(request.POST, grocery=grocery, group=self.group(request))
@@ -76,7 +71,7 @@ class GroceriesView(GroceryPageView):
                 actor=self.user, household=self.household, data=form.to_input()
             )
         except StaleListError as error:
-            messages.warning(request, str(error))
+            refuse(request, str(error), warning=True)
             return redirect(request.get_full_path())
         except PermissionDeniedError as error:
             raise Http404 from error
