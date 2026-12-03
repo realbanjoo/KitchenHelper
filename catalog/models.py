@@ -12,7 +12,7 @@ from django.utils import translation
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from catalog.measures import UNIT_FOR, MeasureType, StorageLocation
+from catalog.measures import LOCATION_CHOICES, UNIT_FOR, MeasureType
 from core.i18n import normalize, pick_name
 
 KEY_VALIDATOR = RegexValidator(
@@ -21,7 +21,6 @@ KEY_VALIDATOR = RegexValidator(
 )
 
 MEASURE_TYPE_CHOICES = [(member.value, member.value.capitalize()) for member in MeasureType]
-LOCATION_CHOICES = [(member.value, member.value.capitalize()) for member in StorageLocation]
 
 
 class Aisle(models.TextChoices):

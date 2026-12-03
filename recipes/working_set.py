@@ -7,6 +7,8 @@ from typing import Any
 from django.db.models import Q
 
 from catalog.models import Food, visible_foods
+from inventory.models import StockEvent, StockItem
+from recipes.models import Recipe, RecipeIngredient
 
 WORKING_SET_LIMIT = 600
 _FIELDS = (
@@ -27,9 +29,6 @@ _FIELDS = (
 
 def _used_food_ids(household: Any) -> set[int]:
     """Catalog foods this household has used: stock, history, recipes it owns or planned."""
-    from inventory.models import StockEvent, StockItem
-    from recipes.models import Recipe, RecipeIngredient
-
     ids = set(StockItem.objects.filter(household=household).values_list("food_id", flat=True))
     ids |= set(
         StockEvent.objects.filter(household=household, food__isnull=False)

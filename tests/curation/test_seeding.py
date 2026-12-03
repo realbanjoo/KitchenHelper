@@ -13,7 +13,7 @@ from django.core.management import CommandError, call_command
 from catalog.csv_io import FOOD_COLUMNS
 from catalog.github_source import DirectorySource
 from catalog.models import Food, Tool
-from catalog.seeding import seed_catalog
+from curation.seeding import seed_catalog
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 

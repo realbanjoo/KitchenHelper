@@ -12,7 +12,7 @@ from catalog.github_source import (
     GitHubSource,
     source_from_settings,
 )
-from catalog.seeding import seed_catalog
+from curation.seeding import seed_catalog
 
 logger = logging.getLogger(__name__)
 

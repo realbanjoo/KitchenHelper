@@ -1,7 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load i18n %}
 {% block breadcrumbs %}
-  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% trans "Home" %}</a> &rsaquo; <a href="{% url 'admin:catalog_curation' %}">{% trans "Curation" %}</a> &rsaquo; {{ title }}</div>
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% trans "Home" %}</a> &rsaquo; <a href="{% url 'curation:list' %}">{% trans "Curation" %}</a> &rsaquo; {{ title }}</div>
 {% endblock %}
 {% block content %}
   <div id="content-main">

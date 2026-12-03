@@ -11,13 +11,14 @@ from accounts.models import User
 from catalog.models import Tool
 from core.i18n import normalize, pick_name
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory.errors import (
     DuplicateNameError,
     ItemNotFoundError,
     LimitReachedError,
 )
 from inventory.models import OwnedTool
-from inventory.services import check_access, clean_name
+from inventory.services import clean_name
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ class ToolRow:
 @transaction.atomic
 def set_tool_owned(*, actor: User, household: Household, tool: Tool, owned: bool) -> None:
     """Mark a catalog tool as owned or not. Doing it twice changes nothing."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     if owned:
         OwnedTool.objects.get_or_create(household=household, tool=tool)
     else:
@@ -48,7 +49,7 @@ def set_tool_owned(*, actor: User, household: Household, tool: Tool, owned: bool
 @transaction.atomic
 def add_custom_tool(*, actor: User, household: Household, name: str) -> OwnedTool:
     """Add a tool that is not in the catalog. The household owns it by definition."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give the tool a name."))
     if OwnedTool.objects.filter(household=household, tool__isnull=True).count() >= MAX_CUSTOM_TOOLS:
         raise LimitReachedError(_("You have as many custom tools as are allowed."))
@@ -67,7 +68,7 @@ def add_custom_tool(*, actor: User, household: Household, name: str) -> OwnedToo
 @transaction.atomic
 def remove_custom_tool(*, actor: User, household: Household, tool_id: int) -> None:
     """Remove one of the household's custom tools."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     deleted, _unused = OwnedTool.objects.filter(
         pk=tool_id, household=household, tool__isnull=True
     ).delete()

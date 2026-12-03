@@ -15,8 +15,8 @@ from catalog import lookup
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
 from catalog.models import Aisle, Food
 from core import clock
-from households import services as household_services
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory.errors import (
     AlwaysAvailableError,
     DuplicateNameError,
@@ -36,11 +36,6 @@ MAX_NAME_LENGTH = 120
 MAX_NOTE_LENGTH = 200
 MAX_STOCK_LINES = 2000
 MAX_HOUSEHOLD_FOODS = 1000
-
-
-def check_access(*, actor: User, household: Household) -> None:
-    """Only members of the household (and admins) may touch its stock."""
-    household_services.require_member_or_admin(actor=actor, household=household)
 
 
 def log_event(
@@ -156,7 +151,7 @@ def add_stock(
     source_recipe_id: int | None = None,
 ) -> StockItem:
     """Add food to the household's stock as a new line."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     measure_type, unit, name = _food_parts(food, household)
     quantity = validated_quantity(measure_type, amount, level)
     ensure_room_for_stock(household)
@@ -204,7 +199,7 @@ def dish_food(
     cooking or shopping never fails on a name. ``aliases`` are other names of the same dish (a
     recipe's name in the other language): an existing household dish under one of them is reused.
     """
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give the dish a name."))
     label = cleaned
     for _attempt in range(1, 50):
@@ -268,7 +263,7 @@ def edit_stock(
     note: str,
 ) -> StockItem:
     """Correct a line's amount (or level), place, date or note."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = locked_item(household=household, item=item)
     quantity = validated_quantity(current.measure_type, amount, level)
     if len(note.strip()) > MAX_NOTE_LENGTH:
@@ -330,7 +325,7 @@ def create_food(
     aisle: str = Aisle.OTHER.value,
 ) -> Food:
     """Add a food that only this household sees ("not in the list"). It has one name."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give it a name."))
     if Food.objects.filter(household=household).count() >= MAX_HOUSEHOLD_FOODS:
         raise LimitReachedError(_("You have as many foods of your own as are allowed."))
@@ -351,7 +346,7 @@ def create_food(
 def food_by_name(*, actor: User, household: Household, name: str) -> Food | None:
     """The food this household would mean by ``name``: the catalog's or its own, accents and
     case ignored, in either language. None when there is no such food."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     return lookup.food_named(household, name)
 
 
