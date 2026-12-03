@@ -16,7 +16,7 @@
 
   // The same rule as the server's name matching: no case, no accents, one space.
   function normalize(value) {
-    return value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+    return value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ß/g, 'ss').split(/\s+/).filter(Boolean).join(' ');
   }
 
   function names(food) { return [normalize(food.name_en), normalize(food.name_fr)]; }

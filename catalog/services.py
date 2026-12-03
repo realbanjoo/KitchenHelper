@@ -78,6 +78,8 @@ def apply_foods(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResul
             updated += 1
         else:
             skipped += 1
+    for food in to_create:
+        food.refresh_name_keys()  # bulk_create skips save()
     Food.objects.bulk_create(to_create)
     return ApplyResult(created=len(to_create), updated=updated, skipped=skipped)
 
