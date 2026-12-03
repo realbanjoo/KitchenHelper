@@ -17,7 +17,6 @@ from catalog.curation import CurationError, CurationPreview
 from catalog.curation_queries import custom_food_groups, custom_recipes, custom_tool_names
 from catalog.forms import MergeFoodForm, PromoteFoodForm, PromoteRecipeForm, PromoteToolForm
 from catalog.models import CatalogChange, Food
-from core.i18n import normalize
 from recipes.models import Recipe
 
 LIST_URL = "admin:catalog_curation"
@@ -120,14 +119,8 @@ def merge_food(request: HttpRequest, pk: int) -> HttpResponse:
     _require_admin(request)
     food = _food(pk)
     form = MergeFoodForm(request.POST or None)
-    same = [
-        other
-        for other in Food.objects.filter(household__isnull=False).exclude(pk=food.pk)
-        if normalize(other.name_en) == normalize(food.name_en)
-    ]
-    form.fields["also"].queryset = (  # type: ignore[attr-defined]
-        Food.objects.filter(pk__in=[other.pk for other in same])
-    )
+    same = Food.objects.filter(household__isnull=False, name_key=food.name_key).exclude(pk=food.pk)
+    form.fields["also"].queryset = same  # type: ignore[attr-defined]
 
     def sources(data: dict[str, Any]) -> list[Food]:
         return [food, *data["also"]]
