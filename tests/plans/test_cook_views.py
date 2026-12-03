@@ -596,3 +596,18 @@ def test_a_weight_output_is_stored_in_grams_from_the_cook_page(
     client.post(url("cook", household, entry), data)
     lot = StockItem.objects.get(household=household, food__key="cooked_rice")
     assert (lot.amount, lot.location) == (D(450), "fridge")
+
+
+def test_the_cook_form_has_an_explicit_recalculate_button(
+    client: Client, ana: Any, household: Any, pancakes: Recipe
+) -> None:
+    entry = planned(household, pancakes)
+    client.force_login(ana)
+    page = client.get(url("cook", household, entry)).content.decode()
+    assert re.search(
+        r'<button type="submit" name="update" value="1"[^>]*>Recalculate amounts<', page
+    )
+    # Mark as cooked is still the first (default) button, so Enter keeps cooking.
+    assert page.index(">Mark as cooked<") < page.index(">Recalculate amounts<")
+    update = client.post(url("cook", household, entry), post_data(pancakes, update="1"))
+    assert update.status_code == 200 and "Amounts updated for" in update.content.decode()

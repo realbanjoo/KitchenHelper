@@ -398,3 +398,13 @@ def test_history_shows_no_reason_when_none_was_given(
     client.post(url("discard", household, item_id=line.pk), {"reason": ""})
     page = client.get(url("history", household)).content.decode()
     assert "Discarded" in page and "Spoiled" not in page and "Expired" not in page
+
+
+def test_the_place_chips_keep_the_use_soon_filter(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("stock", household) + "?use=1").content.decode()
+    assert "?where=pantry&amp;use=1" in page
+    plain = client.get(url("stock", household)).content.decode()
+    assert "?where=pantry&amp;use" not in plain and '?where=pantry"' in plain

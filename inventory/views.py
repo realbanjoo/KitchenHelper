@@ -29,13 +29,15 @@ class StockListView(StockPageView):
         wanted = request.GET.get("where", "")
         where = wanted if wanted in {place.value for place in StorageLocation} else ""
         places = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
+        only = request.GET.get("use", "")
         return self.page(
             request,
             "inventory/stock.html",
+            use=only,
             rows=queries.stock_for_household(self.household, location=where or None),
             where=where,
             places=places,
-            use_soon=suggestions.use_soon(self.household, only=request.GET.get("use")),
+            use_soon=suggestions.use_soon(self.household, only=only or None),
             to_review=len(matching.suggestions(self.household)),
             show_all_url=f"{request.path}?where={where}" if where else request.path,
         )

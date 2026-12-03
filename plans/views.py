@@ -7,6 +7,7 @@ from typing import Any
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 from core.errors import DomainError
@@ -194,7 +195,14 @@ class DeleteView(PlanPageView):
             "core/confirm.html",
             {
                 "heading": _("Remove %(name)s from the plan?") % {"name": entry.title},
-                "message": _("Nothing changes in your stock."),
+                "message": (
+                    _(
+                        "Nothing changes in your stock. The groceries list will no longer "
+                        "include what this needs."
+                    )
+                    if entry.recipe_id
+                    else _("Nothing changes in your stock.")
+                ),
                 "confirm_label": _("Yes, remove"),
                 "action_url": request.path,
                 "back_url": self.url("plan"),
@@ -210,5 +218,14 @@ class DeleteView(PlanPageView):
         except DomainError as error:
             self.fail(request, error)
         else:
-            messages.success(request, _("Removed from the plan."))
+            messages.success(request, self.removed_message(entry))
         return redirect(self.url("plan"))
+
+    def removed_message(self, entry: PlanEntry) -> str:
+        """ "Removed", with a way back for a planned recipe (the form is filled in again)."""
+        if not entry.recipe_id:
+            return _("Removed from the plan.")
+        again = f"{self.url('add')}?kind=cook&recipe={entry.recipe_id}&servings={entry.servings}"
+        return format_html(
+            '{} <a href="{}">{}</a>', _("Removed from the plan."), again, _("Add it back")
+        )

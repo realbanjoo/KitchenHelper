@@ -72,7 +72,7 @@ def test_the_first_button_saves_and_the_second_returns_to_a_fresh_form(
 ) -> None:
     client.force_login(ana)
     page = client.get(url("create", household)).content.decode()
-    assert page.index("Save recipe") < page.index("Save and add more rows")
+    assert page.index("Save recipe") < page.index("Save and add rows")
     response = client.post(url("create", household), post_data(more="1"))
     recipe = Recipe.objects.get(household=household, name_en="Crumble")
     assert response["Location"] == url("edit", household, recipe_id=recipe.pk) + "?more=1"

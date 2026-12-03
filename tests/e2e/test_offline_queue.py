@@ -232,7 +232,7 @@ def test_a_recipe_written_offline_shows_as_not_sent_and_is_sent_once(
     page.locator('input[name="name"]').fill("Milk rice")
     page.locator('input[name="ing-0-food"]').fill("Milk")
     page.locator('input[name="ing-0-amount"]').fill("500")
-    assert page.get_by_role("button", name="Save and add more rows").is_disabled()
+    assert page.get_by_role("button", name="Save and add rows").is_disabled()
     page.get_by_role("button", name="Save recipe").click()
     expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
     expect(page.locator(".overlay-card").get_by_text("New recipe: Milk rice")).to_be_visible()

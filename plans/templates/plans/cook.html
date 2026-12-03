@@ -14,7 +14,7 @@
     {% include "core/_error_summary.html" %}
 
     {% include "core/_field.html" with field=form.servings_cooked %}
-    <p class="muted hint">{% trans "Changed the portions? Press Enter or Mark as cooked once to recalculate the amounts, then check them." %}</p>
+    <p class="muted hint">{% trans "Changed the portions? Press Recalculate amounts, then check them. Mark as cooked also recalculates once if you changed the portions." %}</p>
 
     <section class="section">
       <h2>{% trans "Food used" %}</h2>
@@ -64,6 +64,7 @@
 
     <div class="actions">
       <button type="submit">{% trans "Mark as cooked" %}</button>
+      <button type="submit" name="update" value="1" class="secondary">{% trans "Recalculate amounts" %}</button>
       <a class="button quiet" href="{{ back_url }}">{% trans "Cancel" %}</a>
     </div>
   </form>
