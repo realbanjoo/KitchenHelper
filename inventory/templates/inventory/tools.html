@@ -12,16 +12,17 @@
   <script src="{% static 'core/offline-overlay.js' %}" defer></script>
   {% for row in rows %}
     <div class="card tool-row">
-      {% if row.custom %}
+      <span>
         <span class="stock-name">{{ row.label }}</span>
+        <span class="badge">{% if row.owned %}{% trans "Owned" %}{% else %}{% trans "Missing" %}{% endif %}</span>
+      </span>
+      {% if row.custom %}
         <form method="post" action="{% url 'inventory:tool_remove' household_id=household.pk tool_id=row.owned_id %}" class="inline-form" data-offline-queue>
           {% csrf_token %}{% blocktrans with name=row.label asvar tool_label %}Remove the tool {{ name }}{% endblocktrans %}{% url 'inventory:tools' household_id=household.pk as tools_url %}{% include "core/_offline_fields.html" with offline_label=tool_label offline_next=tools_url %}<button type="submit" class="quiet danger-text">{% trans "Remove tool" %}</button>
         </form>
       {% else %}
-        <form method="post" action="{% url 'inventory:tool_toggle' household_id=household.pk key=row.key %}" class="inline-form tool-toggle" data-offline-queue>
-          {% csrf_token %}{% if row.owned %}{% blocktrans with name=row.label asvar tool_label %}Mark {{ name }} as missing{% endblocktrans %}{% else %}{% blocktrans with name=row.label asvar tool_label %}Mark {{ name }} as owned{% endblocktrans %}{% endif %}{% url 'inventory:tools' household_id=household.pk as tools_url %}{% include "core/_offline_fields.html" with offline_label=tool_label offline_next=tools_url %}
-          <input type="hidden" name="owned" value="{% if row.owned %}0{% else %}1{% endif %}">
-          <button type="submit" class="tool-check-button" aria-pressed="{% if row.owned %}true{% else %}false{% endif %}"><span class="tool-box" aria-hidden="true">{% if row.owned %}✓{% endif %}</span><span class="stock-name">{{ row.label }}</span><span class="visually-hidden"> — {% if row.owned %}{% trans "I have this" %}{% else %}{% trans "I do not have this" %}{% endif %}</span></button>
+        <form method="post" action="{% url 'inventory:tool_toggle' household_id=household.pk key=row.key %}" class="inline-form" data-offline-queue>
+          {% csrf_token %}<input type="hidden" name="owned" value="{% if row.owned %}0{% else %}1{% endif %}">{% if row.owned %}{% blocktrans with name=row.label asvar tool_label %}Mark {{ name }} as missing{% endblocktrans %}{% else %}{% blocktrans with name=row.label asvar tool_label %}Mark {{ name }} as owned{% endblocktrans %}{% endif %}{% url 'inventory:tools' household_id=household.pk as tools_url %}{% include "core/_offline_fields.html" with offline_label=tool_label offline_next=tools_url %}<button type="submit"{% if row.owned %} class="secondary"{% endif %}>{% if row.owned %}{% trans "Mark as missing" %}{% else %}{% trans "Mark as owned" %}{% endif %}</button>
         </form>
       {% endif %}
     </div>
