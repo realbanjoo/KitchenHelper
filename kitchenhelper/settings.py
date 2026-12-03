@@ -94,7 +94,6 @@ TEMPLATES = [
 
 # --- Database (SQLite in WAL mode by default; KH_DATABASE_URL can point elsewhere) ----------
 DATA_DIR = Path(env.optional("KH_DATA_DIR", str(BASE_DIR / "data")))
-DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SQLITE_INIT_COMMAND = (
     "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;"
@@ -125,17 +124,11 @@ BACKUP_DB_PATH = (
     else ""
 )
 BACKUP_DIR = Path(env.optional("KH_BACKUP_DIR", str(DATA_DIR / "backups")))
-BACKUP_HOUR = env.integer("KH_BACKUP_HOUR", 3)
-BACKUP_KEEP = env.integer("KH_BACKUP_KEEP", 14)
+BACKUP_HOUR = env.integer("KH_BACKUP_HOUR", 3, minimum=0, maximum=23)
+BACKUP_KEEP = env.integer("KH_BACKUP_KEEP", 14, minimum=1)
 # Pages one tap away are fetched in the background so they open offline (see docs/operations.md).
 OFFLINE_PREFETCH = env.flag("KH_OFFLINE_PREFETCH", True)
-BACKUP_MAX_AGE_HOURS = env.integer("KH_BACKUP_MAX_AGE_HOURS", 36)
-if not 0 <= BACKUP_HOUR <= 23:
-    raise ImproperlyConfigured("KH_BACKUP_HOUR must be a whole number from 0 to 23")
-if BACKUP_MAX_AGE_HOURS < 1:
-    raise ImproperlyConfigured("KH_BACKUP_MAX_AGE_HOURS must be at least 1")
-if BACKUP_KEEP < 1:
-    raise ImproperlyConfigured("KH_BACKUP_KEEP must be at least 1")
+BACKUP_MAX_AGE_HOURS = env.integer("KH_BACKUP_MAX_AGE_HOURS", 36, minimum=1)
 
 AUTH_USER_MODEL = "accounts.User"
 

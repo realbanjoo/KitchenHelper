@@ -135,7 +135,7 @@ class MemberActionView(HouseholdMemberRequiredMixin, View):
         name = membership.user.display_name
         return render(
             request,
-            "households/confirm.html",
+            "core/confirm.html",
             {
                 "heading": _("Remove %(name)s?") % {"name": name},
                 "message": _(
@@ -179,7 +179,7 @@ class LeaveView(HouseholdMemberRequiredMixin, View):
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         return render(
             request,
-            "households/confirm.html",
+            "core/confirm.html",
             {
                 "heading": _("Leave %(household)s?") % {"household": self.household.name},
                 "message": _("You will need a new invitation link to come back."),

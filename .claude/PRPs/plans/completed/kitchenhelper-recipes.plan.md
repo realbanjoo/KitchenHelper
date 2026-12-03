@@ -328,7 +328,7 @@ Checkpoints: A (1-4), B (5-8 seeding), C (9-12 custom recipe rules), D (13-16 pa
 ### Task 16: Delete
 - **ACTION**: Confirmation page and POST.
 - **IMPLEMENT**: `RecipeDeleteView` (GET shows the confirmation, POST deletes; catalog recipes cannot be deleted by users).
-- **MIRROR**: `households/views.py` confirmation pattern and `households/confirm.html`.
+- **MIRROR**: `households/views.py` confirmation pattern and `core/confirm.html`.
 - **VALIDATE**: view tests.
 
 **Checkpoint D**: checks green, commit `feat: recipe list and pages`, push.
