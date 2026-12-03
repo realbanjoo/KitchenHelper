@@ -12,7 +12,7 @@ from catalog.models import Food
 from core.errors import DomainError
 from curation import services as curation
 from inventory.forms import MatchAnswerForm
-from inventory.views import StockPageView
+from inventory.pages import StockPageView
 
 
 class FoodReviewView(StockPageView):

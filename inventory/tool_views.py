@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from catalog.models import Tool
 from core.errors import DomainError
 from inventory import tools
-from inventory.views import StockPageView
+from inventory.pages import StockPageView
 
 
 class ToolPageView(StockPageView):
