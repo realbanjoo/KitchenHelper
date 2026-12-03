@@ -48,8 +48,10 @@
   color-scheme: light;
 }
 
+/* Dark colours, written twice: for a dark phone unless Light was chosen, and for Dark chosen
+   in the menu. A test fails if the copies differ, so edit both. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #16120e;
     --surface: #211b15;
     --ink: #f4ebdd;
@@ -75,6 +77,33 @@
     --shadow: none;
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #16120e;
+  --surface: #211b15;
+  --ink: #f4ebdd;
+  --muted: #b8aa97;
+  --line: #3a3027;
+  --primary: #2f7a4f;
+  --primary-soft: #1f3a2a;
+  --link: #8fd3aa;
+  --danger: #c0432a;
+  --danger-text: #ff9d8a;
+  --header: #16120e;
+  --on-header: #f4ebdd;
+  --badge: #34291f;
+  --badge-ink: #f0e2cc;
+  --soon: #4a3511;
+  --soon-ink: #ffd98a;
+  --expired: #4d1f17;
+  --expired-ink: #ffb4a3;
+  --attention: #ff8f78;
+  --on-attention: #2b1008;
+  --accent: #ff8f78;
+  --focus: #7db3ff;
+  --shadow: none;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -138,6 +167,7 @@ a { color: var(--link); }
   position: absolute; right: 0; top: 100%; z-index: 5; min-width: 13rem; padding: var(--space-2);
   background: var(--surface); color: var(--ink); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow);
+  max-height: calc(100dvh - 4.5rem); overflow-y: auto; /* a short screen scrolls the menu */
 }
 .menu-panel a, .menu-panel .menu-item {
   display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 var(--space-3);
@@ -215,7 +245,7 @@ button.quiet, .button.quiet { background: transparent; color: var(--link); borde
 .button.danger-text { color: var(--danger-text); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; }
 form.stack .actions { margin-bottom: 0; }
-.lang-form, .menu-panel button.menu-item { background: none; }
+.lang-form, .theme-form, .menu-panel button.menu-item { background: none; }
 
 /* ---- Messages ---- */
 .messages { margin: 0 0 var(--space-4); padding: 0; list-style: none; }

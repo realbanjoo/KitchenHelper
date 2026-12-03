@@ -78,4 +78,5 @@ ROUTES: dict[str, Kept] = {
     "core:offline": NEITHER,  # saved when the worker installs, not when visited
     "core:service_worker": NEITHER,
     "core:set_language": NEITHER,
+    "core:set_theme": NEITHER,
 }

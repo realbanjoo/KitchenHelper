@@ -118,6 +118,10 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Ideas** are the catalog's and the household's own recipes not already planned, ranked by how many expiring ingredients they use, then how many ingredients stock lacks, then name.
 - **Where it shows**: the Plan page and the Stock page share `suggestions/_use_soon.html`. On Stock, a line expiring soon has "Cook with this" (`?use=<ingredient key>`, validated against the expiring keys) that limits the card to that ingredient. `inventory` imports `suggestions` inside the view method so it never depends on recipes or plans at import time.
 
+## Themes
+
+Colours are tokens in `core/static/core/app.css`. The dark set exists twice (phone setting and menu choice); edit both, a test compares them. How the choice is stored and applied: `docs/design-direction.md`, section 3.2b.
+
 ## Offline (`core/static/core/sw.js`)
 
 The service worker saves household pages (`SAVED_PAGE`: `/households/` and `/h/<id>/` stock,

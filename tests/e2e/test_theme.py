@@ -1,0 +1,101 @@
+"""Browser checks of the theme choice: it beats the phone setting, sticks, and works offline."""
+
+from typing import Any
+
+import pytest
+from playwright.sync_api import Browser, Locator, Page, expect
+
+from tests.e2e.test_ux_quick_wins import kitchen
+
+pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
+
+PAPER_LIGHT = "rgb(251, 246, 236)"  # --paper, light
+PAPER_DARK = "rgb(22, 18, 14)"  # --paper, dark
+
+
+def open_login(browser: Browser, live_server: Any, scheme: str) -> Page:
+    context = browser.new_context(viewport={"width": 390, "height": 800}, color_scheme=scheme)
+    page = context.new_page()
+    page.goto(live_server.url + "/accounts/login/")
+    return page
+
+
+def paper(page: Page) -> str:
+    return page.evaluate("getComputedStyle(document.body).backgroundColor")
+
+
+def theme_button(page: Page, name: str) -> Locator:
+    """By value: the current item's accessible name also holds the check mark."""
+    return page.locator(f'button[name="theme"][value="{name.lower()}"]')
+
+
+def choose(page: Page, name: str) -> None:
+    if not page.locator("details.menu").evaluate("menu => menu.open"):
+        page.locator("details.menu summary").click()
+    theme_button(page, name).click()
+
+
+def test_light_beats_a_dark_phone_and_is_remembered(browser: Browser, live_server: Any) -> None:
+    page = open_login(browser, live_server, "dark")
+    assert paper(page) == PAPER_DARK
+    choose(page, "Light")
+    assert paper(page) == PAPER_LIGHT
+    assert page.locator("details.menu").evaluate("m => m.open")  # the menu stays open
+    page.reload()
+    assert paper(page) == PAPER_LIGHT
+    assert page.evaluate("document.documentElement.dataset.theme") == "light"
+    page.locator("details.menu summary").click()
+    expect(theme_button(page, "Light")).to_have_attribute("aria-current", "true")
+
+
+def test_dark_beats_a_light_phone_and_system_goes_back(browser: Browser, live_server: Any) -> None:
+    page = open_login(browser, live_server, "light")
+    choose(page, "Dark")
+    assert paper(page) == PAPER_DARK
+    bar = page.locator('meta[name="theme-color"]').first
+    assert bar.get_attribute("content") == "#16120e"
+    choose(page, "System")
+    assert paper(page) == PAPER_LIGHT
+    assert page.evaluate("document.documentElement.hasAttribute('data-theme')") is False
+    assert all(cookie["name"] != "kh_theme" for cookie in page.context.cookies())
+
+
+def test_the_choice_works_offline_and_from_the_keyboard(browser: Browser, live_server: Any) -> None:
+    page = open_login(browser, live_server, "light")
+    page.context.set_offline(True)
+    page.locator("details.menu summary").focus()
+    page.keyboard.press("Enter")
+    theme_button(page, "Dark").focus()
+    page.keyboard.press("Enter")
+    assert paper(page) == PAPER_DARK
+    page.keyboard.press("Escape")
+    assert not page.locator("details.menu").evaluate("m => m.open")
+
+
+def test_a_saved_page_with_an_old_theme_follows_the_cookie(
+    browser: Browser, live_server: Any
+) -> None:
+    page = open_login(browser, live_server, "light")
+    page.context.add_cookies([{"name": "kh_theme", "value": "dark", "url": live_server.url}])
+    page.route("**/accounts/login/", lambda route: route.fulfill(
+        status=200, content_type="text/html",
+        body=route.fetch().text().replace("<html ", '<html data-theme="light" ', 1),
+    ))  # fmt: skip
+    page.reload()
+    assert paper(page) == PAPER_DARK
+
+
+@pytest.mark.parametrize("size", [(320, 568), (568, 320)], ids=["small-phone", "landscape"])
+def test_the_open_menu_fits_the_screen_or_scrolls(
+    browser: Browser, live_server: Any, size: tuple[int, int]
+) -> None:
+    page, _household, base = kitchen(browser, live_server, *size)
+    page.goto(base + "/households/")
+    page.locator("details.menu summary").click()
+    panel = page.locator(".menu-panel")
+    box = panel.bounding_box()
+    assert box is not None
+    reachable = box["y"] + box["height"] <= size[1] + 1 or panel.evaluate(
+        "p => p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== 'visible'"
+    )
+    assert reachable, f"the last menu item is cut off at {size}: {box}"

@@ -1,10 +1,11 @@
 {% load i18n static %}<!doctype html>
-<html lang="{{ LANGUAGE_CODE }}">
+<html lang="{{ LANGUAGE_CODE }}"{% if request.COOKIES.kh_theme == "dark" or request.COOKIES.kh_theme == "light" %} data-theme="{{ request.COOKIES.kh_theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbf6ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16120e" media="(prefers-color-scheme: dark)">
+  <script src="{% static 'core/theme.js' %}"></script>
   <title>{% block title %}KitchenHelper{% endblock %}</title>
   <link rel="manifest" href="{% url 'core:manifest' %}">
   <link rel="icon" href="{% static 'core/icons/icon-192.png' %}">
@@ -34,6 +35,16 @@
                 <button type="submit" name="language" value="{{ code }}" lang="{{ code }}"
                         class="menu-item"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>
               {% endfor %}
+            </form>
+            <p class="menu-label">{% trans "Theme" %}</p>
+            <form action="{% url 'core:set_theme' %}" method="post" class="inline-form theme-form">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              {% with chosen=request.COOKIES.kh_theme %}
+              <button type="submit" name="theme" value="system" data-theme-choice class="menu-item"{% if chosen != "light" and chosen != "dark" %} aria-current="true"{% endif %}>{% trans "System" %}</button>
+              <button type="submit" name="theme" value="light" data-theme-choice class="menu-item"{% if chosen == "light" %} aria-current="true"{% endif %}>{% trans "Light" %}</button>
+              <button type="submit" name="theme" value="dark" data-theme-choice class="menu-item"{% if chosen == "dark" %} aria-current="true"{% endif %}>{% trans "Dark" %}</button>
+              {% endwith %}
             </form>
             {% if user.is_authenticated %}
               <form action="{% url 'accounts:logout' %}" method="post" class="inline-form" data-logout>

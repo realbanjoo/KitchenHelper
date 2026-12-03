@@ -11,7 +11,7 @@ The `taste` skill is about music videos and was not used beyond its rule: decide
 - **Audience:** friends on a phone, in a kitchen, often with messy hands. Scanning beats reading.
 - **Tone:** a warm kitchen notebook. Calm, paper-like, readable. Utilitarian, not a marketing site.
 - **One memorable detail:** the serif headings on warm paper (already there) plus one steady page shape.
-- **Constraints:** no framework, no external fonts, 320 px up to a wide desktop, EN/FR, light and dark, 44 px touch targets.
+- **Constraints:** no framework, no external fonts, 320 px up to a wide desktop, EN/FR, light and dark (the phone's setting, or a choice in the menu), 44 px touch targets.
 
 ## 2. What is inconsistent today (found in the code)
 
@@ -62,6 +62,14 @@ Keep the paper and ink. Change who gets which colour:
 | Active tab and selected chip | Green fill or a 3 px top bar | Soft green tint `#e3efe6` with green text (7.0:1); dark mode `#1f3a2a` with `#8fd3aa` (7.1:1) |
 | Attention (expiring, missing tool, errors) | Amber, red and a terracotta border mix | Terracotta `#b8452a` (5.0:1 on paper) for "needs you", the existing amber tint for "soon", red only for destructive |
 | Card edges | `#e4d9c6` (1.4:1) | Keep for cards (shadow and space separate them), but fix the recipe rows to use `--line` |
+
+### 3.2b Theming (System, Light, Dark)
+
+- The menu offers System (follow the phone), Light and Dark, under Language. The choice lives in the `kh_theme` cookie on the device: no account field, no migration. No cookie means System.
+- `core/static/core/theme.js` runs in the `<head>` before the stylesheet and sets `data-theme` on `<html>`, so there is no flash. It runs on every load, which also corrects saved (offline) copies of pages that were saved under another theme. `core:set_theme` is the same choice as a plain form, for when JavaScript is off.
+- The dark colours are written twice in `app.css`: under `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])`, and under `:root[data-theme="dark"]`. A test fails when the copies differ, so change both. Contrast tests cover light and dark.
+- `offline.html` and `500.html` carry their own small colour rules and read the cookie inline.
+- Left out on purpose: more palettes, accent colours, high contrast, per-account storage, the Django admin colours.
 
 ### 3.3 Tokens (the missing design system)
 

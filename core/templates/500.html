@@ -4,11 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% trans "Something went wrong" %} · KitchenHelper</title>
+  <script>
+    (function () {
+      try {
+        var m = document.cookie.match(/(?:^|;\s*)kh_theme=(light|dark)(?:;|$)/);
+        if (m) { document.documentElement.setAttribute("data-theme", m[1]); }
+      } catch (e) {}
+    })();
+  </script>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem 1rem; line-height: 1.5;
            background: #fbf6ec; color: #2b2118; }
     main { max-width: 32rem; margin: 0 auto; }
-    @media (prefers-color-scheme: dark) { body { background: #16120e; color: #f3ebdd; } a { color: #9ad3ad; } }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) body { background: #16120e; color: #f3ebdd; }
+      :root:not([data-theme="light"]) a { color: #9ad3ad; }
+    }
+    :root[data-theme="dark"] body { background: #16120e; color: #f3ebdd; }
+    :root[data-theme="dark"] a { color: #9ad3ad; }
   </style>
 </head>
 <body>
