@@ -14,4 +14,5 @@ urlpatterns = [
     path("offline/", views.offline, name="offline"),
     path("sw.js", views.service_worker, name="service_worker"),
     path("i18n/setlang/", views.set_language, name="set_language"),
+    path("theme/", views.set_theme, name="set_theme"),
 ]

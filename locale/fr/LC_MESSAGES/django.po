@@ -2508,3 +2508,19 @@ msgstr "Ajouter une étape"
 
 msgid "Add a tool"
 msgstr "Ajouter un outil"
+
+msgid "Theme"
+msgstr "Thème"
+
+msgid "System"
+msgstr "Système"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Dark"
+msgstr "Sombre"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "Thème : %(name)s"

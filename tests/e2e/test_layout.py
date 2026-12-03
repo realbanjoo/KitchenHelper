@@ -137,7 +137,13 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         "tools": f"/h/{hid}/tools/",
         "members": f"/h/{hid}/",
     }
-    for scheme, language in (("light", "en"), ("dark", "fr")):
+    # The phone's setting, the language, and the theme chosen in the menu (if any).
+    for scheme, language, chosen in (
+        ("light", "en", ""),
+        ("dark", "fr", ""),
+        ("dark", "en", "light"),
+        ("light", "fr", "dark"),
+    ):
         for size, (width, height) in SIZES.items():
             context = browser.new_context(
                 viewport={"width": width, "height": height}, color_scheme=scheme
@@ -146,6 +152,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
                 [
                     {"name": settings.SESSION_COOKIE_NAME, "value": session, "url": base},
                     {"name": settings.LANGUAGE_COOKIE_NAME, "value": language, "url": base},
+                    *([{"name": "kh_theme", "value": chosen, "url": base}] if chosen else []),
                 ]
             )
             page = context.new_page()
@@ -168,6 +175,9 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
                 assert clipped == [], f"tab text does not fit at {size}: {clipped}"
                 if SHOTS:
                     Path(SHOTS).mkdir(parents=True, exist_ok=True)
-                    page.screenshot(path=f"{SHOTS}/{name}-{size}-{scheme}.png", full_page=True)
+                    page.screenshot(
+                        path=f"{SHOTS}/{name}-{size}-{chosen or scheme}-{language}.png",
+                        full_page=True,
+                    )
             assert len(content_left) == 1, f"the content column moves between pages: {content_left}"
             context.close()

@@ -112,12 +112,45 @@ def _tokens(block: str) -> dict[str, str]:
     return dict(re.findall(r"--([a-z-]+):\s*(#[0-9a-fA-F]{6})", block))
 
 
+DARK_MEDIA = "@media (prefers-color-scheme: dark)"
+DARK_CHOSEN = ':root[data-theme="dark"]'
+
+
+def _block(css: str, start: str) -> str:
+    """The text of the rule that opens at ``start``, up to its closing brace."""
+    begin = css.index(start)
+    depth = 0
+    for index in range(css.index("{", begin), len(css)):
+        depth += {"{": 1, "}": -1}.get(css[index], 0)
+        if depth == 0:
+            return css[begin : index + 1]
+    raise AssertionError(f"unclosed block: {start}")
+
+
 def _themes() -> dict[str, dict[str, str]]:
     css = CSS.read_text(encoding="utf-8")
-    dark_start = css.index("prefers-color-scheme: dark")
-    light = _tokens(css[:dark_start])
-    dark = {**light, **_tokens(css[dark_start:])}
+    light = _tokens(css[: css.index(DARK_MEDIA)])
+    dark = {**light, **_tokens(_block(css, DARK_CHOSEN))}
     return {"light": light, "dark": dark}
+
+
+@pytest.mark.unit
+def test_the_two_copies_of_the_dark_colours_are_identical() -> None:
+    css = CSS.read_text(encoding="utf-8")
+    from_phone = _block(css, DARK_MEDIA)
+    chosen = _block(css, DARK_CHOSEN)
+
+    def declarations(block: str) -> set[str]:
+        return set(re.findall(r"--[a-z0-9-]+:[^;]+;|(?<![-\w])color-scheme:\s*dark;", block))
+
+    assert declarations(from_phone) == declarations(chosen)
+    assert declarations(chosen)
+
+
+@pytest.mark.unit
+def test_a_chosen_light_theme_beats_a_dark_phone() -> None:
+    css = CSS.read_text(encoding="utf-8")
+    assert ':root:not([data-theme="light"])' in _block(css, DARK_MEDIA)
 
 
 def _luminance(colour: str) -> float:
