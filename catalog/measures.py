@@ -4,11 +4,19 @@ Every food has exactly one measure type and therefore one unit. Stock, recipes, 
 and grocery lists all use that same unit for that food, so amounts compare directly.
 """
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from types import MappingProxyType
+from typing import TYPE_CHECKING
+
+from django.utils.translation import gettext_lazy as _
+
+if TYPE_CHECKING:  # a development-only package: never import it at runtime
+    from django_stubs_ext import StrOrPromise
 
 MAX_DECIMAL_PLACES = 3
 
@@ -51,6 +59,24 @@ class Level(StrEnum):
     A_BIT = "a_bit"
     ALMOST_EMPTY = "almost_empty"
     OUT = "out"
+
+
+LOCATION_LABELS: Mapping[StorageLocation, StrOrPromise] = {
+    StorageLocation.FRIDGE: _("Fridge"),
+    StorageLocation.FREEZER: _("Freezer"),
+    StorageLocation.CELLAR: _("Cellar"),
+    StorageLocation.PANTRY: _("Pantry"),
+}
+LOCATION_CHOICES = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
+
+LEVEL_LABELS: Mapping[Level, StrOrPromise] = {
+    Level.FULL: _("Full"),
+    Level.A_LOT: _("A lot left"),
+    Level.A_BIT: _("A bit left"),
+    Level.ALMOST_EMPTY: _("Almost empty"),
+    Level.OUT: _("Out"),
+}
+LEVEL_CHOICES = [(level.value, LEVEL_LABELS[level]) for level in Level]
 
 
 # The steps are a proposal in the PRD; keeping them in this one tuple makes them easy to change.

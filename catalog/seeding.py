@@ -76,15 +76,15 @@ def _load_tools(text: str) -> DatasetReport:
     return DatasetReport("tools", result.created, result.skipped, parsed.errors)
 
 
-# Order matters: later datasets (recipes, added in a later phase) refer to earlier ones by key.
+# Order matters: later datasets refer to earlier ones by key.
 DATASETS: tuple[Dataset, ...] = (
     Dataset("foods", "foods.csv", _load_foods),
     Dataset("tools", "tools.csv", _load_tools),
 )
 
 
-def seed_catalog(source: CatalogSource) -> SeedReport:
-    """Load every dataset from ``source``. Stops at the first file that cannot be used."""
+def seed_foods_and_tools(source: CatalogSource) -> SeedReport:
+    """Load the foods and the tools from ``source``. Stops at the first file that cannot be used."""
     reports: list[DatasetReport] = []
     for dataset in DATASETS:
         try:
@@ -97,13 +97,4 @@ def seed_catalog(source: CatalogSource) -> SeedReport:
             "catalog dataset seeded",
             extra={"dataset": dataset.name, "added": report.added, "invalid": len(report.invalid)},
         )
-    # Recipes come last: they refer to foods and tools by key. Imported here because the
-    # recipes app depends on this one, not the other way round.
-    from recipes.seeding import seed_recipes
-
-    try:
-        reports.append(seed_recipes(source))
-    except (CatalogFetchError, CatalogFileError) as error:
-        logger.warning("catalog seeding stopped at recipes: %s", error)
-        return SeedReport(tuple(reports), str(error))
     return SeedReport(tuple(reports), None)

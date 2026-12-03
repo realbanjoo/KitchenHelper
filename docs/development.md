@@ -91,7 +91,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Every recipe makes a food** (`output_food` + `output_amount`, the amount for the stated servings, in that food's unit; scaled with `scale_amount`). Without a choice a household recipe makes a portions food named like the recipe (`inventory.services.dish_food`, amount = servings). A catalog recipe's output must be a catalog food; level and always-at-hand foods cannot be outputs. A meal prep pre-fills storing all of the output, a plain cook none (`plans.cooking.default_output`); `inventory.consume.add_prepared` stores it as stock of that food with its `source_recipe`.
 - **Limits** (500 recipes per household, 80 food lines, 80 steps, 30 tools per recipe) are in `services.py`.
 - **Admin:** `recipes/admin.py` lists only catalog recipes and offers no household-only fields.
-- **Curation (`catalog/curation.py`):** admins promote household foods, recipes and tools into the catalog or merge foods into a catalog food. Every step has a `preview_*` and a confirm that re-checks the counts; it runs in one transaction, moves foreign keys before deleting sources (RESTRICT), and records a `CatalogChange`. Level and amount foods are never converted into each other. Pages are in `catalog/curation_views.py`, wired from `FoodAdmin.get_urls`.
+- **Curation (`curation/services.py`, its own app above the household apps):** admins promote household foods, recipes and tools into the catalog or merge foods into a catalog food. Every step has a `preview_*` and a confirm that re-checks the counts; it runs in one transaction, moves foreign keys before deleting sources (RESTRICT), and records a `CatalogChange`. Level and amount foods are never converted into each other. Pages are in `curation/views.py`, wired from `curation/urls.py` at `/admin/curation/`.
 
 ## Plans (`plans/`)
 
@@ -131,7 +131,9 @@ messages) at idle time. Ticks on the grocery list are kept in `localStorage` und
 signature. Signing out, or seeing any signed-out page, clears saved pages and ticks.
 Bump `PAGES` or `STATIC` in `sw.js` only when the cache format changes. A new page worth keeping
 offline needs its path in `SAVED_PAGE` and in `WANTED` (`offline-prefetch.js`), and a GET with no
-side effects. Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
+side effects. Every named route must also be listed in `core/offline.py`; `tests/core/test_offline_routes.py`
+runs both scripts against all addresses and fails when they disagree with that table (or when a
+new route is missing from it). Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
 off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`.
 
 ### Making an action work offline
@@ -151,7 +153,7 @@ lists which pages carry the fields, so a new one is a deliberate choice.
 ### The saved food list and adding stock offline
 
 `GET /h/<id>/foods.json` (`inventory.views.FoodsJsonView`, members only, ETag, `private`) holds the
-household's *working set* from `catalog.queries.working_set`: foods it has used (stock, history,
+household's *working set* from `recipes.working_set.working_set`: foods it has used (stock, history,
 recipes it owns or planned), its own foods, and catalog foods flagged `Food.essential` (set in the
 catalog admin or the required `essential` CSV column; no other food is ever added). The cap is 600;
 used and own foods are never cut. The worker keeps it like a page (`FOODS_LIST` in `sw.js`) and
@@ -185,7 +187,7 @@ change is dated when it was made. Use `action_time()` for any new timestamp a qu
 foods for each own food (same name in either language first, then prefix, contains, shared words;
 level and amount foods never match each other; `Food.match_dismissed` hides a food).
 `inventory/review_views.py` (`stock/foods/review/`) turns a member's answer into
-`catalog.curation.merge_own_food`, the Phase 8 merge core limited to the member's household, and
+`curation.services.merge_own_food`, the Phase 8 merge core limited to the member's household, and
 records it as `merge_own_food` in `CatalogChange`. Never merge without an explicit answer.
 
 ## Errors and logging
@@ -205,7 +207,7 @@ records it as `merge_own_food` in `CatalogChange`. Never merge without an explic
 ## Typing
 
 Every function signature is annotated; avoid `Any` (ruff's ANN401 is switched off only because Django
-overrides pass `*args, **kwargs` through). mypy runs in strict mode on `services`, `recipes`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
+overrides pass `*args, **kwargs` through). mypy runs in strict mode everywhere (migrations and tests excepted). Admin, form and view modules that subclass Django generics are allowed plain generic types, since those classes cannot be subscripted at runtime.
 
 ## Security
 

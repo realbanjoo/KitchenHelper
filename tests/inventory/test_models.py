@@ -9,7 +9,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import RestrictedError
 
 from catalog.measures import MeasureType
-from catalog.models import Food
+from catalog.models import Food, Tool
 from inventory.models import OwnedTool, StockEvent, StockItem
 from tests.factories import saved_household_food as household_food
 
@@ -62,17 +62,19 @@ def test_a_household_food_line_uses_its_name(household: Any) -> None:
     assert (item.display_name, item.measure_type) == ("Zaatar", MeasureType.WEIGHT)
 
 
-def test_an_owned_tool_is_either_a_catalog_tool_or_a_custom_name(household: Any, pan: Any) -> None:
+def test_a_household_owns_a_tool_once(household: Any, pan: Any) -> None:
     OwnedTool.objects.create(household=household, tool=pan)
-    OwnedTool.objects.create(household=household, custom_name="Mandoline")
+    mine = Tool.objects.create(household=household, name_en="Mandoline")
+    OwnedTool.objects.create(household=household, tool=mine)
     with pytest.raises(IntegrityError), transaction.atomic():
         OwnedTool.objects.create(household=household, tool=pan)  # twice
-    with pytest.raises(IntegrityError), transaction.atomic():
-        OwnedTool.objects.create(household=household, custom_name="MANDOLINE")
-    with pytest.raises(IntegrityError), transaction.atomic():
-        OwnedTool.objects.create(household=household)  # neither
-    with pytest.raises(IntegrityError), transaction.atomic():
-        OwnedTool.objects.create(household=household, tool=pan, custom_name="Pan")  # both
+
+
+def test_a_tool_in_use_cannot_be_deleted(household: Any) -> None:
+    mine = Tool.objects.create(household=household, name_en="Mandoline")
+    OwnedTool.objects.create(household=household, tool=mine)
+    with pytest.raises(RestrictedError):
+        mine.delete()
 
 
 def test_events_survive_the_deletion_of_their_line(household: Any, flour: Any) -> None:

@@ -7,11 +7,12 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import gettext as _
 
-from catalog import curation, matching
+from catalog import matching
 from catalog.models import Food
 from core.errors import DomainError
+from curation import services as curation
 from inventory.forms import MatchAnswerForm
-from inventory.views import StockPageView
+from inventory.pages import StockPageView
 
 
 class FoodReviewView(StockPageView):

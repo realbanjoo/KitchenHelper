@@ -1,0 +1,83 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% trans "Home" %}</a> &rsaquo; {% trans "Curation" %}</div>
+{% endblock %}
+{% block content %}
+  <div id="content-main">
+    <p>
+      <a href="?tab=foods"{% if tab == "foods" %} aria-current="page"{% endif %}>{% trans "Foods" %}</a> ·
+      <a href="?tab=recipes"{% if tab == "recipes" %} aria-current="page"{% endif %}>{% trans "Recipes" %}</a> ·
+      <a href="?tab=tools"{% if tab == "tools" %} aria-current="page"{% endif %}>{% trans "Tools" %}</a> ·
+      <a href="?tab=history"{% if tab == "history" %} aria-current="page"{% endif %}>{% trans "History" %}</a>
+    </p>
+
+    {% if tab == "foods" %}
+      <table>
+        <thead><tr><th>{% trans "Food" %}</th><th>{% trans "Households" %}</th><th>{% trans "Stock lines" %}</th><th>{% trans "Recipe lines" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for group in groups %}
+            {% for food in group.foods %}
+              <tr>
+                <td>{{ food.name_en }} <span class="help">({{ food.unit }})</span>{% if group.shared %} <strong>{% blocktrans with count=group.households %}same name in {{ count }} households{% endblocktrans %}</strong>{% endif %}</td>
+                <td>{{ food.household.name }}</td>
+                <td>{{ food.stock_count }}</td>
+                <td>{{ food.line_count }}</td>
+                <td>
+                  <a href="{% url 'curation:promote_food' food.pk %}">{% trans "Promote" %}</a> ·
+                  <a href="{% url 'curation:merge_food' food.pk %}">{% trans "Merge into…" %}</a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% empty %}
+            <tr><td colspan="5">{% trans "No household has added a food of its own." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif tab == "recipes" %}
+      <table>
+        <thead><tr><th>{% trans "Recipe" %}</th><th>{% trans "Household" %}</th><th>{% trans "To add to the catalog first" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for row in recipes %}
+            <tr>
+              <td>{{ row.recipe.name_en }}</td>
+              <td>{{ row.recipe.household.name }}</td>
+              <td>{{ row.blockers|join:"; " }}</td>
+              <td>{% if not row.blockers %}<a href="{% url 'curation:promote_recipe' row.recipe.pk %}">{% trans "Promote" %}</a>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">{% trans "No household has written a recipe." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif tab == "tools" %}
+      <table>
+        <thead><tr><th>{% trans "Tool" %}</th><th>{% trans "Owned by" %}</th><th>{% trans "Used in recipes" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for tool in tools %}
+            <tr>
+              <td>{{ tool.name }}</td><td>{{ tool.owners }}</td><td>{{ tool.recipes }}</td>
+              <td><a href="{% url 'curation:promote_tool' %}?name={{ tool.name|urlencode }}">{% trans "Promote" %}</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">{% trans "No household has added a tool of its own." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <table>
+        <thead><tr><th>{% trans "When" %}</th><th>{% trans "Who" %}</th><th>{% trans "What" %}</th><th>{% trans "From" %}</th><th>{% trans "To" %}</th><th>{% trans "Conversion" %}</th></tr></thead>
+        <tbody>
+          {% for change in changes %}
+            <tr>
+              <td>{{ change.created_at }}</td><td>{{ change.actor|default:"" }}</td><td>{{ change.kind }}</td>
+              <td>{{ change.source }}</td><td>{{ change.target }}</td><td>{{ change.factor|default_if_none:"" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">{% trans "Nothing has been promoted or merged yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+{% endblock %}

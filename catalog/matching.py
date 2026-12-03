@@ -1,7 +1,7 @@
 """Which catalog foods a household's own food may be ("Did you mean ...?").
 
 Nothing here changes data except ``dismiss``: a member always answers, and ``merge_own_food``
-(``catalog.curation``) does the merge.
+(``curation.services``) does the merge.
 """
 
 from dataclasses import dataclass

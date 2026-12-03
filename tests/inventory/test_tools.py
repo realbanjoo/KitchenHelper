@@ -50,7 +50,8 @@ def test_tool_names_follow_the_active_language(ana: Any, household: Any, pan: An
 
 def test_custom_tools_are_added_removed_and_must_be_new(ana: Any, household: Any, pan: Any) -> None:
     mandoline = tools.add_custom_tool(actor=ana, household=household, name="  Mandoline ")
-    assert mandoline.custom_name == "Mandoline"
+    assert mandoline.tool.name_en == "Mandoline"
+    assert mandoline.tool.household_id == household.pk
     with pytest.raises(DuplicateNameError):
         tools.add_custom_tool(actor=ana, household=household, name="mandoline")
     with pytest.raises(DuplicateNameError, match="list"):
@@ -60,7 +61,7 @@ def test_custom_tools_are_added_removed_and_must_be_new(ana: Any, household: Any
     with pytest.raises(InvalidQuantityError):
         tools.add_custom_tool(actor=ana, household=household, name="   ")
     tools.remove_custom_tool(actor=ana, household=household, tool_id=mandoline.pk)
-    assert not OwnedTool.objects.filter(custom_name="Mandoline").exists()
+    assert not OwnedTool.objects.filter(tool__name_en="Mandoline").exists()
 
 
 def test_removing_a_tool_of_another_household_or_a_catalog_tool_is_refused(

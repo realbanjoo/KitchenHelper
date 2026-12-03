@@ -8,16 +8,15 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from catalog import lookup
 from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
 from catalog.models import Aisle, Food
 from core import clock
-from core.i18n import normalize
-from households import services as household_services
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory.errors import (
     AlwaysAvailableError,
     DuplicateNameError,
@@ -37,11 +36,6 @@ MAX_NAME_LENGTH = 120
 MAX_NOTE_LENGTH = 200
 MAX_STOCK_LINES = 2000
 MAX_HOUSEHOLD_FOODS = 1000
-
-
-def check_access(*, actor: User, household: Household) -> None:
-    """Only members of the household (and admins) may touch its stock."""
-    household_services.require_member_or_admin(actor=actor, household=household)
 
 
 def log_event(
@@ -157,7 +151,7 @@ def add_stock(
     source_recipe_id: int | None = None,
 ) -> StockItem:
     """Add food to the household's stock as a new line."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     measure_type, unit, name = _food_parts(food, household)
     quantity = validated_quantity(measure_type, amount, level)
     ensure_room_for_stock(household)
@@ -186,12 +180,8 @@ def add_stock(
 
 
 def _catalog_food_named(name: str) -> Food | None:
-    """The catalog food with this name in either language, ignoring case."""
-    return (
-        Food.objects.filter(household__isnull=True)
-        .filter(Q(name_en__iexact=name) | Q(name_fr__iexact=name))
-        .first()
-    )
+    """The catalog food with this name in either language, ignoring case and accents."""
+    return lookup.food_named(None, name)
 
 
 def dish_food(
@@ -209,7 +199,7 @@ def dish_food(
     cooking or shopping never fails on a name. ``aliases`` are other names of the same dish (a
     recipe's name in the other language): an existing household dish under one of them is reused.
     """
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give the dish a name."))
     label = cleaned
     for _attempt in range(1, 50):
@@ -217,12 +207,12 @@ def dish_food(
             catalog = _catalog_food_named(candidate)
             if catalog is not None and catalog.measure_type == MeasureType.PORTIONS:
                 return catalog
-            own = Food.objects.filter(household=household, name_en__iexact=candidate).first()
+            own = lookup.household_food_named(household, candidate)
             if own is not None and own.measure_type == MeasureType.PORTIONS:
                 return own
         taken = (
             _catalog_food_named(label) is not None
-            or Food.objects.filter(household=household, name_en__iexact=label).exists()
+            or lookup.household_food_named(household, label) is not None
         )
         if not taken:
             return _new_food(
@@ -273,7 +263,7 @@ def edit_stock(
     note: str,
 ) -> StockItem:
     """Correct a line's amount (or level), place, date or note."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = locked_item(household=household, item=item)
     quantity = validated_quantity(current.measure_type, amount, level)
     if len(note.strip()) > MAX_NOTE_LENGTH:
@@ -335,11 +325,11 @@ def create_food(
     aisle: str = Aisle.OTHER.value,
 ) -> Food:
     """Add a food that only this household sees ("not in the list"). It has one name."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give it a name."))
     if Food.objects.filter(household=household).count() >= MAX_HOUSEHOLD_FOODS:
         raise LimitReachedError(_("You have as many foods of your own as are allowed."))
-    if Food.objects.filter(household=household, name_en__iexact=cleaned).exists():
+    if lookup.household_food_named(household, cleaned) is not None:
         raise DuplicateNameError(_("You already have something with this name."))
     if _catalog_food_named(cleaned) is not None:
         raise DuplicateNameError(_("That food is already in the shared list: search for it."))
@@ -356,17 +346,8 @@ def create_food(
 def food_by_name(*, actor: User, household: Household, name: str) -> Food | None:
     """The food this household would mean by ``name``: the catalog's or its own, accents and
     case ignored, in either language. None when there is no such food."""
-    check_access(actor=actor, household=household)
-    wanted = normalize(name)
-    if not wanted:
-        return None
-    rows = Food.objects.filter(Q(household__isnull=True) | Q(household=household)).order_by(
-        F("household").asc(nulls_first=True), "pk"
-    )
-    for food in rows:  # catalog foods first: a custom food named like one is the catalog's
-        if wanted in (normalize(food.name_en), normalize(food.name_fr)):
-            return food
-    return None
+    require_member_or_admin(actor=actor, household=household)
+    return lookup.food_named(household, name)
 
 
 @transaction.atomic

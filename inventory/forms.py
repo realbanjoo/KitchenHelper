@@ -8,9 +8,15 @@ from typing import TYPE_CHECKING, Any
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from catalog.measures import UNIT_FOR, Level, MeasureType, StorageLocation
+from catalog.measures import (
+    LEVEL_CHOICES,
+    LOCATION_CHOICES,
+    UNIT_FOR,
+    Level,
+    MeasureType,
+)
 from catalog.models import Aisle
-from inventory.defaults import Suggestion, level_label
+from inventory.defaults import Suggestion
 from inventory.models import DiscardReason
 
 if TYPE_CHECKING:  # a development-only package: never import it at runtime
@@ -19,13 +25,6 @@ if TYPE_CHECKING:  # a development-only package: never import it at runtime
 MAX_DIGITS = 10
 DECIMAL_PLACES = 3
 MIN_AMOUNT = Decimal("0.001")
-LOCATION_CHOICES = [
-    (StorageLocation.FRIDGE.value, _("Fridge")),
-    (StorageLocation.FREEZER.value, _("Freezer")),
-    (StorageLocation.CELLAR.value, _("Cellar")),
-    (StorageLocation.PANTRY.value, _("Pantry")),
-]
-LEVEL_CHOICES = [(level.value, level_label(level)) for level in Level]
 TYPE_CHOICES = [
     (MeasureType.WEIGHT.value, _("By weight (grams)")),
     (MeasureType.VOLUME.value, _("By volume (millilitres)")),

@@ -50,7 +50,7 @@ Replay ids are consumed by refused changes, names collide on accents, `catalog` 
 - Offline route registry (finding 7): one `core/offline.py` producing a routes file for `sw.js` (`:13-18,54-56,177`) and `offline-prefetch.js:5,9-13`; test it in `tests/core/test_offline_forms.py`.
 
 ### Phase F — Cleanup (S–L, last)
-- Move `households/confirm.html` and `form_page.html` kind handling to `core/templates/core/` (finding 11).
+- Move `core/confirm.html` and `form_page.html` kind handling to `core/templates/core/` (finding 11).
 - Settings: `kitchenhelper/settings.py:96` data-dir side effect; `env.integer(..., min, max)` for the range checks at `:132-137`.
 - Tools as household-owned rows like foods (finding 10, L, optional; needs a decision).
 - Squash migrations to one `0001` per app and delete `tests/migrations/` (32 migrations today). Only after C and tool unification.

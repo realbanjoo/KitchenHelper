@@ -78,6 +78,8 @@ def apply_foods(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResul
             updated += 1
         else:
             skipped += 1
+    for food in to_create:
+        food.refresh_name_keys()  # bulk_create skips save()
     Food.objects.bulk_create(to_create)
     return ApplyResult(created=len(to_create), updated=updated, skipped=skipped)
 
@@ -85,7 +87,10 @@ def apply_foods(rows: Sequence[FoodRow], *, update_existing: bool) -> ApplyResul
 @transaction.atomic
 def apply_tools(rows: Sequence[ToolRow], *, update_existing: bool) -> ApplyResult:
     """Add new tools; change existing ones only when ``update_existing`` is true."""
-    existing = {tool.key: tool for tool in Tool.objects.filter(key__in=[row.key for row in rows])}
+    existing = {
+        tool.key: tool
+        for tool in Tool.objects.filter(household__isnull=True, key__in=[row.key for row in rows])
+    }
     to_create: list[Tool] = []
     updated = skipped = 0
     for row in rows:
@@ -110,8 +115,10 @@ def food_rows_from_db(queryset: Iterable[Food] | None = None) -> list[FoodRow]:
 
 
 def tool_rows_from_db(queryset: Iterable[Tool] | None = None) -> list[ToolRow]:
-    """The tools (or a selection of them) as rows, ordered by key."""
-    tools = Tool.objects.all() if queryset is None else queryset
+    """The catalog tools (or a selection) as rows, ordered by key; household tools are left out."""
+    tools = Tool.objects.filter(household__isnull=True) if queryset is None else queryset
+    catalog = [tool for tool in tools if tool.key is not None]
     return [
-        ToolRow(tool.key, tool.name_en, tool.name_fr) for tool in sorted(tools, key=lambda t: t.key)
+        ToolRow(tool.key or "", tool.name_en, tool.name_fr)
+        for tool in sorted(catalog, key=lambda t: t.key or "")
     ]

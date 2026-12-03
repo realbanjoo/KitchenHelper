@@ -9,22 +9,13 @@ from decimal import Decimal
 from typing import Literal
 
 from django.utils.formats import number_format
-from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from catalog.measures import Level, MeasureType, StorageLocation
+from catalog.measures import LEVEL_LABELS, Level, MeasureType, StorageLocation
 
 # "Expiring soon" means this many days or fewer left (decision D6 in the plan).
 EXPIRING_SOON_DAYS = 3
 KILO = Decimal(1000)
-
-LEVEL_LABELS = {
-    Level.FULL: _("Full"),
-    Level.A_LOT: _("A lot left"),
-    Level.A_BIT: _("A bit left"),
-    Level.ALMOST_EMPTY: _("Almost empty"),
-    Level.OUT: _("Out"),
-}
 
 ExpiryState = Literal["expired", "soon", "ok", "none"]
 

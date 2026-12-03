@@ -90,7 +90,7 @@ class RecipeDeleteView(RecipePageView):
         recipe = self.own_recipe(recipe_id)
         return render(
             request,
-            "households/confirm.html",
+            "core/confirm.html",
             {
                 "heading": _("Delete %(name)s?") % {"name": recipe.display_name},
                 "message": _("The recipe and its steps are removed for good."),

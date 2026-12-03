@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% trans "Home" %}</a> &rsaquo; <a href="{% url 'curation:list' %}">{% trans "Curation" %}</a> &rsaquo; {{ title }}</div>
+{% endblock %}
+{% block content %}
+  <div id="content-main">
+    {% if blockers %}
+      <p>{% trans "Add these to the catalog first:" %}</p>
+      <ul>{% for item in blockers %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        {% for name, value in hidden.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {{ form.as_p }}
+        {% if preview %}
+          <input type="hidden" name="expected" value="{{ preview.token }}">
+          <h2>{% trans "Preview" %}</h2>
+          <p>{% blocktrans with stock=preview.stock_lines lines=preview.recipe_lines events=preview.events houses=preview.households %}Will update {{ stock }} stock lines, {{ lines }} recipe lines and {{ events }} history entries in {{ houses }} households.{% endblocktrans %}</p>
+          <p class="help">{% trans "A conversion cannot be undone. Restore a backup if it was wrong." %}</p>
+          <input type="submit" name="confirm" value="{% trans 'Confirm' %}" class="default">
+        {% else %}
+          <input type="submit" name="check" value="{% trans 'Preview' %}" class="default">
+        {% endif %}
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}

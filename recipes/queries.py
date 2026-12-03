@@ -111,30 +111,15 @@ def tool_status(
 ) -> dict[int, tuple[ToolView, ...]]:
     """Each recipe's tools, and whether the household owns them. Two queries in all."""
     lang = language if language is not None else translation.get_language()
-    owned_tools: set[int] = set()
-    owned_names: set[str] = set()
-    for owned in OwnedTool.objects.filter(household=household):
-        if owned.tool_id is not None:
-            owned_tools.add(owned.tool_id)
-        else:
-            owned_names.add(normalize(owned.custom_name))
+    owned_tools = set(
+        OwnedTool.objects.filter(household=household).values_list("tool_id", flat=True)
+    )
     status: dict[int, list[ToolView]] = {recipe.pk: [] for recipe in recipes}
     wanted = RecipeTool.objects.filter(recipe__in=recipes).select_related("tool").order_by("id")
     for entry in wanted:
-        if entry.tool is not None:
-            view = ToolView(
-                entry.tool.name_for(lang),
-                entry.required,
-                entry.tool_id in owned_tools,
-                entry.tool.key,
-            )
-        else:
-            view = ToolView(
-                entry.custom_name,
-                entry.required,
-                normalize(entry.custom_name) in owned_names,
-                None,
-            )
+        view = ToolView(
+            entry.tool.name_for(lang), entry.required, entry.tool_id in owned_tools, entry.tool.key
+        )
         status[entry.recipe_id].append(view)
     return {recipe_id: tuple(views) for recipe_id, views in status.items()}
 

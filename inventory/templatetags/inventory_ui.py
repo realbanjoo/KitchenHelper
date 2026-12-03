@@ -4,8 +4,8 @@ from django import template
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from catalog.measures import LOCATION_CHOICES
 from inventory.defaults import ExpiryStatus
-from inventory.forms import LOCATION_CHOICES
 
 register = template.Library()
 

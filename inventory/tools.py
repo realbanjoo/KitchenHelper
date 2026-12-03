@@ -8,16 +8,18 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from catalog import lookup
 from catalog.models import Tool
 from core.i18n import normalize, pick_name
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory.errors import (
     DuplicateNameError,
     ItemNotFoundError,
     LimitReachedError,
 )
 from inventory.models import OwnedTool
-from inventory.services import check_access, clean_name
+from inventory.services import clean_name
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +40,7 @@ class ToolRow:
 @transaction.atomic
 def set_tool_owned(*, actor: User, household: Household, tool: Tool, owned: bool) -> None:
     """Mark a catalog tool as owned or not. Doing it twice changes nothing."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     if owned:
         OwnedTool.objects.get_or_create(household=household, tool=tool)
     else:
@@ -48,56 +50,63 @@ def set_tool_owned(*, actor: User, household: Household, tool: Tool, owned: bool
 @transaction.atomic
 def add_custom_tool(*, actor: User, household: Household, name: str) -> OwnedTool:
     """Add a tool that is not in the catalog. The household owns it by definition."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     cleaned = clean_name(name, missing=_("Give the tool a name."))
-    if OwnedTool.objects.filter(household=household, tool__isnull=True).count() >= MAX_CUSTOM_TOOLS:
+    owned_customs = OwnedTool.objects.filter(household=household, tool__household=household)
+    if owned_customs.count() >= MAX_CUSTOM_TOOLS:
         raise LimitReachedError(_("You have as many custom tools as are allowed."))
-    wanted = normalize(cleaned)
-    if any(wanted in (normalize(t.name_en), normalize(t.name_fr)) for t in Tool.objects.all()):
+    if lookup.tool_named(None, cleaned) is not None:
         raise DuplicateNameError(_("That tool is already in the list: tick it there."))
-    if OwnedTool.objects.filter(household=household, custom_name__iexact=cleaned).exists():
+    # A recipe may already have made the tool; the household just owns it now.
+    tool = lookup.tool_named(household, cleaned) or Tool(household=household, name_en=cleaned)
+    if owned_customs.filter(tool=tool.pk).exists():
         raise DuplicateNameError(_("You already have something with this name."))
     try:
         with transaction.atomic():
-            return OwnedTool.objects.create(household=household, custom_name=cleaned)
+            tool.save()
+            return OwnedTool.objects.create(household=household, tool=tool)
     except IntegrityError:
         raise DuplicateNameError(_("You already have something with this name.")) from None
 
 
 @transaction.atomic
 def remove_custom_tool(*, actor: User, household: Household, tool_id: int) -> None:
-    """Remove one of the household's custom tools."""
-    check_access(actor=actor, household=household)
-    deleted, _unused = OwnedTool.objects.filter(
-        pk=tool_id, household=household, tool__isnull=True
-    ).delete()
-    if not deleted:
+    """Remove one of the household's custom tools (the tool itself goes when no recipe uses it)."""
+    require_member_or_admin(actor=actor, household=household)
+    owned = (
+        OwnedTool.objects.filter(pk=tool_id, household=household, tool__household=household)
+        .select_related("tool")
+        .first()
+    )
+    if owned is None:
         raise ItemNotFoundError(_("That tool is not in your list."))
+    tool = owned.tool
+    owned.delete()
+    if not tool.recipe_lines.exists():
+        tool.delete()
 
 
 def tools_for_household(household: Household) -> list[ToolRow]:
-    """Every catalog tool (owned or not), then the household's custom tools."""
+    """Every catalog tool (owned or not), then the household's own tools."""
     language = get_language()
-    owned_keys = set(
-        OwnedTool.objects.filter(household=household, tool__isnull=False).values_list(
-            "tool__key", flat=True
-        )
-    )
+    owned_ids = set(OwnedTool.objects.filter(household=household).values_list("tool_id", flat=True))
     rows = [
         ToolRow(
             label=pick_name(t.name_en, t.name_fr, language),
-            owned=t.key in owned_keys,
+            owned=t.pk in owned_ids,
             custom=False,
             key=t.key,
         )
-        for t in Tool.objects.all()
+        for t in Tool.objects.filter(household__isnull=True)
     ]
     rows.sort(key=lambda row: normalize(row.label))
-    custom = OwnedTool.objects.filter(household=household, tool__isnull=True).order_by(
-        "custom_name"
+    custom = (
+        OwnedTool.objects.filter(household=household, tool__household=household)
+        .select_related("tool")
+        .order_by("tool__name_en")
     )
     rows.extend(
-        ToolRow(label=item.custom_name, owned=True, custom=True, owned_id=item.pk)
+        ToolRow(label=item.tool.name_en, owned=True, custom=True, owned_id=item.pk)
         for item in custom
     )
     return rows

@@ -36,4 +36,5 @@ class HouseholdMemberRequiredMixin:
         if self.membership is None and not user.is_admin:
             raise Http404("No household found")
         self.can_moderate = services.can_manage(actor=user, household=self.household)
-        return super().dispatch(request, *args, **kwargs)  # type: ignore[misc]
+        response: HttpResponse = super().dispatch(request, *args, **kwargs)  # type: ignore[misc]
+        return response

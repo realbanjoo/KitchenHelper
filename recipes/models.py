@@ -169,13 +169,10 @@ class RecipeStep(models.Model):
 
 
 class RecipeTool(models.Model):
-    """A tool a recipe needs: a catalog tool, or (custom recipes only) a custom tool name."""
+    """A tool a recipe needs: a catalog tool, or (custom recipes only) one of the household's."""
 
     recipe = models.ForeignKey(Recipe, on_delete=models.CASCADE, related_name="tools")
-    tool = models.ForeignKey(
-        Tool, null=True, blank=True, on_delete=models.PROTECT, related_name="recipe_lines"
-    )
-    custom_name = models.CharField(max_length=120, blank=True)
+    tool = models.ForeignKey(Tool, on_delete=models.RESTRICT, related_name="recipe_lines")
     required = models.BooleanField(
         _("required"),
         default=True,
@@ -184,19 +181,8 @@ class RecipeTool(models.Model):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(
-                condition=models.Q(tool__isnull=False, custom_name="")
-                | models.Q(tool__isnull=True, custom_name__gt=""),
-                name="recipe_tool_catalog_or_custom",
-            ),
-            models.UniqueConstraint(fields=["recipe", "tool"], name="unique_recipe_catalog_tool"),
-            models.UniqueConstraint(
-                Lower("custom_name"),
-                "recipe",
-                condition=~models.Q(custom_name=""),
-                name="unique_recipe_custom_tool",
-            ),
+            models.UniqueConstraint(fields=["recipe", "tool"], name="unique_recipe_tool"),
         ]
 
     def __str__(self) -> str:
-        return self.custom_name or (self.tool.display_name if self.tool is not None else "")
+        return self.tool.display_name

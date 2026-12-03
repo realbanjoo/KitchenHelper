@@ -5,9 +5,10 @@ from typing import Any
 
 import pytest
 
-from catalog import curation, matching
-from catalog.curation import CurationError
+from catalog import matching
 from catalog.models import CatalogChange, Food
+from curation import services as curation
+from curation.services import CurationError
 from households.errors import PermissionDeniedError
 from inventory.models import StockItem
 

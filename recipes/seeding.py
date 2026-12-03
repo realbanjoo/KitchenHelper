@@ -15,14 +15,8 @@ from catalog.github_source import CatalogSource
 from catalog.measures import MeasureType
 from catalog.models import Food, Tool
 from catalog.seeding import DatasetReport
-from recipes.csv_io import (
-    LINES_FILE,
-    RECIPES_FILE,
-    STEPS_FILE,
-    TOOLS_FILE,
-    RecipeData,
-    parse_recipe_files,
-)
+from recipes.csv_base import LINES_FILE, RECIPES_FILE, STEPS_FILE, TOOLS_FILE, RecipeData
+from recipes.csv_io import parse_recipe_files
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 
 logger = logging.getLogger(__name__)
@@ -120,7 +114,7 @@ def seed_recipes(source: CatalogSource) -> DatasetReport:
         tools=source.fetch(TOOLS_FILE),
     )
     foods = {item.key: item for item in Food.objects.filter(household__isnull=True) if item.key}
-    tools = {item.key: item for item in Tool.objects.all()}
+    tools = {item.key: item for item in Tool.objects.filter(household__isnull=True) if item.key}
     errors = list(parsed.errors)
     added = existing = 0
     for data in parsed.recipes:

@@ -92,6 +92,23 @@ def test_integer_rejects_text_without_echoing_value(monkeypatch: pytest.MonkeyPa
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("value", ["-1", "24"])
+def test_integer_enforces_its_range(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("KH_SAMPLE", value)
+    with pytest.raises(ImproperlyConfigured, match="KH_SAMPLE must be from 0 to 23"):
+        env.integer("KH_SAMPLE", 3, minimum=0, maximum=23)
+
+
+@pytest.mark.unit
+def test_integer_with_only_a_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KH_SAMPLE", "0")
+    with pytest.raises(ImproperlyConfigured, match="KH_SAMPLE must be at least 1"):
+        env.integer("KH_SAMPLE", 3, minimum=1)
+    monkeypatch.setenv("KH_SAMPLE", "5")
+    assert env.integer("KH_SAMPLE", 3, minimum=1) == 5
+
+
+@pytest.mark.unit
 def test_integer_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("KH_SAMPLE", raising=False)
     assert env.integer("KH_SAMPLE", 7) == 7

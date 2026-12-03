@@ -145,7 +145,7 @@ def test_a_refused_change_can_be_sent_again(client: Client, ana: Any, household:
     assert refused.status_code == 302  # a refusal also redirects
     assert ProcessedRequest.objects.count() == 0  # so it must not use the id up
     client.post(url("tool_add", household), {"kh_request_id": request_id, "name": "Mandoline"})
-    assert OwnedTool.objects.filter(household=household, custom_name="Mandoline").exists()
+    assert OwnedTool.objects.filter(household=household, tool__name_en="Mandoline").exists()
 
 
 def test_the_tool_form_says_which_state_it_wants(
