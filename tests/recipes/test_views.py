@@ -69,7 +69,7 @@ def test_members_see_catalog_recipes_and_their_own_as_whole_card_links(
     page = client.get(url("list", household)).content.decode()
     for recipe in (catalog, mine):
         assert (
-            f'<a class="card card-link" href="{url("detail", household, recipe_id=recipe.pk)}"'
+            f'<a class="card card-link" href="{url("detail", household, recipe_id=recipe.pk)}?back='
             in page
         )
     assert "Pancakes" in page and "My cake" in page

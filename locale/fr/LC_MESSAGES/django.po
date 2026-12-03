@@ -2481,3 +2481,6 @@ msgstr "Je l’ai"
 
 msgid "I do not have this"
 msgstr "Je ne l’ai pas"
+
+msgid "%(name)s (%(unit)s)"
+msgstr "%(name)s (%(unit)s)"

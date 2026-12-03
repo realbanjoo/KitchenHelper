@@ -65,9 +65,9 @@
 
       <div class="commit-bar">
         <p class="commit-count" role="status" data-tick-count data-template="{% trans '@n@ of @total@ ticked' %}"></p>
-        <button type="submit" data-commit>{% trans "Add ticked items to stock" %}</button>
+        <button type="submit" data-commit aria-describedby="offline-note">{% trans "Add ticked items to stock" %}</button>
       </div>
-      <p class="muted" data-offline-note hidden>{% trans "You are offline. Your ticks are kept on this phone. Save when you are back online." %}</p>
+      <p class="muted" id="offline-note" data-offline-note hidden>{% trans "You are offline. Your ticks are kept on this phone. Save when you are back online." %}</p>
     </form>
   {% endif %}
 {% endblock %}

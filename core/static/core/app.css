@@ -177,6 +177,8 @@ form.stack { display: grid; gap: var(--space-4); }
 .container > form.recipe-form { max-width: 48rem; }
 .container > form.search-form { max-width: none; }
 label { display: grid; gap: var(--space-1); font-weight: 600; }
+.field { display: grid; gap: var(--space-1); min-width: 0; }
+.field > label { font-weight: 600; }
 input[type="text"], input[type="email"], input[type="password"], input[type="file"],
 input[type="date"], input[type="search"], select, textarea {
   min-height: 48px; width: 100%; padding: var(--space-2) var(--space-3); font: inherit; color: var(--ink);
@@ -401,13 +403,13 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 .plain-list li:last-child { border-bottom: 0; }
 .recently-done summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .inline-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin: var(--space-3) 0; }
-.inline-row label { min-width: 0; }
+.inline-row label, .inline-row .field { min-width: 0; }
 .cook-form { max-width: 48rem; }
 .cook-line { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
 .cook-line:last-child { border-bottom: 0; }
 .cook-line label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .stored-row { grid-template-columns: 5rem minmax(0, 1fr); }
-.stored-row label:last-child { grid-column: 1 / -1; }
+.stored-row label:last-child, .stored-row .field:last-child { grid-column: 1 / -1; }
 .section summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .split-rows summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
 

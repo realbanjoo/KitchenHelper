@@ -64,6 +64,8 @@ class RecipeDetailView(RecipePageView):
             more=min(MAX_SERVINGS, detail.servings + 1),
             at_min=detail.servings <= 1,
             at_max=detail.servings >= MAX_SERVINGS,
+            back_url=self.came_from(request, self.url("list")),
+            back_param=request.GET.get("back", "") if self.came_from(request, "") else "",
         )
 
 

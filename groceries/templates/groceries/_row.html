@@ -13,8 +13,8 @@
   <details class="shop-more"{% if row.open %} open{% endif %}>
     <summary><span class="visually-hidden">{% blocktrans with name=row.label %}Storage and expiry for {{ name }}:{% endblocktrans %}</span> {{ row.summary }}</summary>
     <div class="shop-more-fields">
-      <label>{{ row.place.label }} {{ row.place }}</label>{{ row.place.errors }}
-      <label>{{ row.expiry.label }} {{ row.expiry }}</label>{{ row.expiry.errors }}
+      {% include "core/_field.html" with field=row.place %}
+      {% include "core/_field.html" with field=row.expiry %}
     </div>
   </details>
 </fieldset>

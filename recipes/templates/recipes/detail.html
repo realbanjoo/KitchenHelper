@@ -3,7 +3,7 @@
 {% block title %}{{ detail.label }} · KitchenHelper{% endblock %}
 {% block content %}
   {% url 'recipes:list' household_id=household.pk as list_url %}{% trans "Recipes" as list_label %}
-  {% include "core/_crumb.html" with href=list_url label=list_label %}
+  {% include "core/_crumb.html" with href=back_url label=list_label %}
   <div class="page-head">
     <h1>{{ detail.label }}</h1>
     <span class="badge">{% if detail.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span>
@@ -41,13 +41,13 @@
         <div class="section-head">
           <h2>{% trans "Foods" %}</h2>
           <div class="stepper" role="group" aria-label="{% trans 'Servings' %}">
-            {% if at_min %}<span class="step-button" aria-disabled="true" aria-label="− {% trans 'Fewer servings' %}">−</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ fewer }}" aria-label="− {% trans 'Fewer servings' %}">−</a>{% endif %}
+            {% if at_min %}<span class="step-button" aria-disabled="true" aria-label="− {% trans 'Fewer servings' %}">−</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ fewer }}{% if back_param %}&amp;back={{ back_param|urlencode:'' }}{% endif %}" aria-label="− {% trans 'Fewer servings' %}">−</a>{% endif %}
             <strong>{% blocktrans count n=detail.servings %}{{ n }} serving{% plural %}{{ n }} servings{% endblocktrans %}</strong>
-            {% if at_max %}<span class="step-button" aria-disabled="true" aria-label="+ {% trans 'More servings' %}">+</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ more }}" aria-label="+ {% trans 'More servings' %}">+</a>{% endif %}
+            {% if at_max %}<span class="step-button" aria-disabled="true" aria-label="+ {% trans 'More servings' %}">+</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ more }}{% if back_param %}&amp;back={{ back_param|urlencode:'' }}{% endif %}" aria-label="+ {% trans 'More servings' %}">+</a>{% endif %}
           </div>
         </div>
         {% if detail.servings != detail.base_servings %}
-          <p><a class="button quiet" href="{{ request.path }}">{% blocktrans with n=detail.base_servings %}Back to {{ n }}{% endblocktrans %}</a></p>
+          <p><a class="button quiet" href="{{ request.path }}{% if back_param %}?back={{ back_param|urlencode:'' }}{% endif %}">{% blocktrans with n=detail.base_servings %}Back to {{ n }}{% endblocktrans %}</a></p>
         {% endif %}
         {% if detail.lines %}
           <ul class="recipe-lines">

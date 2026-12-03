@@ -120,3 +120,17 @@ def test_stock_cards_keep_move_edit_and_throw_away_under_more(
     for name in ("Use Milk", "Move", "Edit", "Throw away"):
         box = page.get_by_role("link", name=name).first.bounding_box()
         assert box is not None and box["height"] >= 43
+
+
+def test_the_recipe_form_warns_before_losing_changes(browser: Browser, live_server: Any) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    page.goto(f"{base}/h/{household.pk}/recipes/new/")
+    ask = (
+        "(() => { const e = new Event('beforeunload', { cancelable: true });"
+        " window.dispatchEvent(e); return e.defaultPrevented; })()"
+    )
+    assert page.evaluate(ask) is False  # a clean form leaves without a question
+    page.get_by_label("Name").fill("Soup")
+    assert page.evaluate(ask) is True  # typed text would be lost
+    page.get_by_role("button", name="Save").first.click()  # saving is not leaving
+    page.wait_for_url("**/recipes/**")

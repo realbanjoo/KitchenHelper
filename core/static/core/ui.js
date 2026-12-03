@@ -49,6 +49,16 @@
     update();
   });
 
+  // A form that asks for it warns before leaving with unsaved changes.
+  document.querySelectorAll('form[data-dirty-guard]').forEach(function (form) {
+    var dirty = false;
+    form.addEventListener('input', function () { dirty = true; });
+    form.addEventListener('submit', function () { dirty = false; });
+    window.addEventListener('beforeunload', function (event) {
+      if (dirty) { event.preventDefault(); event.returnValue = ''; }
+    });
+  });
+
   // After a failed save, the error summary takes focus so it is read first.
   var summary = document.querySelector('.form-error[tabindex="-1"]');
   if (summary) { summary.focus(); }
