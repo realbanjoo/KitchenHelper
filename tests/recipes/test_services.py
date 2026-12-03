@@ -10,7 +10,7 @@ from catalog.measures import MeasureType
 from catalog.models import Food
 from households.errors import PermissionDeniedError
 from inventory import services as inventory_services
-from recipes import services
+from recipes import copying, services, validation
 from recipes.errors import (
     InvalidRecipeError,
     LimitReachedError,
@@ -69,7 +69,7 @@ def catalog(flour: Any, milk: Any, salt: Any, water: Any, onion: Any, pan: Any, 
 def test_an_ingredient_is_found_by_either_name_ignoring_case_and_accents(
     household: Any, flour: Any, text: str
 ) -> None:
-    assert services.Names(household).food(text) == flour
+    assert validation.Names(household).food(text) == flour
 
 
 def test_a_households_custom_ingredient_is_found_but_another_households_is_not(
@@ -81,9 +81,9 @@ def test_a_households_custom_ingredient_is_found_but_another_households_is_not(
     inventory_services.create_food(
         actor=marc, household=other_household, name="Secret sauce", measure_type=MeasureType.VOLUME
     )
-    assert services.Names(household).food("zaatar") == mine
+    assert validation.Names(household).food("zaatar") == mine
     with pytest.raises(UnknownFoodError):
-        services.Names(household).food("Secret sauce")
+        validation.Names(household).food("Secret sauce")
 
 
 def test_the_catalog_wins_when_a_custom_item_has_the_same_name(
@@ -99,14 +99,14 @@ def test_the_catalog_wins_when_a_custom_item_has_the_same_name(
         unit="item",
         default_location="pantry",
     )
-    assert services.Names(household).food("Wheat flour") == flour
+    assert validation.Names(household).food("Wheat flour") == flour
 
 
 def test_an_unknown_or_empty_name_is_an_error_that_names_what_was_typed(household: Any) -> None:
     with pytest.raises(UnknownFoodError, match="Unobtainium"):
-        services.Names(household).food("Unobtainium")
+        validation.Names(household).food("Unobtainium")
     with pytest.raises(UnknownFoodError):
-        services.Names(household).food("   ")
+        validation.Names(household).food("   ")
 
 
 def test_always_available_ingredients_like_water_can_be_used_in_recipes(
@@ -270,10 +270,10 @@ def test_long_names_and_notes_are_refused(ana: Any, household: Any) -> None:
 def test_lines_and_recipes_are_capped(
     ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(services, "MAX_FOOD_LINES", 2)
-    monkeypatch.setattr(services, "MAX_STEPS", 1)
-    monkeypatch.setattr(services, "MAX_TOOL_LINES", 1)
-    monkeypatch.setattr(services, "MAX_RECIPES", 1)
+    monkeypatch.setattr(validation, "MAX_FOOD_LINES", 2)
+    monkeypatch.setattr(validation, "MAX_STEPS", 1)
+    monkeypatch.setattr(validation, "MAX_TOOL_LINES", 1)
+    monkeypatch.setattr(validation, "MAX_RECIPES", 1)
     with pytest.raises(LimitReachedError):
         create(ana, household, ingredients=(line("Wheat flour"), line("Milk"), line("Onion", "1")))
     with pytest.raises(LimitReachedError):
@@ -443,7 +443,7 @@ def test_another_households_recipe_cannot_be_copied_and_the_cap_applies(
     with pytest.raises(RecipeNotFoundError):
         services.copy_to_household(actor=ana, household=household, recipe=theirs)
     mine = create(ana, household)
-    monkeypatch.setattr(services, "MAX_RECIPES", 1)
+    monkeypatch.setattr(validation, "MAX_RECIPES", 1)
     with pytest.raises(LimitReachedError):
         services.copy_to_household(actor=ana, household=household, recipe=mine)
 
@@ -463,9 +463,9 @@ def test_a_double_tapped_copy_picks_the_next_free_name_instead_of_failing(
         **recipe_output(), key="p", name_en="Pancakes", name_fr="Crêpes", servings=4
     )
     taken = services.copy_to_household(actor=ana, household=household, recipe=source)
-    real = services._copy_name
+    real = copying._copy_name
     names = iter([taken.name_en])  # the first guess was taken by the other tap a moment ago
-    monkeypatch.setattr(services, "_copy_name", lambda h, n: next(names, None) or real(h, n))
+    monkeypatch.setattr(copying, "_copy_name", lambda h, n: next(names, None) or real(h, n))
     second = services.copy_to_household(actor=ana, household=household, recipe=source)
     assert second.name_en != taken.name_en and second.household == household
 

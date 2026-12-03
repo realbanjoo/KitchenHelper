@@ -169,7 +169,7 @@ def test_outsiders_cannot_open_the_form(client: Client, marc: Any, household: An
 def test_the_recipe_limit_is_reported(
     client: Client, ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("recipes.services.MAX_RECIPES", 1)
+    monkeypatch.setattr("recipes.validation.MAX_RECIPES", 1)
     make(ana, household, "First")
     client.force_login(ana)
     page = client.post(url("create", household), post_data()).content.decode()

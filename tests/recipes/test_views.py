@@ -8,7 +8,7 @@ from django.test import Client
 from django.urls import reverse
 
 from inventory import tools as inventory_tools
-from recipes import services
+from recipes import services, validation
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 from tests.helpers import app_urls, recipe_output
@@ -227,7 +227,7 @@ def test_a_copy_that_hits_the_limit_shows_a_message(
     client: Client, ana: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     catalog = catalog_recipe()
-    monkeypatch.setattr(services, "MAX_RECIPES", 0)
+    monkeypatch.setattr(validation, "MAX_RECIPES", 0)
     client.force_login(ana)
     page = client.post(url("copy", household, recipe_id=catalog.pk), follow=True).content.decode()
     assert "as many recipes as are allowed" in page
