@@ -8,7 +8,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from catalog.models import CatalogChange, Food
+from catalog.models import CatalogChange, Food, Tool
 from inventory.models import OwnedTool, StockItem
 from recipes.models import Recipe, RecipeIngredient
 from tests.helpers import recipe_output
@@ -51,7 +51,9 @@ def test_list_tabs_show_custom_items(
 ) -> None:
     recipe = Recipe.objects.create(household=household, name_en="Gratin", **recipe_output())
     RecipeIngredient.objects.create(recipe=recipe, position=1, food=cheese, quantity=1)
-    OwnedTool.objects.create(household=household, custom_name="Mandoline")
+    OwnedTool.objects.create(
+        household=household, tool=Tool.objects.create(household=household, name_en="Mandoline")
+    )
     url = reverse("curation:list")
 
     assert "Cheese" in admin_client.get(url).content.decode()
@@ -153,7 +155,9 @@ def test_promote_recipe_page_lists_blockers_and_promotes(
 
 
 def test_promote_tool_page(admin_client: Client, household: Any) -> None:
-    OwnedTool.objects.create(household=household, custom_name="Mandoline")
+    OwnedTool.objects.create(
+        household=household, tool=Tool.objects.create(household=household, name_en="Mandoline")
+    )
     url = reverse("curation:promote_tool")
     assert admin_client.get(url).status_code == 404  # no name given
     post = {

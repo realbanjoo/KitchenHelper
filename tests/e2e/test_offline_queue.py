@@ -301,5 +301,5 @@ def test_a_tool_added_offline_shows_as_not_sent_and_is_sent_once(
     kitchen.context.set_offline(False)
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
-    assert OwnedTool.objects.filter(household=kitchen.household, custom_name="Whisk").count() == 1
+    assert OwnedTool.objects.filter(household=kitchen.household, tool__name_en="Whisk").count() == 1
     kitchen.context.close()

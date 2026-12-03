@@ -9,7 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils.translation import gettext as _
 
 from catalog.measures import MeasureType
-from catalog.models import KEY_VALIDATOR, CatalogChange, Food, Tool
+from catalog.models import KEY_VALIDATOR, CatalogChange, Food
 from core.errors import DomainError
 from inventory.models import StockEvent, StockItem
 from recipes.models import Recipe, RecipeIngredient
@@ -174,10 +174,7 @@ def validate_catalog_entry(*, key: str, name_en: str, name_fr: str, model: Any) 
         raise CurationError(" ".join(error.messages)) from error
     if model.objects.filter(key=key).exists():
         raise CurationError(_("The key “%(key)s” is already used.") % {"key": key})
-    named = model.objects.filter(name_en__iexact=name_en.strip())
-    if model is not Tool:
-        named = named.filter(household__isnull=True)
-    if named.exists():
+    if model.objects.filter(household__isnull=True, name_en__iexact=name_en.strip()).exists():
         raise CurationError(
             _("The catalog already has “%(name)s”: merge into it instead.") % {"name": name_en}
         )

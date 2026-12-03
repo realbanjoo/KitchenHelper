@@ -7,6 +7,7 @@ import pytest
 from django.db import IntegrityError, transaction
 from django.db.models import RestrictedError
 
+from catalog.models import Tool
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 from tests.helpers import recipe_output
 
@@ -144,18 +145,13 @@ def test_a_step_needs_some_text(household: Any) -> None:
         RecipeStep.objects.create(recipe=recipe, position=1)
 
 
-def test_a_tool_line_is_a_catalog_tool_or_a_custom_name(household: Any, pan: Any) -> None:
+def test_a_recipe_lists_a_tool_once(household: Any, pan: Any) -> None:
     recipe = custom_recipe(household)
     RecipeTool.objects.create(recipe=recipe, tool=pan)
-    RecipeTool.objects.create(recipe=recipe, custom_name="Mandoline", required=False)
+    mine = Tool.objects.create(household=household, name_en="Mandoline")
+    RecipeTool.objects.create(recipe=recipe, tool=mine, required=False)
     with pytest.raises(IntegrityError), transaction.atomic():
         RecipeTool.objects.create(recipe=recipe, tool=pan)  # twice
-    with pytest.raises(IntegrityError), transaction.atomic():
-        RecipeTool.objects.create(recipe=recipe, custom_name="MANDOLINE")
-    with pytest.raises(IntegrityError), transaction.atomic():
-        RecipeTool.objects.create(recipe=recipe)  # neither
-    with pytest.raises(IntegrityError), transaction.atomic():
-        RecipeTool.objects.create(recipe=recipe, tool=pan, custom_name="Pan")  # both
 
 
 def test_lines_follow_their_recipe_and_ingredients_in_use_are_protected(

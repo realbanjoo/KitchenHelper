@@ -24,6 +24,15 @@ def root(make_admin: Callable[..., Any]) -> Any:
     return make_admin(email="root@example.org")
 
 
+def mine_tool(household: Any, name: str, *, reuse: bool = False) -> Tool:
+    """A tool of the household (the one already called that when ``reuse``)."""
+    if reuse:
+        found = Tool.objects.filter(household=household, name_en__iexact=name).first()
+        if found is not None:
+            return found
+    return Tool.objects.create(household=household, name_en=name)
+
+
 def custom_food(household: Any, name: str = "Cheese", **fields: Any) -> Food:
     values: dict[str, Any] = {
         "measure_type": "weight",
@@ -349,7 +358,9 @@ def test_promote_recipe_refuses_a_key_in_use_and_a_custom_tool(
         curation.promote_recipe(
             actor=root, recipe=recipe, key="gratin", name_en="Gratin", name_fr="Gratin"
         )
-    RecipeTool.objects.create(recipe=recipe, custom_name="Grater")
+    RecipeTool.objects.create(
+        recipe=recipe, tool=Tool.objects.create(household=household, name_en="Grater")
+    )
     with pytest.raises(CurationError):
         curation.promote_recipe(
             actor=root, recipe=recipe, key="gratin2", name_en="Gratin", name_fr="Gratin"
@@ -359,17 +370,19 @@ def test_promote_recipe_refuses_a_key_in_use_and_a_custom_tool(
 def test_promote_tool_relinks_owners_and_recipe_lines(
     root: Any, household: Any, other_household: Any, flour: Food, pan: Tool
 ) -> None:
-    OwnedTool.objects.create(household=household, custom_name="Frying pan")
-    OwnedTool.objects.create(household=other_household, custom_name="frying PAN")
+    OwnedTool.objects.create(household=household, tool=mine_tool(household, "Frying pan"))
+    OwnedTool.objects.create(
+        household=other_household, tool=mine_tool(other_household, "frying PAN")
+    )
     OwnedTool.objects.create(household=other_household, tool=pan)  # already owns the catalog pan
     recipe = recipe_with(household, flour)
-    RecipeTool.objects.create(recipe=recipe, custom_name="Frying Pan")
+    RecipeTool.objects.create(recipe=recipe, tool=mine_tool(household, "Frying Pan", reuse=True))
 
     tool = curation.promote_tool(
         actor=root, name="Frying pan", key="frying_pan", name_en="Frying pan", name_fr="Poêle"
     )
 
-    assert OwnedTool.objects.filter(custom_name__gt="").count() == 0
+    assert not Tool.objects.filter(household__isnull=False).exists()
     assert OwnedTool.objects.filter(household=household).get().tool_id == tool.pk
     assert OwnedTool.objects.filter(household=other_household).count() == 2
     assert recipe.tools.get().tool_id == tool.pk
@@ -379,7 +392,7 @@ def test_promote_tool_relinks_owners_and_recipe_lines(
 def test_promote_tool_can_use_an_existing_catalog_tool(
     root: Any, household: Any, pan: Tool
 ) -> None:
-    OwnedTool.objects.create(household=household, custom_name="Skillet")
+    OwnedTool.objects.create(household=household, tool=mine_tool(household, "Skillet"))
     tool = curation.promote_tool(actor=root, name="Skillet", existing=pan)
     assert tool.pk == pan.pk and OwnedTool.objects.get().tool_id == pan.pk
 
@@ -452,8 +465,10 @@ def test_promote_refuses_a_name_already_in_the_catalog(
 def test_promote_tool_matches_names_like_the_list_does(
     root: Any, household: Any, other_household: Any, pan: Tool
 ) -> None:
-    OwnedTool.objects.create(household=household, custom_name="Café pot")
-    OwnedTool.objects.create(household=other_household, custom_name="cafe  pot")
+    OwnedTool.objects.create(household=household, tool=mine_tool(household, "Café pot"))
+    OwnedTool.objects.create(
+        household=other_household, tool=mine_tool(other_household, "cafe  pot")
+    )
     curation.promote_tool(actor=root, name="Café pot", existing=pan)
     assert OwnedTool.objects.filter(tool=pan).count() == 2
     with pytest.raises(CurationError):  # nothing is left under that name

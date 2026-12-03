@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
-from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -124,30 +123,16 @@ class StockEvent(models.Model):
 
 
 class OwnedTool(models.Model):
-    """A tool the household owns: a catalog tool, or a custom one with its own name."""
+    """A tool the household owns: a catalog tool, or one of its own."""
 
     household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name="owned_tools")
-    tool = models.ForeignKey(
-        Tool, null=True, blank=True, on_delete=models.PROTECT, related_name="owners"
-    )
-    custom_name = models.CharField(max_length=120, blank=True)
+    tool = models.ForeignKey(Tool, on_delete=models.RESTRICT, related_name="owners")
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         constraints = [
-            models.CheckConstraint(
-                condition=models.Q(tool__isnull=False, custom_name="")
-                | models.Q(tool__isnull=True, custom_name__gt=""),
-                name="owned_tool_catalog_or_custom",
-            ),
-            models.UniqueConstraint(fields=["household", "tool"], name="unique_owned_catalog_tool"),
-            models.UniqueConstraint(
-                Lower("custom_name"),
-                "household",
-                condition=~models.Q(custom_name=""),
-                name="unique_owned_custom_tool",
-            ),
+            models.UniqueConstraint(fields=["household", "tool"], name="unique_owned_tool"),
         ]
 
     def __str__(self) -> str:
-        return self.custom_name or (self.tool.display_name if self.tool is not None else "")
+        return self.tool.display_name

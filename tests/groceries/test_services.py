@@ -162,7 +162,7 @@ def test_a_catalog_tool_becomes_owned_and_a_custom_tool_is_added(
     assert tokens == ("c:mandoline", "pan")
     record(ana, household, tools=tokens)
     assert OwnedTool.objects.filter(household=household, tool=pan).exists()
-    assert OwnedTool.objects.filter(household=household, custom_name="Mandoline").exists()
+    assert OwnedTool.objects.filter(household=household, tool__name_en="Mandoline").exists()
     assert queries.grocery_list(household).tools == ()
 
 

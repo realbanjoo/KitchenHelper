@@ -8,7 +8,7 @@ from typing import Any
 
 from django.db.models import F, Q
 
-from catalog.models import Food, visible_foods
+from catalog.models import Food, Tool, visible_foods, visible_tools
 from core.i18n import normalize
 
 
@@ -28,3 +28,13 @@ def household_food_named(household: Any, name: str) -> Food | None:
     if not key:
         return None
     return Food.objects.filter(household=household, name_key=key).first()
+
+
+def tool_named(household: Any | None, name: str) -> Tool | None:
+    """The tool ``name`` means for ``household`` (None: the catalog only), or None."""
+    key = normalize(name)
+    if not key:
+        return None
+    tools = Tool.objects.filter(Q(name_key=key) | Q(name_fr_key=key))
+    scope = visible_tools(household) if household is not None else Q(household__isnull=True)
+    return tools.filter(scope).order_by(F("household").asc(nulls_first=True), "pk").first()

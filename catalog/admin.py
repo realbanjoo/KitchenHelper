@@ -205,6 +205,9 @@ class ToolAdmin(CatalogAdmin):
     list_display = ("key", "name_en", "name_fr")
     ordering = ("key",)
 
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Tool]:
+        return super().get_queryset(request).filter(household__isnull=True)
+
     @staticmethod
     def parse(text: str) -> ParseResult[ToolRow]:
         return parse_tools(text)

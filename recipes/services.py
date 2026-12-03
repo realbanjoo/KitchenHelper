@@ -12,6 +12,8 @@ from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from catalog import lookup
+from catalog.models import Tool
 from households.models import Household
 from households.services import require_member_or_admin
 from recipes.copying import copy_to_household
@@ -65,11 +67,19 @@ def _write_lines(
         for position, text in enumerate(steps, start=1)
     )
     RecipeTool.objects.bulk_create(
-        RecipeTool(
-            recipe=recipe, tool=entry.tool, custom_name=entry.custom_name, required=entry.required
-        )
+        RecipeTool(recipe=recipe, tool=_tool_for(recipe, entry), required=entry.required)
         for entry in tools
     )
+
+
+def _tool_for(recipe: Recipe, entry: ResolvedTool) -> Tool:
+    """The tool of a line: the known one, or a new tool of the recipe's household."""
+    if entry.tool is not None:
+        return entry.tool
+    tool = lookup.tool_named(recipe.household, entry.custom_name)
+    if tool is None:
+        tool = Tool.objects.create(household=recipe.household, name_en=entry.custom_name)
+    return tool
 
 
 def _locked(household: Household, recipe: Recipe) -> Recipe:

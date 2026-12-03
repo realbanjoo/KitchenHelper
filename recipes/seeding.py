@@ -114,7 +114,7 @@ def seed_recipes(source: CatalogSource) -> DatasetReport:
         tools=source.fetch(TOOLS_FILE),
     )
     foods = {item.key: item for item in Food.objects.filter(household__isnull=True) if item.key}
-    tools = {item.key: item for item in Tool.objects.all()}
+    tools = {item.key: item for item in Tool.objects.filter(household__isnull=True) if item.key}
     errors = list(parsed.errors)
     added = existing = 0
     for data in parsed.recipes:
