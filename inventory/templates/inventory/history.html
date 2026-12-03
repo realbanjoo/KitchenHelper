@@ -7,15 +7,16 @@
   <h1>{% trans "History" %}</h1>
   <p class="muted">{% trans "The latest changes to your stock, newest first." %}</p>
   {% for row in rows %}
+    {% ifchanged row.event.created_at|date:"Y-m-d" %}<h2 class="day-heading">{{ row.event.created_at|date:"DATE_FORMAT" }}</h2>{% endifchanged %}
     <div class="card">
       <div class="stock-row-head">
-        <span class="stock-name">{{ row.event.get_kind_display }} · {{ row.event.display_name }}</span>
+        <span><span class="badge">{{ row.event.get_kind_display }}</span> <span class="stock-name">{{ row.event.display_name }}</span></span>
         <span>{{ row.text }}</span>
       </div>
       <div class="stock-meta">
         {% if row.event.reason %}{{ row.event.get_reason_display }} · {% endif %}
         {% if row.event.actor %}{{ row.event.actor.display_name }} · {% endif %}
-        {{ row.event.created_at|date:"SHORT_DATETIME_FORMAT" }}
+        {{ row.event.created_at|time:"TIME_FORMAT" }}
       </div>
     </div>
   {% empty %}

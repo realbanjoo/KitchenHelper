@@ -427,6 +427,9 @@ fieldset.cook-line { border: 0; margin: 0; min-width: 0; }
 
 [hidden] { display: none !important; }
 
+.more-actions summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
+.more-actions[open] > summary { margin-bottom: var(--space-1); }
+
 /* ---- Groceries: one compact checklist ---- */
 .shop-form { max-width: 48rem; }
 .grocery-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -485,3 +488,23 @@ fieldset.shop-row:last-child { border-bottom: 0; }
 }
 .sync-entry { padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
 .sync-entry.failed { border-left: 4px solid var(--danger); }
+
+/* Sticky commit bar: the count and the save button stay in reach while the list scrolls. */
+.commit-bar {
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0; background: var(--paper); border-top: 1px solid var(--line);
+}
+.tick-buttons { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.commit-count { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 47.99rem) { .commit-bar { bottom: calc(3.5rem + env(safe-area-inset-bottom)); } }
+
+/* A tool toggle: one checkbox, no state words to compare. */
+.tool-toggle { flex: 1 1 auto; }
+.tool-check-button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: var(--ink); text-align: left; font: inherit; }
+.tool-box { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; border: 2px solid var(--muted); border-radius: var(--radius-s); background: var(--surface); font-weight: 700; color: var(--on-primary); }
+.tool-check-button[aria-pressed="true"] .tool-box { background: var(--primary); border-color: var(--primary); }
+
+/* Field errors sit under their field, linked from the summary. */
+.field-error { color: var(--danger); margin: var(--space-1) 0 0; font-size: var(--text-s); }
+.day-heading { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-s); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }

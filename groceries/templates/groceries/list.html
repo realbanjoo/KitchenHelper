@@ -32,7 +32,10 @@
           <a class="chip" href="?group=aisle"{% if group == "aisle" %} aria-current="true"{% endif %}>{% trans "Aisle" %}</a>
           <a class="chip" href="?group=recipe"{% if group == "recipe" %} aria-current="true"{% endif %}>{% trans "Recipe" %}</a>
         </nav>
-        <button type="button" class="quiet" data-tick-all hidden>{% trans "Tick all" %}</button>
+        <div class="tick-buttons">
+          <button type="button" class="quiet" data-tick-all hidden>{% trans "Tick all" %}</button>
+          <button type="button" class="quiet" data-untick-all hidden>{% trans "Untick all" %}</button>
+        </div>
       </div>
 
       {% if form.sections %}
@@ -60,8 +63,9 @@
         </section>
       {% endif %}
 
-      <div class="actions">
-        <button type="submit">{% trans "Add ticked items to stock" %}</button>
+      <div class="commit-bar">
+        <p class="commit-count" role="status" data-tick-count data-template="{% trans '@n@ of @total@ ticked' %}"></p>
+        <button type="submit" data-commit>{% trans "Add ticked items to stock" %}</button>
       </div>
       <p class="muted" data-offline-note hidden>{% trans "You are offline. Your ticks are kept on this phone. Save when you are back online." %}</p>
     </form>

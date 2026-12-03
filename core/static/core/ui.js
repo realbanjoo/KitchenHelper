@@ -21,15 +21,48 @@
     wrapper.appendChild(toggle);
   });
 
-  // "Tick all" on the grocery checklist (the button is hidden until this runs).
-  document.querySelectorAll('[data-tick-all]').forEach(function (button) {
-    button.hidden = false;
-    button.addEventListener('click', function () {
-      var form = button.closest('form');
-      form.querySelectorAll('input[type="checkbox"][name^="buy_"]').forEach(function (box) {
-        box.checked = true;
-      });
+  // "Tick all" / "Untick all" and the live count on the grocery checklist (hidden until this runs).
+  document.querySelectorAll('form.shop-form').forEach(function (form) {
+    var boxes = function () { return form.querySelectorAll('input[type="checkbox"][name^="buy_"]'); };
+    var count = form.querySelector('[data-tick-count]');
+    var update = function () {
+      if (!count) { return; }
+      var all = boxes();
+      var ticked = Array.prototype.filter.call(all, function (box) { return box.checked; }).length;
+      count.textContent = (count.dataset.template || '@n@ of @total@ ticked')
+        .replace('@n@', ticked).replace('@total@', all.length);
+    };
+    var setAll = function (value) {
+      boxes().forEach(function (box) { box.checked = value; });
       form.dispatchEvent(new Event('change', { bubbles: true }));  // so the ticks are kept too
+    };
+    form.querySelectorAll('[data-tick-all]').forEach(function (button) {
+      button.hidden = false;
+      button.addEventListener('click', function () { setAll(true); });
+    });
+    form.querySelectorAll('[data-untick-all]').forEach(function (button) {
+      button.hidden = false;
+      button.addEventListener('click', function () { setAll(false); });
+    });
+    form.addEventListener('change', update);
+    window.addEventListener('pageshow', update);
+    update();
+  });
+
+  // After a failed save, the error summary takes focus so it is read first.
+  var summary = document.querySelector('.form-error[tabindex="-1"]');
+  if (summary) { summary.focus(); }
+
+  // The menu closes on an outside tap or Escape.
+  document.querySelectorAll('details.menu').forEach(function (menu) {
+    document.addEventListener('click', function (event) {
+      if (menu.open && !menu.contains(event.target)) { menu.open = false; }
+    });
+    menu.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
     });
   });
 

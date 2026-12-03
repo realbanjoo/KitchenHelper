@@ -8,7 +8,7 @@
     {% csrf_token %}
     {% include "core/_offline_fields.html" %}
     {% if creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="plan"><input type="hidden" name="kind" value="{{ kind }}">{% endif %}
-    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+    {% include "core/_error_summary.html" %}
     {% for field in form %}
       <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
     {% endfor %}

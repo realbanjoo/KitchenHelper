@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% trans "Add to stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
-  {% if form.errors %}<div class="form-error" role="alert">{% for field, errors in form.errors.items %}{{ errors.0 }} {% endfor %}</div>{% endif %}
+  {% include "core/_error_summary.html" %}
   {% url 'inventory:stock' household_id=household.pk as stock_url %}{% trans "Stock" as stock_label %}
   {% include "core/_crumb.html" with href=stock_url label=stock_label %}
   <h1>{% trans "Add to stock" %}</h1>

@@ -9,7 +9,7 @@
   <form method="post" class="stack"{% if offline_label %} data-offline-queue{% endif %}{% if label_from %} data-label-from="{{ label_from }}"{% endif %}>
     {% csrf_token %}
     {% if offline_label %}{% include "core/_offline_fields.html" %}{% if offline_creates %}<input type="hidden" name="kh_create" value="1"><input type="hidden" name="kh_kind" value="food">{% endif %}{% endif %}
-    {% if form.non_field_errors %}<div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {% include "core/_error_summary.html" %}
     {% for field in form %}
       <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
     {% endfor %}

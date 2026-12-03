@@ -467,7 +467,8 @@ def test_errors_open_the_hidden_sections_and_a_summary_says_what_to_do(
         pancakes, extra_item_2=str(dish.pk), stored_amount_2="5", stored_location_2="attic"
     )
     page = client.post(url("cook", household, entry), data).content.decode()
-    assert "Please fix the highlighted fields" in page
+    assert "Please fix the errors below" in page
+    assert re.search(r'<li><a href="#id_[^"]+">', page)  # each error links to its field
     assert re.search(r'<details class="section other-stock"[^>]* open', page)
     assert re.search(r'<details class="split-rows"[^>]* open', page)
 

@@ -89,7 +89,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
     expect(page.get_by_role("heading", name="Dairy and eggs", level=3)).to_be_visible()
 
     # Nothing is ticked yet: "Tick all" ticks the row, the details change where it goes.
-    page.get_by_role("button", name="Tick all").click()
+    page.get_by_role("button", name="Tick all", exact=True).click()
     assert page.locator('input[name^="buy_"]').first.is_checked()
     page.get_by_text("Fridge · expires").click()  # open the details
     page.locator('select[name^="place_"]').select_option("pantry")
