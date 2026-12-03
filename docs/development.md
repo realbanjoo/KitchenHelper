@@ -205,7 +205,7 @@ records it as `merge_own_food` in `CatalogChange`. Never merge without an explic
 ## Typing
 
 Every function signature is annotated; avoid `Any` (ruff's ANN401 is switched off only because Django
-overrides pass `*args, **kwargs` through). mypy runs in strict mode on `services`, `recipes`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
+overrides pass `*args, **kwargs` through). mypy runs in strict mode everywhere (migrations and tests excepted). Admin, form and view modules that subclass Django generics are allowed plain generic types, since those classes cannot be subscripted at runtime.
 
 ## Security
 
