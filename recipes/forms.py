@@ -16,8 +16,7 @@ from django.forms import BaseFormSet, formset_factory
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
-from catalog.models import Food, Tool, visible_foods
-from inventory.models import OwnedTool
+from catalog.models import Food, Tool, visible_foods, visible_tools
 from recipes.inputs import (
     MAX_FOOD_LINES,
     MAX_KEEPS_DAYS,
@@ -271,7 +270,7 @@ def forms_for(
     texts = [{"text": step.text_en or step.text_fr} for step in recipe.steps.order_by("position")]
     needs = [
         {
-            "tool": row.tool.name_for(language) if row.tool is not None else row.custom_name,
+            "tool": row.tool.name_for(language),
             "required": row.required,
         }
         for row in recipe.tools.select_related("tool").order_by("id")
@@ -295,12 +294,7 @@ class Suggestions:
 def suggestions_for(household: Any) -> Suggestions:
     language = translation.get_language()
     foods = {item.name_for(language) for item in Food.objects.filter(visible_foods(household))}
-    tools = {item.name_for(language) for item in Tool.objects.all()}
-    tools.update(
-        OwnedTool.objects.filter(household=household)
-        .exclude(custom_name="")
-        .values_list("custom_name", flat=True)
-    )
+    tools = {item.name_for(language) for item in Tool.objects.filter(visible_tools(household))}
     return Suggestions(
         foods=tuple(sorted(foods, key=str.casefold)),
         tools=tuple(sorted(tools, key=str.casefold)),

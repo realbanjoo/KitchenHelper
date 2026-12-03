@@ -185,30 +185,82 @@ def visible_foods(household: Any) -> models.Q:
     return models.Q(household__isnull=True) | models.Q(household=household)
 
 
-class Tool(models.Model):
-    """A kitchen tool (generic: a pan, a pot, a blender)."""
+def visible_tools(household: Any) -> models.Q:
+    """The tools a household can use: the catalog's and its own."""
+    return models.Q(household__isnull=True) | models.Q(household=household)
 
+
+class Tool(models.Model):
+    """A kitchen tool (a pan, a pot, a blender).
+
+    Like a food, a tool is either part of the shared catalog (no household, a key and both names)
+    or belongs to one household (no key, one name).
+    """
+
+    household = models.ForeignKey(
+        "households.Household",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="tools",
+        help_text=_("Empty for a catalog tool; set for a tool only this household sees."),
+    )
     key = models.CharField(
         _("key"),
         max_length=64,
         unique=True,
+        null=True,
+        blank=True,
         validators=[KEY_VALIDATOR],
         help_text=_("Stable identifier used by recipes and catalog files. Never change it."),
     )
     name_en = models.CharField(_("English name"), max_length=120)
-    name_fr = models.CharField(_("French name"), max_length=120)
+    name_fr = models.CharField(_("French name"), max_length=120, blank=True)
+    # The names as they are compared (no case, no accents, one space), filled by save().
+    name_key = models.CharField(max_length=120, blank=True, editable=False)
+    name_fr_key = models.CharField(max_length=120, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["key"]
+        ordering = ["key", "name_en"]
         constraints = [
             models.CheckConstraint(condition=~models.Q(name_en=""), name="tool_name_en_not_blank"),
-            models.CheckConstraint(condition=~models.Q(name_fr=""), name="tool_name_fr_not_blank"),
+            models.CheckConstraint(
+                condition=models.Q(household__isnull=False) | ~models.Q(name_fr=""),
+                name="tool_catalog_name_fr_not_blank",
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(household__isnull=True) & models.Q(key__isnull=False))
+                | (models.Q(household__isnull=False) & models.Q(key__isnull=True)),
+                name="tool_catalog_has_key_household_has_none",
+            ),
+            models.UniqueConstraint(
+                "household",
+                "name_key",
+                condition=models.Q(household__isnull=False),
+                name="unique_household_tool_name",
+            ),
         ]
 
     def __str__(self) -> str:
         return self.name_en
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.refresh_name_keys()
+        fields = kwargs.get("update_fields")
+        if fields is not None:
+            kwargs["update_fields"] = {*fields, "name_key", "name_fr_key"}
+        super().save(*args, **kwargs)
+
+    def refresh_name_keys(self) -> None:
+        """Fill ``name_key`` and ``name_fr_key``: the one rule every name lookup uses."""
+        self.name_key = normalize(self.name_en)
+        self.name_fr_key = normalize(self.name_fr)
+
+    @property
+    def is_catalog(self) -> bool:
+        return self.household_id is None
 
     def name_for(self, language: str | None) -> str:
         """The name in the given language, falling back to the other one if it is blank."""

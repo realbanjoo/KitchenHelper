@@ -120,9 +120,10 @@ def test_tools_are_found_by_name_and_unknown_names_become_the_households_own(
     ana: Any, household: Any, pan: Any
 ) -> None:
     recipe = create(ana, household, tools=(ToolInput("poêle", True), ToolInput("Mandoline", False)))
-    by_tool = {t.tool_id or t.custom_name: t for t in recipe.tools.all()}
-    assert by_tool[pan.pk].required is True
-    assert by_tool["Mandoline"].required is False and by_tool["Mandoline"].tool is None
+    by_name = {t.tool.name_en: t for t in recipe.tools.select_related("tool")}
+    assert by_name[pan.name_en].required is True and by_name[pan.name_en].tool == pan
+    mandoline = by_name["Mandoline"]
+    assert mandoline.required is False and mandoline.tool.household_id == household.pk
 
 
 # --- Creating --------------------------------------------------------------------------------

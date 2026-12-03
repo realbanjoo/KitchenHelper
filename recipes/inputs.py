@@ -71,6 +71,8 @@ class ResolvedLine:
 
 @dataclass(frozen=True)
 class ResolvedTool:
+    """A tool line: a known tool, or the name of one the household does not have yet."""
+
     tool: Tool | None
     custom_name: str
     required: bool

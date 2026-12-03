@@ -89,9 +89,7 @@ def copy_to_household(*, actor: User, household: Household, recipe: Recipe) -> R
         for step in source.steps.all()
     )
     RecipeTool.objects.bulk_create(
-        RecipeTool(
-            recipe=copy, tool_id=tool.tool_id, custom_name=tool.custom_name, required=tool.required
-        )
+        RecipeTool(recipe=copy, tool_id=tool.tool_id, required=tool.required)
         for tool in source.tools.all()
     )
     logger.info("recipe copied", extra={"household_id": str(household.pk), "recipe_id": copy.pk})

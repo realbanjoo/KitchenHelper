@@ -3,11 +3,12 @@
 from dataclasses import replace
 from decimal import Decimal
 
+from django.db.models import F
 from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog.measures import MeasureType
-from catalog.models import Food, Tool, visible_foods
+from catalog.models import Food, Tool, visible_foods, visible_tools
 from core.i18n import normalize
 from households.models import Household
 from inventory.services import dish_food
@@ -50,9 +51,12 @@ class Names:
                 if name:
                     target.setdefault(normalize(name), food)
         self.tools: dict[str, Tool] = {}
-        for tool in Tool.objects.all():
+        for tool in Tool.objects.filter(visible_tools(household)).order_by(
+            F("household").asc(nulls_first=True), "pk"
+        ):  # the catalog's tools first
             for name in (tool.name_en, tool.name_fr):
-                self.tools.setdefault(normalize(name), tool)
+                if name:
+                    self.tools.setdefault(normalize(name), tool)
 
     def food(self, text: str) -> Food:
         wanted = normalize(text)

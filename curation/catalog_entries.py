@@ -30,8 +30,9 @@ def recipe_blockers(recipe: Recipe) -> list[str]:
     if not recipe.output_food.is_catalog:
         blockers.append(_("Food made: %(name)s") % {"name": recipe.output_food})
     blockers += [
-        _("Tool: %(name)s") % {"name": line.custom_name}
-        for line in recipe.tools.exclude(custom_name="")
+        _("Tool: %(name)s") % {"name": line.tool}
+        for line in recipe.tools.select_related("tool")
+        if not line.tool.is_catalog
     ]
     return blockers
 
@@ -58,26 +59,23 @@ def promote_recipe(*, actor: Any, recipe: Recipe, key: str, name_en: str, name_f
     return recipe
 
 
-def _tool_rows(name: str) -> tuple[list[OwnedTool], list[RecipeTool]]:
-    """Custom tools called ``name``, ignoring case, accents and extra spaces (as the list does)."""
+def _tool_rows(name: str) -> tuple[list[Tool], list[OwnedTool], list[RecipeTool]]:
+    """Household tools called ``name``, ignoring case, accents and extra spaces, and their uses."""
     wanted = normalize(name)
-    owned = [
-        row
-        for row in OwnedTool.objects.exclude(custom_name="")
-        if normalize(row.custom_name) == wanted
+    tools = [
+        tool
+        for tool in Tool.objects.filter(household__isnull=False)
+        if wanted in (tool.name_key, tool.name_fr_key)
     ]
-    used = [
-        row
-        for row in RecipeTool.objects.exclude(custom_name="")
-        if normalize(row.custom_name) == wanted
-    ]
-    return owned, used
+    owned = list(OwnedTool.objects.filter(tool__in=tools))
+    used = list(RecipeTool.objects.filter(tool__in=tools))
+    return tools, owned, used
 
 
 def preview_promote_tool(*, name: str) -> CurationPreview:
     """How many households and recipe lines use a custom tool called ``name``."""
-    owned, used = _tool_rows(name)
-    if not owned and not used:
+    tools, owned, used = _tool_rows(name)
+    if not tools:
         raise CurationError(_("No household uses a tool called “%(name)s”.") % {"name": name})
     return CurationPreview(
         recipe_lines=len(used), households=len({row.household_id for row in owned})
@@ -97,7 +95,7 @@ def promote_tool(
     """Link every household's custom tool called ``name`` to one catalog tool."""
     require_admin(actor)
     preview = preview_promote_tool(name=name)
-    owned, used = _tool_rows(name)
+    tools, owned, used = _tool_rows(name)
     if existing is None:
         validate_catalog_entry(key=key, name_en=name_en, name_fr=name_fr, model=Tool)
         existing = Tool.objects.create(key=key, name_en=name_en.strip(), name_fr=name_fr.strip())
@@ -106,13 +104,15 @@ def promote_tool(
         if OwnedTool.objects.filter(household_id=row.household_id, tool=tool).exists():
             row.delete()
         else:
-            row.tool, row.custom_name = tool, ""
-            row.save(update_fields=["tool", "custom_name"])
+            row.tool = tool
+            row.save(update_fields=["tool"])
     for line in used:
         if RecipeTool.objects.filter(recipe_id=line.recipe_id, tool=tool).exists():
             line.delete()
         else:
-            line.tool, line.custom_name = tool, ""
-            line.save(update_fields=["tool", "custom_name"])
-    record(actor, "promote_tool", name, tool.key, None, preview)
+            line.tool = tool
+            line.save(update_fields=["tool"])
+    for old in tools:
+        old.delete()
+    record(actor, "promote_tool", name, tool.key or "", None, preview)
     return tool

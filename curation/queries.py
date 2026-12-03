@@ -5,11 +5,10 @@ from typing import Any
 
 from django.db.models import Count
 
-from catalog.models import Food
+from catalog.models import Food, Tool
 from core.i18n import normalize
 from curation.services import recipe_blockers
-from inventory.models import OwnedTool
-from recipes.models import Recipe, RecipeTool
+from recipes.models import Recipe
 
 
 @dataclass
@@ -58,18 +57,15 @@ def custom_recipes() -> list[dict[str, Any]]:
 
 
 def custom_tool_names() -> list[dict[str, Any]]:
-    """Custom tool names (any case) with how many households own and recipes use them."""
+    """Household tool names (any case) with how many households own and recipes use them."""
     names: dict[str, dict[str, Any]] = {}
-    owned = OwnedTool.objects.exclude(custom_name="").values("custom_name").annotate(n=Count("id"))
-    for row in owned:
+    tools = Tool.objects.filter(household__isnull=False).annotate(
+        n_owners=Count("owners", distinct=True), n_recipes=Count("recipe_lines", distinct=True)
+    )
+    for tool in tools:
         entry = names.setdefault(
-            normalize(row["custom_name"]), {"name": row["custom_name"], "owners": 0, "recipes": 0}
+            tool.name_key, {"name": tool.name_en or tool.name_fr, "owners": 0, "recipes": 0}
         )
-        entry["owners"] += row["n"]
-    used = RecipeTool.objects.exclude(custom_name="").values("custom_name").annotate(n=Count("id"))
-    for row in used:
-        entry = names.setdefault(
-            normalize(row["custom_name"]), {"name": row["custom_name"], "owners": 0, "recipes": 0}
-        )
-        entry["recipes"] += row["n"]
+        entry["owners"] += tool.n_owners
+        entry["recipes"] += tool.n_recipes
     return sorted(names.values(), key=lambda entry: normalize(entry["name"]))
