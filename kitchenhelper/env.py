@@ -32,15 +32,24 @@ def flag(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in _TRUE_VALUES
 
 
-def integer(name: str, default: int) -> int:
-    """Read a whole number, or fail without echoing the offending value."""
+def integer(
+    name: str, default: int, *, minimum: int | None = None, maximum: int | None = None
+) -> int:
+    """Read a whole number within the optional bounds, or fail without echoing the value."""
     raw = optional(name)
     if not raw:
         return default
     try:
-        return int(raw)
+        value = int(raw)
     except ValueError as exc:
         raise ImproperlyConfigured(f"Environment variable {name} must be a whole number") from exc
+    if minimum is not None and value < minimum or maximum is not None and value > maximum:
+        if minimum is not None and maximum is not None:
+            wanted = f"from {minimum} to {maximum}"
+        else:
+            wanted = f"at least {minimum}" if minimum is not None else f"at most {maximum}"
+        raise ImproperlyConfigured(f"{name} must be {wanted}")
+    return value
 
 
 def csv_list(name: str, default: str = "") -> list[str]:

@@ -342,7 +342,7 @@ Write the test first (red), then the code (green), for every task. Checkpoints a
 **Task 16: Add and edit entries**
 - **ACTION**: `plans:add` (kind chooser, then the form for that kind), `plans:edit`, `plans:delete`.
 - **IMPLEMENT**: forms per kind (recipe typed with `datalist`, portions default from the recipe, dish select for `stock`, free text for `bought`); errors keep the input; delete uses the shared confirm page; recipe page gets "Plan this" (links with the recipe name in the query).
-- **MIRROR**: `recipes/forms.py`, `recipes/views.py` (`RecipeFormView`), `households/confirm.html`.
+- **MIRROR**: `recipes/forms.py`, `recipes/views.py` (`RecipeFormView`), `core/confirm.html`.
 - **GOTCHA**: back link goes to the plan, labelled "Plan".
 - **VALIDATE**: view and form tests; page-shape test extended for the new sub pages.
 

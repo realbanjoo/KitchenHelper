@@ -71,7 +71,7 @@ Back online: changes are sent in order, quietly; a short report only if one fail
 | P0 | `plans/templates/plans/_item.html`, `plans/cook_views.py`, `plans/views.py` (~213 `confirm.html`) | Plan actions: done is an inline form, eat/cook/remove are pages |
 | P0 | `inventory/templates/inventory/tools.html` | Tool toggle/remove inline forms |
 | P0 | `groceries/views.py` (`signature` check), `groceries/templates/groceries/list.html` | Shopping save, stale-list conflict |
-| P1 | `households/templates/households/confirm.html` | Generic confirm page, shared with leave/demote: must not be queueable by default |
+| P1 | `households/templates/core/confirm.html` | Generic confirm page, shared with leave/demote: must not be queueable by default |
 | P1 | `tests/e2e/test_offline.py`, `tests/e2e/conftest.py`, `tests/core/test_views.py` | Patterns to extend |
 | P1 | `docs/design-direction.md` | Required before template/CSS changes |
 
@@ -155,7 +155,7 @@ The grocery save needs no special case: a changed list makes the server answer w
 | `kitchenhelper/settings.py` | UPDATE | Middleware order (after `AuthenticationMiddleware`) |
 | `inventory/templates/inventory/form_page.html`, `tools.html` | UPDATE | Include fields (`data-offline-queue` forms) |
 | `plans/templates/plans/_item.html`, `eat.html`, `cook.html` | UPDATE | Same |
-| `households/templates/households/confirm.html` | UPDATE | Optional `offline_queue` flag, off by default; on for plan remove only |
+| `households/templates/core/confirm.html` | UPDATE | Optional `offline_queue` flag, off by default; on for plan remove only |
 | `groceries/templates/groceries/list.html` | UPDATE | Include fields |
 | `inventory/views.py`, `plans/views.py`, `plans/cook_views.py` | UPDATE | Pass `offline_next`, `offline_label` to the templates |
 | `locale/fr/LC_MESSAGES/django.po` | UPDATE | New strings |

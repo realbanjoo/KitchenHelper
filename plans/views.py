@@ -191,7 +191,7 @@ class DeleteView(PlanPageView):
         entry = self.entry(entry_id)
         return render(
             request,
-            "households/confirm.html",
+            "core/confirm.html",
             {
                 "heading": _("Remove %(name)s from the plan?") % {"name": entry.title},
                 "message": _("Nothing changes in your stock."),
