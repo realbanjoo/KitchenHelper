@@ -200,7 +200,9 @@ def test_the_servings_control_is_disabled_at_its_limits(
     )
     client.force_login(ana)
     page = client.get(hh("recipes:detail", household, recipe_id=one.pk)).content.decode()
-    assert re.search(r'<span class="step-button" aria-disabled="true"[^>]*>−</span>', page)
+    assert re.search(
+        r'<span class="step-button" role="link" aria-disabled="true"[^>]*>−</span>', page
+    )
     assert re.search(r'<a class="step-button" href="[^"]*servings=2"', page)
 
 

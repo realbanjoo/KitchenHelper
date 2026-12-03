@@ -37,11 +37,11 @@
         {% if row.use_key and row.use_key in use_soon.keys %}<a class="button quiet" href="?{% if where %}where={{ where }}&amp;{% endif %}use={{ row.use_key }}#use-soon">{% trans "Cook with this" %}<span class="visually-hidden"> {{ row.label }}</span></a>{% endif %}
       </div>
       <details class="more-actions">
-        {% trans "More" as more_label %}<summary aria-label="{{ more_label }} · {{ row.label }}">{{ more_label }}</summary>
+        {% trans "More" as more_label %}<summary aria-label="{{ more_label }} {{ row.label }}">{{ more_label }}</summary>
         <div class="stock-actions">
-          <a class="button quiet" href="{% url 'inventory:move' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}">{% trans "Move" %}</a>
-          <a class="button quiet" href="{% url 'inventory:edit' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}">{% trans "Edit" %}</a>
-          <a class="button quiet danger-text" href="{% url 'inventory:discard' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}">{% trans "Throw away" %}</a>
+          {% trans "Move" as act_label %}<a class="button quiet" href="{% url 'inventory:move' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ act_label }} {{ row.label }}">{{ act_label }}</a>
+          {% trans "Edit" as act_label %}<a class="button quiet" href="{% url 'inventory:edit' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ act_label }} {{ row.label }}">{{ act_label }}</a>
+          {% trans "Throw away" as act_label %}<a class="button quiet danger-text" href="{% url 'inventory:discard' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ act_label }} {{ row.label }}">{{ act_label }}</a>
         </div>
       </details>
     </div>

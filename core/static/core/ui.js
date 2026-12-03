@@ -29,8 +29,9 @@
       if (!count) { return; }
       var all = boxes();
       var ticked = Array.prototype.filter.call(all, function (box) { return box.checked; }).length;
-      count.textContent = (count.dataset.template || '@n@ of @total@ ticked')
+      var text = (count.dataset.template || '@n@ of @total@ ticked')
         .replace('@n@', ticked).replace('@total@', all.length);
+      if (count.textContent !== text) { count.textContent = text; }
     };
     var setAll = function (value) {
       boxes().forEach(function (box) { box.checked = value; });
@@ -103,10 +104,23 @@
     // Ticks are not removed on save: a failed save must not lose them. A successful save changes
     // the list, so its signature changes and these ticks are dropped on the next load above.
 
+    // Offline, the save button stays focusable but inactive (aria-disabled), so its explanation
+    // can be reached; the note is a live region whose text appears only offline.
     var connection = function (offline) {
-      if (submit) { submit.disabled = offline; }
-      if (note) { note.hidden = !offline; }
+      if (submit) {
+        if (offline) {
+          submit.setAttribute('aria-disabled', 'true');
+          if (note) { submit.setAttribute('aria-describedby', note.id); }
+        } else {
+          submit.removeAttribute('aria-disabled');
+          submit.removeAttribute('aria-describedby');
+        }
+      }
+      if (note) { note.textContent = offline ? (note.dataset.text || '') : ''; }
     };
+    form.addEventListener('submit', function (event) {
+      if (submit && submit.getAttribute('aria-disabled') === 'true') { event.preventDefault(); }
+    });
     document.addEventListener('kh:connection', function (event) { connection(event.detail.offline); });
     connection(!navigator.onLine);
   });
