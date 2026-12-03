@@ -45,13 +45,15 @@ def test_light_beats_a_dark_phone_and_is_remembered(browser: Browser, live_serve
     assert paper(page) == PAPER_LIGHT
     assert page.evaluate("document.documentElement.dataset.theme") == "light"
     page.locator("details.menu summary").click()
-    expect(theme_button(page, "Light")).to_have_attribute("aria-current", "true")
+    expect(theme_button(page, "Light")).to_have_attribute("aria-pressed", "true")
 
 
 def test_dark_beats_a_light_phone_and_system_goes_back(browser: Browser, live_server: Any) -> None:
     page = open_login(browser, live_server, "light")
     choose(page, "Dark")
     assert paper(page) == PAPER_DARK
+    expect(page.locator("[data-theme-status]")).to_have_text("Theme: Dark")
+    assert theme_button(page, "Dark").inner_text().strip() == "Dark"
     bar = page.locator('meta[name="theme-color"]').first
     assert bar.get_attribute("content") == "#16120e"
     choose(page, "System")
@@ -99,3 +101,33 @@ def test_the_open_menu_fits_the_screen_or_scrolls(
         "p => p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== 'visible'"
     )
     assert reachable, f"the last menu item is cut off at {size}: {box}"
+
+
+def test_with_cookies_blocked_the_page_loads_and_the_choice_lasts_for_the_page(
+    browser: Browser, live_server: Any
+) -> None:
+    context = browser.new_context(viewport={"width": 390, "height": 800}, color_scheme="light")
+    context.add_init_script(
+        "Object.defineProperty(document, 'cookie', {get() { throw new Error('blocked'); },"
+        " set(v) { throw new Error('blocked'); }});"
+    )
+    page = context.new_page()
+    page.goto(live_server.url + "/accounts/login/")
+    assert paper(page) == PAPER_LIGHT
+    choose(page, "Dark")
+    assert paper(page) == PAPER_DARK
+
+
+def test_without_javascript_the_menu_form_sets_the_theme(
+    browser: Browser, live_server: Any
+) -> None:
+    context = browser.new_context(
+        viewport={"width": 390, "height": 800}, color_scheme="light", java_script_enabled=False
+    )
+    page = context.new_page()
+    page.goto(live_server.url + "/accounts/login/")
+    page.locator("details.menu summary").click()
+    theme_button(page, "Dark").click()  # a real form post, then back to the same page
+    page.wait_for_load_state()
+    assert page.get_attribute("html", "data-theme") == "dark"
+    assert paper(page) == PAPER_DARK

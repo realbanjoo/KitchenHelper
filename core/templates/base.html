@@ -26,8 +26,8 @@
             {% if user.is_authenticated %}
               <a href="{% url 'accounts:password_change' %}">{% trans "Change password" %}</a>
             {% endif %}
-            <p class="menu-label">{% trans "Language" %}</p>
-            <form action="{% url 'core:set_language' %}" method="post" class="inline-form lang-form">
+            <p class="menu-label" id="menu-language-label">{% trans "Language" %}</p>
+            <form action="{% url 'core:set_language' %}" method="post" class="inline-form lang-form" role="group" aria-labelledby="menu-language-label">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               {% get_available_languages as AVAILABLE_LANGUAGES %}
@@ -36,15 +36,17 @@
                         class="menu-item"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>
               {% endfor %}
             </form>
-            <p class="menu-label">{% trans "Theme" %}</p>
-            <form action="{% url 'core:set_theme' %}" method="post" class="inline-form theme-form">
+            <p class="menu-label" id="menu-theme-label">{% trans "Theme" %}</p>
+            <form action="{% url 'core:set_theme' %}" method="post" class="inline-form theme-form" role="group" aria-labelledby="menu-theme-label"
+                  data-status="{% blocktrans with name='@name@' %}Theme: {{ name }}{% endblocktrans %}">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               {% with chosen=request.COOKIES.kh_theme %}
-              <button type="submit" name="theme" value="system" data-theme-choice class="menu-item"{% if chosen != "light" and chosen != "dark" %} aria-current="true"{% endif %}>{% trans "System" %}</button>
-              <button type="submit" name="theme" value="light" data-theme-choice class="menu-item"{% if chosen == "light" %} aria-current="true"{% endif %}>{% trans "Light" %}</button>
-              <button type="submit" name="theme" value="dark" data-theme-choice class="menu-item"{% if chosen == "dark" %} aria-current="true"{% endif %}>{% trans "Dark" %}</button>
+              <button type="submit" name="theme" value="system" data-theme-choice class="menu-item" aria-pressed="{% if chosen != "light" and chosen != "dark" %}true{% else %}false{% endif %}">{% trans "System" %}</button>
+              <button type="submit" name="theme" value="light" data-theme-choice class="menu-item" aria-pressed="{% if chosen == "light" %}true{% else %}false{% endif %}">{% trans "Light" %}</button>
+              <button type="submit" name="theme" value="dark" data-theme-choice class="menu-item" aria-pressed="{% if chosen == "dark" %}true{% else %}false{% endif %}">{% trans "Dark" %}</button>
               {% endwith %}
+              <p class="visually-hidden" role="status" data-theme-status></p>
             </form>
             {% if user.is_authenticated %}
               <form action="{% url 'accounts:logout' %}" method="post" class="inline-form" data-logout>

@@ -37,8 +37,10 @@
         meta.setAttribute('media', meta.dataset.khMedia);
       } else {
         var colour = getComputedStyle(root).getPropertyValue('--header').trim();
-        if (colour) { meta.setAttribute('content', colour); }
-        meta.setAttribute('media', 'all');
+        if (colour) {
+          meta.setAttribute('content', colour);
+          meta.setAttribute('media', 'all');
+        }
       }
     });
   }
@@ -49,18 +51,31 @@
 
   function markCurrent(choice) {
     document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
-      if (button.value === choice) { button.setAttribute('aria-current', 'true'); } else { button.removeAttribute('aria-current'); }
+      button.setAttribute('aria-pressed', button.value === choice ? 'true' : 'false');
     });
+  }
+
+  // Say what changed, for people who cannot see the page turn light or dark.
+  function announce(button) {
+    var form = button.form;
+    var status = form && form.querySelector('[data-theme-status]');
+    if (status && form.dataset.status) {
+      status.textContent = form.dataset.status.replace('@name@', button.textContent.trim());
+    }
   }
 
   apply(readChoice()); // before the first paint
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function refresh() {
     // A saved copy of a page carries the theme it was saved with: the cookie on this phone wins.
     var choice = readChoice();
     apply(choice);
     markCurrent(choice);
     syncBarColour(choice);
+  }
+  document.addEventListener('DOMContentLoaded', refresh);
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) { refresh(); } // back/forward cache: the choice may have changed elsewhere
   });
 
   document.addEventListener('click', function (event) {
@@ -72,5 +87,6 @@
     apply(choice);
     markCurrent(choice);
     syncBarColour(choice);
+    announce(button);
   });
 })();

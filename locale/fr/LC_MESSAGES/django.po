@@ -2520,3 +2520,7 @@ msgstr "Clair"
 
 msgid "Dark"
 msgstr "Sombre"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "Thème : %(name)s"

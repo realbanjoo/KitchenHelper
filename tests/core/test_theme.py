@@ -8,6 +8,13 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import translation
 
+from tests.core.test_frontend import _themes
+
+
+def _hex(token: str) -> str:
+    return token.lower()
+
+
 STATIC = Path(__file__).resolve().parents[2] / "core" / "static" / "core"
 
 
@@ -77,8 +84,8 @@ def test_a_chosen_theme_is_on_the_html_tag_and_marked_current(client: Client, ch
     assert f'data-theme="{choice}"' in _html_tag(page)
     items = _theme_items(page)
     assert set(items) == {"system", "light", "dark"}
-    assert 'aria-current="true"' in items[choice]
-    assert all("aria-current" not in tag for name, tag in items.items() if name != choice)
+    assert 'aria-pressed="true"' in items[choice]
+    assert all('aria-pressed="false"' in tag for name, tag in items.items() if name != choice)
 
 
 @pytest.mark.integration
@@ -87,12 +94,11 @@ def test_a_chosen_theme_is_on_the_html_tag_and_marked_current(client: Client, ch
 def test_no_or_a_bad_cookie_means_system_and_nothing_is_echoed(
     client: Client, cookie: str | None
 ) -> None:
-    if cookie is not None:
-        client.cookies["kh_theme"] = cookie
-    page = client.get(reverse("accounts:login")).content.decode()
+    extra = {} if cookie is None else {"HTTP_COOKIE": f"kh_theme={cookie}"}  # sent as is
+    page = client.get(reverse("accounts:login"), **extra).content.decode()
     assert "data-theme=" not in _html_tag(page)
     assert "<script>alert(1)" not in page
-    assert "aria-current" in _theme_items(page)["system"]
+    assert 'aria-pressed="true"' in _theme_items(page)["system"]
 
 
 @pytest.mark.integration
@@ -115,11 +121,10 @@ def test_the_menu_labels_are_translated_into_french(client: Client) -> None:
     translation.deactivate_all()
 
 
-@pytest.mark.unit
-def test_the_theme_script_only_accepts_the_two_themes_and_survives_blocked_cookies() -> None:
-    script = (STATIC / "theme.js").read_text(encoding="utf-8")
-    assert "kh_theme" in script and "'light'" in script and "'dark'" in script
-    assert "try" in script and "catch" in script
+@pytest.mark.integration
+def test_a_secure_request_gets_a_secure_cookie(client: Client) -> None:
+    response = client.post(reverse("core:set_theme"), {"theme": "dark"}, secure=True)
+    assert response.cookies["kh_theme"]["secure"]
 
 
 @pytest.mark.integration
@@ -131,3 +136,7 @@ def test_stand_alone_pages_follow_the_choice_too(template: str) -> None:
     assert "kh_theme" in html
     assert ':root[data-theme="dark"]' in html
     assert ':root:not([data-theme="light"])' in html
+    dark = _themes()["dark"]
+    assert f"background: {_hex(dark['paper'])}" in html
+    assert f"color: {_hex(dark['ink'])}" in html
+    assert f"color: {_hex(dark['link'])}" in html
