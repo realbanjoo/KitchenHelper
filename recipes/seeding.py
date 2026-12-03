@@ -15,14 +15,8 @@ from catalog.github_source import CatalogSource
 from catalog.measures import MeasureType
 from catalog.models import Food, Tool
 from catalog.seeding import DatasetReport
-from recipes.csv_io import (
-    LINES_FILE,
-    RECIPES_FILE,
-    STEPS_FILE,
-    TOOLS_FILE,
-    RecipeData,
-    parse_recipe_files,
-)
+from recipes.csv_base import LINES_FILE, RECIPES_FILE, STEPS_FILE, TOOLS_FILE, RecipeData
+from recipes.csv_io import parse_recipe_files
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 
 logger = logging.getLogger(__name__)

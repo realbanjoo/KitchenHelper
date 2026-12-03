@@ -62,7 +62,8 @@ class HouseholdAdmin(admin.ModelAdmin):
     inlines = [MembershipInline]
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Household]:
-        return super().get_queryset(request).annotate(member_total=Count("memberships"))
+        queryset: QuerySet[Household] = super().get_queryset(request)
+        return queryset.annotate(member_total=Count("memberships"))
 
     @admin.display(description=_("Members"), ordering="member_total")
     def member_total(self, obj: Household) -> int:

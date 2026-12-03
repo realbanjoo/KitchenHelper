@@ -18,9 +18,7 @@ from django.utils.translation import gettext_lazy as _
 
 from catalog.models import Food, Tool, visible_foods
 from inventory.models import OwnedTool
-from recipes.models import Recipe
-from recipes.scaling import MAX_SERVINGS
-from recipes.services import (
+from recipes.inputs import (
     MAX_FOOD_LINES,
     MAX_KEEPS_DAYS,
     MAX_MEASURE_LENGTH,
@@ -35,6 +33,8 @@ from recipes.services import (
     StepInput,
     ToolInput,
 )
+from recipes.models import Recipe
+from recipes.scaling import MAX_SERVINGS
 
 NEW_INGREDIENT_ROWS = 6
 NEW_STEP_ROWS = 3

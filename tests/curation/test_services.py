@@ -8,6 +8,7 @@ import pytest
 from django.core.exceptions import PermissionDenied
 
 from catalog.models import CatalogChange, Food, Tool
+from curation import foods
 from curation import services as curation
 from curation.services import CurationError
 from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
@@ -295,7 +296,7 @@ def test_merge_changes_nothing_when_it_fails_halfway(
     def boom(*args: Any, **kwargs: Any) -> None:
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(curation, "_record", boom)
+    monkeypatch.setattr(foods, "record", boom)
     with pytest.raises(RuntimeError):
         curation.merge_foods(actor=root, sources=[mine, theirs], target=flour)
 

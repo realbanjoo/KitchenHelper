@@ -131,7 +131,9 @@ messages) at idle time. Ticks on the grocery list are kept in `localStorage` und
 signature. Signing out, or seeing any signed-out page, clears saved pages and ticks.
 Bump `PAGES` or `STATIC` in `sw.js` only when the cache format changes. A new page worth keeping
 offline needs its path in `SAVED_PAGE` and in `WANTED` (`offline-prefetch.js`), and a GET with no
-side effects. Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
+side effects. Every named route must also be listed in `core/offline.py`; `tests/core/test_offline_routes.py`
+runs both scripts against all addresses and fails when they disagree with that table (or when a
+new route is missing from it). Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
 off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`.
 
 ### Making an action work offline
@@ -205,7 +207,7 @@ records it as `merge_own_food` in `CatalogChange`. Never merge without an explic
 ## Typing
 
 Every function signature is annotated; avoid `Any` (ruff's ANN401 is switched off only because Django
-overrides pass `*args, **kwargs` through). mypy runs in strict mode on `services`, `recipes`, `measures`, `csv_io`, `github_source`, `seeding`, `backups` and `kitchenhelper.env`, and at default strictness elsewhere.
+overrides pass `*args, **kwargs` through). mypy runs in strict mode everywhere (migrations and tests excepted). Admin, form and view modules that subclass Django generics are allowed plain generic types, since those classes cannot be subscripted at runtime.
 
 ## Security
 

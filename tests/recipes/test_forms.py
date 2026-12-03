@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from django.utils import translation
 
-from recipes import forms, services
+from recipes import forms, inputs, services
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -255,4 +255,4 @@ def test_the_ingredient_and_tool_name_suggestions_are_in_the_active_language(
 def test_forged_row_counts_are_capped() -> None:
     data = {"ing-TOTAL_FORMS": "2000", "ing-INITIAL_FORMS": "0"}
     formset = forms.ingredient_formset(data)
-    assert len(formset.forms) <= services.MAX_FOOD_LINES + forms.MAX_ROWS_SLACK
+    assert len(formset.forms) <= inputs.MAX_FOOD_LINES + forms.MAX_ROWS_SLACK

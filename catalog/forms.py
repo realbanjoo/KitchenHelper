@@ -1,5 +1,7 @@
 """Forms for the catalog admin pages."""
 
+from typing import Any
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_lazy as _
@@ -17,8 +19,8 @@ class CatalogImportForm(forms.Form):
         help_text=_("Leave this off to add new entries only."),
     )
 
-    def clean_file(self) -> UploadedFile:
-        upload: UploadedFile = self.cleaned_data["file"]
+    def clean_file(self) -> "UploadedFile[Any]":
+        upload: UploadedFile[Any] = self.cleaned_data["file"]
         if upload.size is not None and upload.size > MAX_CSV_BYTES:
             raise forms.ValidationError(_("The file is too large (the limit is 2 MB)."))
         return upload
