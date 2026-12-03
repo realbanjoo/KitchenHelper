@@ -35,6 +35,11 @@ def two_households(ana: Any, marc: Any) -> tuple[Any, Any]:
     )
 
 
+def stock(household: Any) -> str:
+    """Where a household opens: the Stock tab, not the members page."""
+    return reverse("inventory:stock", kwargs={"household_id": household.pk})
+
+
 def detail(household: Any) -> str:
     return reverse("households:detail", kwargs={"household_id": household.pk})
 
@@ -76,7 +81,7 @@ def test_creating_a_household_makes_me_its_moderator(client: Client, ana: Any) -
     client.force_login(ana)
     response = client.post(reverse("households:create"), {"name": "Flat 4B"})
     household = Household.objects.get(name="Flat 4B")
-    assert response["Location"] == detail(household)
+    assert response["Location"] == stock(household)
     assert Membership.objects.get(household=household, user=ana).role == Role.MODERATOR
 
 
@@ -185,7 +190,7 @@ def test_a_new_person_signs_up_through_a_link_and_lands_in_the_household(
             "password2": STRONG_PASSWORD,
         },
     )
-    assert response["Location"] == detail(mine)
+    assert response["Location"] == stock(mine)
     assert "_auth_user_id" in client.session
     assert Membership.objects.filter(household=mine, user__email="newbie@example.org").exists()
 
@@ -226,8 +231,20 @@ def test_a_signed_in_user_can_join_with_a_link(
     client.force_login(marc)
     join = reverse("households:join", kwargs={"token": token})
     assert "Join" in client.get(join).content.decode()
-    client.post(join)
+    response = client.post(join)
+    assert response["Location"] == stock(mine)
     assert Membership.objects.get(household=mine, user=marc).role == Role.MEMBER
+
+
+def test_opening_an_invitation_as_a_member_leads_to_stock(
+    client: Client, ana: Any, marc: Any, two_households: tuple[Any, Any]
+) -> None:
+    mine, _ = two_households
+    _, token = services.create_invitation(actor=ana, household=mine)
+    client.force_login(ana)
+    page = client.get(reverse("households:join", kwargs={"token": token})).content.decode()
+    assert f'href="{stock(mine)}"' in page and "Open the household" in page
+    assert f'href="{detail(mine)}"' not in page
 
 
 def test_a_link_that_does_not_exist_shows_the_same_message(client: Client) -> None:

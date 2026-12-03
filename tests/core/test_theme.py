@@ -140,3 +140,27 @@ def test_stand_alone_pages_follow_the_choice_too(template: str) -> None:
     assert f"background: {_hex(dark['paper'])}" in html
     assert f"color: {_hex(dark['ink'])}" in html
     assert f"color: {_hex(dark['link'])}" in html
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_language_and_theme_are_two_submenus_with_an_icon_each(client: Client) -> None:
+    page = client.get(reverse("accounts:login")).content.decode()
+    submenus = re.findall(r'<details class="submenu".*?</details>', page, re.S)
+    assert len(submenus) == 2
+    language, theme = submenus
+    assert (
+        "Language" in language and 'name="language"' in language and 'name="theme"' not in language
+    )
+    assert "Theme" in theme and 'name="theme"' in theme and 'name="language"' not in theme
+    for submenu in submenus:
+        assert submenu.count("<svg") == 1 and 'aria-hidden="true"' in submenu
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_the_submenus_stay_labelled_and_the_current_choice_is_marked(client: Client) -> None:
+    client.cookies["kh_theme"] = "dark"
+    page = client.get(reverse("accounts:login")).content.decode()
+    assert 'aria-pressed="true"' in _theme_items(page)["dark"]
+    assert re.search(r'<button[^>]*value="en"[^>]*aria-current="true"', page)

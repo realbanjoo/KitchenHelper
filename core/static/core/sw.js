@@ -52,7 +52,7 @@ function clearPages() {
 // Pages that create or change things, kept because the change can be saved offline. Plan "add"
 // is one page per kind (?kind=cook or ?kind=prep).
 const SAVED_FORMS =
-  /^\/h\/[0-9a-f-]{36}\/(stock\/add\/|stock\/food\/new\/|stock\/dish\/new\/|stock\/\d+\/edit\/|plan\/add\/|plan\/\d+\/edit\/|recipes\/new\/|recipes\/\d+\/(edit|delete)\/)$/;
+  /^\/h\/[0-9a-f-]{36}\/(stock\/add\/|stock\/food\/new\/|stock\/\d+\/edit\/|plan\/add\/|plan\/\d+\/edit\/|recipes\/new\/|recipes\/\d+\/(edit|delete)\/)$/;
 const PLAN_KINDS = ["cook", "prep"];
 
 function isSavedPage(url) {

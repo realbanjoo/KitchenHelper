@@ -97,11 +97,11 @@ def test_the_menu_closes_on_an_outside_tap_and_on_escape(
     page, household, base = kitchen(browser, live_server, 390, 844)
     page.goto(f"{base}/h/{household.pk}/")
     menu = page.locator("details.menu")
-    page.locator("details.menu summary").click()
+    page.locator("details.menu > summary").click()
     assert menu.evaluate("el => el.open")
     page.mouse.click(10, 700)  # empty space below the panel
     assert not menu.evaluate("el => el.open")
-    page.locator("details.menu summary").click()
+    page.locator("details.menu > summary").click()
     page.keyboard.press("Escape")
     assert not menu.evaluate("el => el.open")
     focused = page.evaluate("document.activeElement.tagName")

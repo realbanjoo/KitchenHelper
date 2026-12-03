@@ -12,7 +12,7 @@ latest version. It only adds entries that are new; it never changes what an admi
 2. Copy everything from the `starter-catalog/` folder of this project into it: the six CSV files
    (`foods.csv`, `tools.csv`, `recipes.csv`, `recipe_ingredients.csv`, `recipe_steps.csv`,
    `recipe_tools.csv`) and the README. Commit and push.
-3. `foods.csv` is read first, then `tools.csv`, then the recipe files. The files must be in the current format (every column of `starter-catalog/README.md`): an older file is refused with a message naming the missing column.
+3. `foods.csv` is read first, then `tools.csv`, then the recipe files. The files must be in the current format (every column of `starter-catalog/README.md`): an older file is refused with a message naming the missing column. When a release adds a column (`essential` was added to `foods.csv` this way), copy the new `starter-catalog/` files into your repository again.
 
 ### Give the app read-only access
 

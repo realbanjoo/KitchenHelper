@@ -22,7 +22,6 @@ urlpatterns = [
         entry_views.FoodCreateView.as_view(),
         name="food_new",
     ),
-    path(f"{_H}/stock/dish/new/", entry_views.DishAddView.as_view(), name="add_dish"),
     path(f"{_H}/stock/foods/review/", review_views.FoodReviewView.as_view(), name="food_review"),
     path(f"{_H}/stock/history/", views.HistoryView.as_view(), name="history"),
     path(f"{_H}/tools/", tool_views.ToolsView.as_view(), name="tools"),

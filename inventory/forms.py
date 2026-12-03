@@ -30,6 +30,7 @@ TYPE_CHOICES = [
     (MeasureType.VOLUME.value, _("By volume (millilitres)")),
     (MeasureType.COUNT.value, _("Whole items")),
     (MeasureType.LEVEL.value, _("By feel: full, a bit left, out")),
+    (MeasureType.PORTIONS.value, _("Portions (ready meals, leftovers)")),
 ]
 
 
@@ -145,19 +146,6 @@ class DiscardForm(forms.Form):
         required=False,
         choices=[("", _("No reason")), *DiscardReason.choices],
     )
-
-
-class DishForm(forms.Form):
-    """A bought or hand-entered dish, counted in portions."""
-
-    name = forms.CharField(label=_("Dish"), max_length=120, strip=True)
-    portions = amount_field(_("Portions"))
-    location = _location_field()
-    expiry_date = _date_field()
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self.fields["location"] = _location_field()
 
 
 class FoodForm(forms.Form):

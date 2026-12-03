@@ -10,7 +10,6 @@ from catalog.measures import Level, MeasureType, StorageLocation
 from inventory.defaults import Suggestion, is_default
 from inventory.forms import (
     DiscardForm,
-    DishForm,
     FoodForm,
     MoveForm,
     StockEntryForm,
@@ -116,12 +115,10 @@ def test_the_discard_form_takes_an_optional_known_reason() -> None:
     assert DiscardForm({}).is_valid()
 
 
-def test_the_dish_form_needs_a_name_and_portions() -> None:
-    good = {"name": " Pad thai ", "portions": "2", "location": "fridge", "expiry_date": ""}
-    form = DishForm(good)
-    assert form.is_valid() and form.cleaned_data["name"] == "Pad thai"
-    assert not DishForm({**good, "name": "  "}).is_valid()
-    assert not DishForm({**good, "portions": "0"}).is_valid()
+def test_the_food_form_offers_portions_for_ready_meals() -> None:
+    form = FoodForm({"name": "Pad thai", "measure_type": "portions", "default_location": "fridge"})
+    assert form.is_valid(), form.errors
+    assert form.cleaned_data["measure_type"] is MeasureType.PORTIONS
 
 
 def test_the_food_form_uses_plain_language_types() -> None:

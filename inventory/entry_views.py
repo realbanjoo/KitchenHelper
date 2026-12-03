@@ -1,4 +1,4 @@
-"""Pages for adding stock: the search, the form for a chosen food, your own foods and dishes."""
+"""Pages for adding stock: the search, the form for a chosen food, and your own foods."""
 
 from typing import Any
 
@@ -21,15 +21,13 @@ from inventory.defaults import (
     Suggestion,
     format_quantity,
     is_default,
-    suggest_dish,
     suggest_shopped,
 )
-from inventory.forms import DishForm, FoodForm, StockEntryForm
+from inventory.forms import FoodForm, StockEntryForm
 from inventory.pages import StockPageView
 from inventory.search import Candidate, search_choices
 from recipes import working_set
 
-KNOWN_DISH_LIMIT = 10
 MAX_SEARCH_LENGTH = 100
 
 
@@ -90,72 +88,6 @@ class FoodCreateView(StockPageView):
         ):
             return target
         return ""
-
-
-class DishAddView(StockPageView):
-    """A bought or hand-entered dish, counted in portions."""
-
-    def _known(self) -> list[Food]:
-        """The household's own dishes (foods counted in portions), the newest first."""
-        dishes = Food.objects.filter(
-            household=self.household, measure_type=MeasureType.PORTIONS
-        ).order_by("-id")
-        return list(dishes[:KNOWN_DISH_LIMIT])
-
-    def _page(self, request: HttpRequest, form: DishForm) -> HttpResponse:
-        return self.page(
-            request,
-            "inventory/dish_form.html",
-            heading=_("Add a dish"),
-            intro=_("A ready meal you bought, or something you cooked and want to keep track of."),
-            form=form,
-            submit_label=_("Add to stock"),
-            known_dishes=self._known(),
-            offline_label=_("Add a dish"),
-            offline_next=self.stock_url,
-            offline_creates=True,
-            label_from="name",
-            back_url=reverse("inventory:add", kwargs={"household_id": self.household.pk}),
-            back_label=_("Add to stock"),
-        )
-
-    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        suggestion = suggest_dish()
-        initial: dict[str, object] = {
-            "portions": suggestion.amount,
-            "location": suggestion.location.value,
-        }
-        known_id = request.GET.get("known", "")
-        known = (
-            Food.objects.filter(
-                household=self.household, measure_type=MeasureType.PORTIONS, pk=int(known_id)
-            ).first()
-            if known_id.isascii() and known_id.isdigit() and len(known_id) < 12
-            else None
-        )
-        if known is not None:
-            initial["name"] = known.name_en
-        return self._page(request, DishForm(initial=initial))
-
-    def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        form = DishForm(request.POST)
-        if not form.is_valid():
-            return self._page(request, form)
-        data = form.cleaned_data
-        try:
-            services.add_dish(
-                actor=self.user,
-                household=self.household,
-                name=data["name"],
-                portions=data["portions"],
-                location=data["location"],
-                expiry_date=data["expiry_date"],
-            )
-        except DomainError as error:
-            self.fail(request, error)
-            return self._page(request, form)
-        messages.success(request, _("Added %(what)s.") % {"what": data["name"]})
-        return redirect(self.stock_url)
 
 
 # --- Adding ----------------------------------------------------------------------------------

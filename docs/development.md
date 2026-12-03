@@ -68,7 +68,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 - **One type for everything that is eaten, bought, kept or cooked**: flour, cooked rice, a lasagne. A `Food` is either in the shared catalog (no household, a unique `key`, both names) or a household's own (a household, no key, one name kept in `name_en`). The database enforces this with check constraints, and household food names are unique per household, ignoring case.
 - **Measure types**: weight (g), volume (ml), count (item), portions (portion, for cooked dishes) and level (by feel). A food has exactly one, and so one unit, everywhere it is used.
-- **Dishes are foods counted in portions.** `inventory.services.dish_food` finds or creates the household's food of a name; `add_dish` and `consume.add_prepared` store portions of it. There is no separate dish or custom ingredient model.
+- **Dishes are foods counted in portions** (cooking and leftovers, or "Add food that is not in the list" with Portions; there is no separate dish screen). `inventory.services.dish_food` finds or creates the household's food of a name; `add_dish` and `consume.add_prepared` store portions of it. There is no separate dish or custom ingredient model.
 - **Catalog recipes use catalog foods only** (checked when they are loaded); household recipes can also use the household's own foods.
 - **Stock, plan needs and the grocery list key a food as `f:<id>`** (`plans.coverage.stock_key`).
 

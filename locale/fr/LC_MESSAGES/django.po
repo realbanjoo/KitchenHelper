@@ -1304,9 +1304,6 @@ msgstr "Ajouter au stock"
 msgid "New food"
 msgstr "Nouvel aliment"
 
-msgid "Add a dish"
-msgstr "Ajouter un plat"
-
 msgid ""
 "A ready meal you bought, or something you cooked and want to keep track of."
 msgstr ""
@@ -1369,9 +1366,6 @@ msgstr "Pourquoi ? (facultatif)"
 
 msgid "No reason"
 msgstr "Sans raison"
-
-msgid "Dish"
-msgstr "Plat"
 
 msgid "Portions"
 msgstr "Portions"
@@ -1530,9 +1524,6 @@ msgstr "Aucun résultat."
 
 msgid "Add food that is not in the list"
 msgstr "Ajouter un aliment qui n'est pas dans la liste"
-
-msgid "Dishes you entered before"
-msgstr "Plats saisis précédemment"
 
 msgid "Did you mean …?"
 msgstr "Vouliez-vous dire … ?"
@@ -2524,3 +2515,9 @@ msgstr "Sombre"
 #, python-format
 msgid "Theme: %(name)s"
 msgstr "Thème : %(name)s"
+
+msgid "Portions (ready meals, leftovers)"
+msgstr "Portions (plats cuisinés, restes)"
+
+msgid "menu"
+msgstr "menu"

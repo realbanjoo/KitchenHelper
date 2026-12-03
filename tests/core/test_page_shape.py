@@ -77,7 +77,6 @@ def test_the_back_link_is_the_first_thing_on_every_sub_page_and_names_its_parent
             "Add to stock",
         ),
         hh("inventory:food_new", household): (hh("inventory:add", household), "Add to stock"),
-        hh("inventory:add_dish", household): (hh("inventory:add", household), "Add to stock"),
         hh("inventory:edit", household, item_id=stock_line.pk): (
             hh("inventory:stock", household),
             "Stock",

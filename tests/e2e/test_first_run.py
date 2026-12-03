@@ -51,7 +51,10 @@ def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_serve
     page.get_by_role("link", name="Create your first household").click()
     page.fill('input[name="name"]', "Casa Dupont")
     page.click('main button[type="submit"]')
+    expect(page).to_have_url(re.compile(r"/h/[0-9a-f-]+/stock/$"))  # a new household opens on Stock
     expect(page.get_by_role("heading", name="Casa Dupont")).to_be_visible()
+    page.get_by_role("link", name="More", exact=True).click()
+    page.get_by_role("link", name="Members").click()
     page.get_by_role("button", name="Create invite link").click()
     expect(page.locator("#invite-link")).to_have_value(re.compile(r"/join/"))
     expect(page.get_by_role("button", name="Copy link")).to_be_visible()
@@ -73,8 +76,9 @@ def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_serve
     page.set_viewport_size({"width": 1280, "height": 720})
 
     # Switch the interface to French from the menu.
-    page.locator("summary").click()
+    page.locator("details.menu > summary").click()
+    page.locator("details.submenu:has(.lang-form) > summary").click()
     page.get_by_role("button", name="Français").click()
-    page.locator("summary").click()
+    page.locator("details.menu > summary").click()
     expect(page.get_by_role("button", name="Se déconnecter")).to_be_visible()
     page.close()
