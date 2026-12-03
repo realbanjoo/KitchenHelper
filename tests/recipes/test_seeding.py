@@ -8,7 +8,7 @@ import pytest
 
 from catalog.github_source import DirectorySource
 from catalog.models import Food
-from catalog.seeding import seed_catalog
+from curation.seeding import seed_catalog
 from recipes.models import Recipe, RecipeIngredient, RecipeStep, RecipeTool
 from tests.helpers import recipe_output
 

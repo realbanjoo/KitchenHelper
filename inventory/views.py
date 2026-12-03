@@ -9,12 +9,10 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
 
 from catalog import matching
-from catalog import queries as catalog_queries
-from catalog.measures import MeasureType, StorageLocation
+from catalog.measures import LEVEL_CHOICES, LOCATION_LABELS, MeasureType, StorageLocation
 from catalog.models import Food, visible_foods
 from core.errors import DomainError
 from core.feedback import refuse
@@ -28,17 +26,13 @@ from inventory.defaults import (
     plain_decimal,
     suggest_shopped,
 )
-from inventory.forms import LEVEL_CHOICES, DiscardForm, MoveForm, StockEntryForm, UseForm
+from inventory.forms import DiscardForm, MoveForm, StockEntryForm, UseForm
 from inventory.models import DiscardReason, StockItem
 from inventory.search import Candidate, search_choices
+from recipes import working_set
+from suggestions import queries as suggestions
 
 MAX_SEARCH_LENGTH = 100
-LOCATION_LABELS = {
-    StorageLocation.FRIDGE: _lazy("Fridge"),
-    StorageLocation.FREEZER: _lazy("Freezer"),
-    StorageLocation.CELLAR: _lazy("Cellar"),
-    StorageLocation.PANTRY: _lazy("Pantry"),
-}
 
 
 class StockPageView(HouseholdPageView):
@@ -63,9 +57,6 @@ class StockListView(StockPageView):
         wanted = request.GET.get("where", "")
         where = wanted if wanted in {place.value for place in StorageLocation} else ""
         places = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
-        # Imported here: inventory never depends on recipes or plans at import time.
-        from suggestions import queries as suggestions
-
         return self.page(
             request,
             "inventory/stock.html",
@@ -100,8 +91,8 @@ class FoodsJsonView(HouseholdMemberRequiredMixin, View):
     """The household's saved food list for the phone: used foods, own foods and the essentials."""
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        foods = catalog_queries.working_set(self.household)
-        etag = f'"{catalog_queries.working_set_digest(foods)}"'
+        foods = working_set.working_set(self.household)
+        etag = f'"{working_set.working_set_digest(foods)}"'
         if request.headers.get("If-None-Match") == etag:
             response: HttpResponse = HttpResponseNotModified()
         else:

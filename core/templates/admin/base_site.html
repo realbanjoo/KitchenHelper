@@ -6,4 +6,4 @@
   <div id="site-name"><a href="{% url 'admin:index' %}">KitchenHelper · {% trans "Administration" %}</a></div>
   {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
 {% endblock %}
-{% block nav-global %}{% if user.is_superuser %}<a href="{% url 'admin:catalog_curation' %}">{% trans "Curation" %}</a>{% endif %}{% endblock %}
+{% block nav-global %}{% if user.is_superuser %}<a href="{% url 'curation:list' %}">{% trans "Curation" %}</a>{% endif %}{% endblock %}

@@ -12,11 +12,11 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from catalog.measures import MeasureType
+from catalog.measures import LOCATION_CHOICES, MeasureType
 from groceries.queries import GroceryLine, GroceryList, ToolLine, by_aisle, by_recipe
 from groceries.services import BoughtIngredient, ShoppingInput
 from inventory.defaults import Suggestion, plain_decimal
-from inventory.forms import LOCATION_CHOICES, amount_field
+from inventory.forms import amount_field
 
 GROUPS = ("aisle", "recipe")
 DEFAULT_GROUP = "aisle"

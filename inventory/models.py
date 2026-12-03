@@ -8,11 +8,10 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from catalog.measures import Level, MeasureType
-from catalog.models import LOCATION_CHOICES, Food, Tool
+from catalog.measures import LEVEL_CHOICES, LOCATION_CHOICES, MeasureType
+from catalog.models import Food, Tool
 from households.models import Household
 
-LEVEL_CHOICES = [(member.value, member.value.replace("_", " ").capitalize()) for member in Level]
 ZERO = Decimal(0)
 
 

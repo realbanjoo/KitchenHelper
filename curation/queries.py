@@ -5,9 +5,9 @@ from typing import Any
 
 from django.db.models import Count
 
-from catalog.curation import recipe_blockers
 from catalog.models import Food
 from core.i18n import normalize
+from curation.services import recipe_blockers
 from inventory.models import OwnedTool
 from recipes.models import Recipe, RecipeTool
 

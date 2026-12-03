@@ -38,7 +38,7 @@ def cheese(household: Any) -> Food:
 
 
 def test_only_admins_see_curation(client: Client, ana: Any, make_user: Callable[..., Any]) -> None:
-    url = reverse("admin:catalog_curation")
+    url = reverse("curation:list")
     assert client.get(url).status_code == 302  # to the sign-in page
     client.force_login(ana)
     assert client.get(url).status_code == 302
@@ -52,7 +52,7 @@ def test_list_tabs_show_custom_items(
     recipe = Recipe.objects.create(household=household, name_en="Gratin", **recipe_output())
     RecipeIngredient.objects.create(recipe=recipe, position=1, food=cheese, quantity=1)
     OwnedTool.objects.create(household=household, custom_name="Mandoline")
-    url = reverse("admin:catalog_curation")
+    url = reverse("curation:list")
 
     assert "Cheese" in admin_client.get(url).content.decode()
     assert "Gratin" in admin_client.get(url, {"tab": "recipes"}).content.decode()
@@ -62,7 +62,7 @@ def test_list_tabs_show_custom_items(
 
 
 def test_promote_previews_then_confirms(admin_client: Client, cheese: Food) -> None:
-    url = reverse("admin:catalog_curation_promote_food", args=[cheese.pk])
+    url = reverse("curation:promote_food", args=[cheese.pk])
     data = {
         "key": "cheese",
         "name_en": "Cheese",
@@ -85,7 +85,7 @@ def test_promote_previews_then_confirms(admin_client: Client, cheese: Food) -> N
 
 
 def test_promote_shows_a_refusal_as_a_form_error(admin_client: Client, cheese: Food) -> None:
-    url = reverse("admin:catalog_curation_promote_food", args=[cheese.pk])
+    url = reverse("curation:promote_food", args=[cheese.pk])
     response = admin_client.post(
         url,
         {
@@ -113,7 +113,7 @@ def test_merge_into_a_catalog_food_with_same_name_foods(
         unit="g",
         default_location="fridge",
     )
-    url = reverse("admin:catalog_curation_merge_food", args=[cheese.pk])
+    url = reverse("curation:merge_food", args=[cheese.pk])
     page = admin_client.get(url)
     assert page.status_code == 200
     response = admin_client.post(
@@ -137,7 +137,7 @@ def test_promote_recipe_page_lists_blockers_and_promotes(
 ) -> None:
     recipe = Recipe.objects.create(household=household, name_en="Gratin", **recipe_output())
     line = RecipeIngredient.objects.create(recipe=recipe, position=1, food=cheese, quantity=1)
-    url = reverse("admin:catalog_curation_promote_recipe", args=[recipe.pk])
+    url = reverse("curation:promote_recipe", args=[recipe.pk])
     assert "Food: Cheese" in admin_client.get(url).content.decode()
 
     line.food = flour
@@ -154,7 +154,7 @@ def test_promote_recipe_page_lists_blockers_and_promotes(
 
 def test_promote_tool_page(admin_client: Client, household: Any) -> None:
     OwnedTool.objects.create(household=household, custom_name="Mandoline")
-    url = reverse("admin:catalog_curation_promote_tool")
+    url = reverse("curation:promote_tool")
     assert admin_client.get(url).status_code == 404  # no name given
     post = {
         "name": "Mandoline",

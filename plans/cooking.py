@@ -24,12 +24,13 @@ from accounts.models import User
 from catalog.measures import MeasureType, StorageLocation
 from catalog.models import Food
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory import removal
 from inventory.consume import add_prepared, consume_food
 from inventory.defaults import format_quantity
 from inventory.errors import AlreadyOutError, ItemNotFoundError
 from inventory.models import StockItem
-from inventory.services import check_access, locked_item
+from inventory.services import locked_item
 from plans.coverage import stock_key, stock_of
 from plans.errors import InvalidEntryError
 from plans.models import MAX_PORTIONS, Kind, PlanEntry
@@ -331,7 +332,7 @@ def cook_entry(
     *, actor: User, household: Household, entry: PlanEntry, data: CookInput
 ) -> CookResult:
     """Apply what the cook agreed to, all or nothing."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = planned_entry(household, entry)
     recipe = _recipe_of(current)
     lines = {line.pk: line for line in _recipe_lines(recipe)}

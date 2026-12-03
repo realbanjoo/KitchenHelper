@@ -25,6 +25,7 @@ IMAGE_PACKAGES = [
     "plans",
     "groceries",
     "suggestions",
+    "curation",
     "backups",
 ]
 

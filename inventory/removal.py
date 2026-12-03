@@ -10,11 +10,11 @@ from django.utils.translation import gettext as _
 from accounts.models import User
 from catalog.measures import Level, MeasureType, step_down
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory.defaults import plain_decimal
 from inventory.errors import AlreadyOutError, InvalidQuantityError, NotEnoughStockError
 from inventory.models import DiscardReason, EventKind, StockItem
 from inventory.services import (
-    check_access,
     ensure_room_for_stock,
     locked_item,
     log_event,
@@ -35,7 +35,7 @@ def use_stock(
     A level item steps down one level and the line stays, even at "out" (Phase 5 reads it as
     "needs buying"). An amount line that reaches zero is removed.
     """
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = locked_item(household=household, item=item)
     name, unit = current.display_name, unit_of(current)
     if current.measure_type is MeasureType.LEVEL:
@@ -105,7 +105,7 @@ def move_stock(
 
     Moving part of a line splits it, so each part keeps its own place and expiry.
     """
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = locked_item(household=household, item=item)
     place = valid_location(location)
     name, unit = current.display_name, unit_of(current)
@@ -152,7 +152,7 @@ def move_stock(
 @transaction.atomic
 def discard_stock(*, actor: User, household: Household, item: StockItem, reason: str = "") -> None:
     """Throw a line away and record what, and why when the user said (waste is measured)."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     if reason and reason not in DiscardReason.values:
         raise InvalidQuantityError(_("Choose why it is being thrown away."))
     current = locked_item(household=household, item=item)

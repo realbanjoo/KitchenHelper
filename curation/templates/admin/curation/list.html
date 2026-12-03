@@ -24,8 +24,8 @@
                 <td>{{ food.stock_count }}</td>
                 <td>{{ food.line_count }}</td>
                 <td>
-                  <a href="{% url 'admin:catalog_curation_promote_food' food.pk %}">{% trans "Promote" %}</a> ·
-                  <a href="{% url 'admin:catalog_curation_merge_food' food.pk %}">{% trans "Merge into…" %}</a>
+                  <a href="{% url 'curation:promote_food' food.pk %}">{% trans "Promote" %}</a> ·
+                  <a href="{% url 'curation:merge_food' food.pk %}">{% trans "Merge into…" %}</a>
                 </td>
               </tr>
             {% endfor %}
@@ -43,7 +43,7 @@
               <td>{{ row.recipe.name_en }}</td>
               <td>{{ row.recipe.household.name }}</td>
               <td>{{ row.blockers|join:"; " }}</td>
-              <td>{% if not row.blockers %}<a href="{% url 'admin:catalog_curation_promote_recipe' row.recipe.pk %}">{% trans "Promote" %}</a>{% endif %}</td>
+              <td>{% if not row.blockers %}<a href="{% url 'curation:promote_recipe' row.recipe.pk %}">{% trans "Promote" %}</a>{% endif %}</td>
             </tr>
           {% empty %}
             <tr><td colspan="4">{% trans "No household has written a recipe." %}</td></tr>
@@ -57,7 +57,7 @@
           {% for tool in tools %}
             <tr>
               <td>{{ tool.name }}</td><td>{{ tool.owners }}</td><td>{{ tool.recipes }}</td>
-              <td><a href="{% url 'admin:catalog_curation_promote_tool' %}?name={{ tool.name|urlencode }}">{% trans "Promote" %}</a></td>
+              <td><a href="{% url 'curation:promote_tool' %}?name={{ tool.name|urlencode }}">{% trans "Promote" %}</a></td>
             </tr>
           {% empty %}
             <tr><td colspan="4">{% trans "No household has added a tool of its own." %}</td></tr>

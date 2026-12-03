@@ -20,7 +20,8 @@ from catalog.measures import MeasureType
 from catalog.models import Food, Tool, visible_foods
 from core.i18n import normalize, pick_name
 from households.models import Household
-from inventory.services import check_access, dish_food
+from households.services import require_member_or_admin
+from inventory.services import dish_food
 from recipes.errors import (
     InvalidRecipeError,
     LimitReachedError,
@@ -374,7 +375,7 @@ def _locked(household: Household, recipe: Recipe) -> Recipe:
 @transaction.atomic
 def create_recipe(*, actor: User, household: Household, data: RecipeInput) -> Recipe:
     """Create a custom recipe for the household."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     name = _validated_header(data)
     names = Names(household)
     lines, steps, tools = (
@@ -411,7 +412,7 @@ def update_recipe(
     *, actor: User, household: Household, recipe: Recipe, data: RecipeInput
 ) -> Recipe:
     """Replace a custom recipe's fields and lines. The recipe keeps its id."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = _locked(household, recipe)
     name = _validated_header(data)
     names = Names(household)
@@ -449,7 +450,7 @@ def update_recipe(
 @transaction.atomic
 def delete_recipe(*, actor: User, household: Household, recipe: Recipe) -> None:
     """Delete one of the household's custom recipes."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = _locked(household, recipe)
     current.delete()
     logger.info("recipe deleted", extra={"household_id": str(household.pk)})
@@ -494,7 +495,7 @@ def copy_to_household(*, actor: User, household: Household, recipe: Recipe) -> R
 
     The copy is written in the language in use now (decision D4); the original is untouched.
     """
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     try:
         source = Recipe.objects.get(
             Q(household__isnull=True) | Q(household=household), pk=recipe.pk

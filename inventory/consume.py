@@ -21,10 +21,10 @@ from accounts.models import User
 from catalog.measures import MeasureType
 from catalog.models import Food
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory.errors import InvalidQuantityError
 from inventory.models import EventKind, StockItem
 from inventory.services import (
-    check_access,
     ensure_room_for_stock,
     log_event,
     valid_location,
@@ -68,7 +68,7 @@ def consume_food(
     accepted_default: bool | None = None,
 ) -> Consumed:
     """Use ``amount`` of a food, earliest-expiring lines first. Never blocks."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     if food.household_id not in (None, household.pk):
         raise InvalidQuantityError(_("That item does not exist in this household."))
     if food.always_available:
@@ -134,7 +134,7 @@ def add_prepared(
     expiry_date: date | None,
 ) -> StockItem:
     """Store some of the food a recipe makes, with the recipe it came from (a new stock line)."""
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     if food.household_id not in (None, household.pk):
         raise InvalidQuantityError(_("That item does not exist in this household."))
     if MeasureType(food.measure_type) is MeasureType.LEVEL or food.always_available:

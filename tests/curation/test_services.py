@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from django.core.exceptions import PermissionDenied
 
-from catalog import curation
-from catalog.curation import CurationError
 from catalog.models import CatalogChange, Food, Tool
+from curation import services as curation
+from curation.services import CurationError
 from inventory.models import EventKind, OwnedTool, StockEvent, StockItem
 from plans.models import PlanEntry
 from recipes.models import Recipe, RecipeIngredient, RecipeTool

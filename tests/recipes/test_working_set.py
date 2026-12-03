@@ -6,12 +6,12 @@ from typing import Any
 import pytest
 from django.core.exceptions import ValidationError
 
-from catalog import queries
 from catalog.csv_io import FOOD_COLUMNS, CatalogFileError, export_foods, parse_foods
 from catalog.measures import MeasureType
 from catalog.models import Food
 from catalog.services import food_rows_from_db
 from inventory import services as inventory_services
+from recipes import working_set as queries
 
 pytestmark = pytest.mark.integration
 

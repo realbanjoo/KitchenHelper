@@ -10,8 +10,8 @@ from typing import Any
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from catalog.measures import LOCATION_CHOICES
 from inventory.defaults import format_quantity, plain_decimal
-from inventory.forms import LOCATION_CHOICES
 from plans.cooking import (
     DEFAULT_PLACE,
     MAX_STORED_ROWS,

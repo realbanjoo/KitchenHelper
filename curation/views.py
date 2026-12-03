@@ -12,14 +12,14 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from catalog import curation
-from catalog.curation import CurationError, CurationPreview
-from catalog.curation_queries import custom_food_groups, custom_recipes, custom_tool_names
-from catalog.forms import MergeFoodForm, PromoteFoodForm, PromoteRecipeForm, PromoteToolForm
 from catalog.models import CatalogChange, Food
+from curation import services as curation
+from curation.forms import MergeFoodForm, PromoteFoodForm, PromoteRecipeForm, PromoteToolForm
+from curation.queries import custom_food_groups, custom_recipes, custom_tool_names
+from curation.services import CurationError, CurationPreview
 from recipes.models import Recipe
 
-LIST_URL = "admin:catalog_curation"
+LIST_URL = "curation:list"
 DONE_MESSAGE = _(
     "Done. Export the catalog files (Foods, Tools, Recipes) to keep the repository in step."
 )
@@ -48,7 +48,7 @@ def curation_list(request: HttpRequest) -> HttpResponse:
     else:
         context["tab"] = "foods"
         context["groups"] = custom_food_groups()
-    return TemplateResponse(request, "admin/catalog/curation_list.html", context)
+    return TemplateResponse(request, "admin/curation/list.html", context)
 
 
 def _flow(
@@ -76,7 +76,7 @@ def _flow(
             form.add_error(None, str(error))
             shown = None
     context = _context(request, title, form=form, preview=shown, **(extra or {}))
-    return TemplateResponse(request, "admin/catalog/curation_form.html", context)
+    return TemplateResponse(request, "admin/curation/form.html", context)
 
 
 def _food(pk: int) -> Food:

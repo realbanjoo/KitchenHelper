@@ -21,6 +21,7 @@ from catalog.models import Tool
 from groceries import queries
 from groceries.errors import InvalidShoppingError, StaleListError
 from households.models import Household
+from households.services import require_member_or_admin
 from inventory import services as stock_services
 from inventory import tools as tool_services
 from inventory.defaults import format_quantity, is_default, level_label
@@ -133,7 +134,7 @@ def _renew_level(
 @transaction.atomic
 def record_shopping(*, actor: User, household: Household, data: ShoppingInput) -> ShoppingResult:
     """Apply what the user confirmed after shopping. Every line must still be on the list."""
-    stock_services.check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     if len(data.ingredients) + len(data.tools) > MAX_LINES:
         raise InvalidShoppingError(
             _("That is too many lines at once (the limit is %(max)d).") % {"max": MAX_LINES}

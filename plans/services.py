@@ -18,7 +18,7 @@ from accounts.models import User
 from core import clock
 from core.i18n import normalize
 from households.models import Household
-from inventory.services import check_access
+from households.services import require_member_or_admin
 from plans.errors import (
     AlreadyDoneError,
     EntryNotFoundError,
@@ -107,7 +107,7 @@ def planned_entry(household: Household, entry: PlanEntry) -> PlanEntry:
 
 @transaction.atomic
 def create_entry(*, actor: User, household: Household, data: EntryInput) -> PlanEntry:
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     fields = _validated(household, data)
     Household.objects.select_for_update().get(pk=household.pk)  # so two adds cannot both fit
     planned = PlanEntry.objects.filter(household=household, status=Status.PLANNED).count()
@@ -130,7 +130,7 @@ def create_entry(*, actor: User, household: Household, data: EntryInput) -> Plan
 def update_entry(
     *, actor: User, household: Household, entry: PlanEntry, data: EntryInput
 ) -> PlanEntry:
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     current = planned_entry(household, entry)
     fields = _validated(household, data)
     current.kind, current.recipe = fields.kind, fields.recipe
@@ -141,7 +141,7 @@ def update_entry(
 
 @transaction.atomic
 def delete_entry(*, actor: User, household: Household, entry: PlanEntry) -> None:
-    check_access(actor=actor, household=household)
+    require_member_or_admin(actor=actor, household=household)
     _locked(household, entry).delete()
     logger.info("plan item removed", extra={"household_id": str(household.pk)})
 
