@@ -87,7 +87,7 @@ def test_the_tools_page_has_one_toggle_per_tool(
 ) -> None:
     client.force_login(ana)
     page = client.get(inventory_url("tools", household)).content.decode()
-    assert 'aria-pressed="false"' in page and "I do not have this" in page
+    assert 'aria-pressed="false"' in page and "I do not have this" not in page  # state: aria only
 
 
 def test_back_links_keep_the_list_the_user_came_from(
@@ -152,4 +152,6 @@ def test_the_offline_note_is_what_describes_the_save_button(
     )
     client.force_login(ana)
     page = client.get(groceries_url("list", household)).content.decode()
-    assert 'aria-describedby="offline-note"' in page and 'id="offline-note"' in page
+    note = re.search(r'<p[^>]*id="offline-note"[^>]*>', page)
+    assert note is not None and 'role="status"' in note.group(0) and "data-text=" in note.group(0)
+    assert "aria-describedby" not in page.split("data-commit")[1].split(">")[0]  # only offline

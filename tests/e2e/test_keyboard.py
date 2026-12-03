@@ -77,7 +77,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     page.evaluate(
         "document.querySelectorAll('details.more-actions').forEach(d => { d.open = true; })"
     )
-    page.get_by_role("link", name="Edit").click()
+    page.get_by_role("link", name="Edit Wheat flour").click()
     page.fill('input[name="note"]', "opened")
     enter(page, 'input[name="note"]')
     expect(page.get_by_text("700 g", exact=True)).to_be_visible()
@@ -86,7 +86,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     page.evaluate(
         "document.querySelectorAll('details.more-actions').forEach(d => { d.open = true; })"
     )
-    page.get_by_role("link", name="Move", exact=True).click()
+    page.get_by_role("link", name="Move Wheat flour").click()
     page.select_option('select[name="location"]', "freezer")
     page.fill('input[name="portions"]', "100")
     enter(page, 'input[name="portions"]')

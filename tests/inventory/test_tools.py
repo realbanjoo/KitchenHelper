@@ -189,7 +189,6 @@ def test_each_tool_is_one_toggle_that_says_whether_you_have_it(
     page = client.get(url("tools", household)).content.decode()
     assert 'aria-pressed="true"' in page  # the pan is owned
     assert 'aria-pressed="false"' in page  # the pot is not
-    assert "I have this" in page and "I do not have this" in page
     assert 'name="owned" value="0"' in page and 'name="owned" value="1"' in page
     assert ">Remove tool<" in page
     assert "I have it" not in page and "I don't have it" not in page

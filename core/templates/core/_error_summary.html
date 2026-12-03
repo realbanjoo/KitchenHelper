@@ -4,7 +4,7 @@
   <ul>
     {% if error %}<li>{{ error }}</li>{% endif %}
     {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
-    {% for field in form %}{% for message in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ message }}</a></li>{% endfor %}{% endfor %}
+    {% for field in form.visible_fields %}{% for message in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ message }}</a></li>{% endfor %}{% endfor %}
   </ul>
 </div>
 {% endif %}
