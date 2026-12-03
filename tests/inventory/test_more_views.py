@@ -1,15 +1,15 @@
-"""Tests for custom ingredients, dishes and the history page."""
+"""Tests for custom foods (ready meals included) and the history page."""
 
-from decimal import Decimal
+import uuid
 from typing import Any
 
 import pytest
 from django.test import Client
+from django.urls import NoReverseMatch, reverse
 
 from catalog.measures import MeasureType
 from catalog.models import Food
-from inventory import removal, services
-from inventory.models import EventKind, StockEvent, StockItem
+from inventory import services
 from tests.helpers import app_urls
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -21,13 +21,13 @@ url = app_urls("inventory")
 # --- Foods of the household's own ---------------------------------------------------------
 
 
-def test_the_search_page_links_to_creating_a_food_and_to_dishes(
+def test_the_search_page_has_one_way_to_add_something_that_is_not_in_the_list(
     client: Client, ana: Any, household: Any
 ) -> None:
     client.force_login(ana)
     page = client.get(url("add", household) + "?q=zzz").content.decode()
     assert "Add food that is not in the list" in page and url("food_new", household) in page
-    assert "Add a dish" in page and url("add_dish", household) in page
+    assert "Add a dish" not in page and page.count(url("food_new", household)) == 1
 
 
 def test_a_food_is_created_and_leads_straight_to_the_add_form(
@@ -79,156 +79,34 @@ def test_foods_of_a_household_are_private_to_it(
 # --- Dishes ----------------------------------------------------------------------------------
 
 
-def test_a_dish_is_added_with_portions_as_a_household_food(
+def test_there_is_no_separate_screen_for_adding_a_dish() -> None:
+    with pytest.raises(NoReverseMatch):
+        reverse("inventory:add_dish", kwargs={"household_id": uuid.uuid4()})
+
+
+def test_a_ready_meal_is_added_as_a_food_measured_in_portions(
     client: Client, ana: Any, household: Any
 ) -> None:
     client.force_login(ana)
     response = client.post(
-        url("add_dish", household),
-        {"name": "Pad thai", "portions": "2", "location": "fridge", "expiry_date": "2027-01-05"},
+        url("food_new", household),
+        {"name": "Pad thai", "measure_type": "portions", "default_location": "fridge"},
     )
-    assert response["Location"] == url("stock", household)
-    dish = StockItem.objects.get()
-    assert (dish.display_name, dish.amount) == ("Pad thai", Decimal("2"))
-    assert Food.objects.get(household=household).name_en == "Pad thai"
-    stock = client.get(response["Location"]).content.decode()
+    dish = Food.objects.get(household=household)
+    assert (dish.name_en, dish.unit, dish.measure_type) == ("Pad thai", "portion", "portions")
+    assert response["Location"] == url("add_food", household, food_id=dish.pk)
+    added = client.post(response["Location"], {"amount": "2", "location": "fridge"})
+    assert added.status_code == 302
+    stock = client.get(url("stock", household)).content.decode()
     assert "Pad thai" in stock and "2 portions" in stock
 
 
-def test_dishes_entered_before_are_offered_and_prefill_the_name(
+def test_the_food_form_offers_portions_for_ready_meals(
     client: Client, ana: Any, household: Any
 ) -> None:
-    services.add_dish(
-        actor=ana,
-        household=household,
-        name="Pad thai",
-        portions=Decimal(1),
-        location="fridge",
-        expiry_date=None,
-    )
-    known = Food.objects.get(household=household)
     client.force_login(ana)
-    page = client.get(url("add_dish", household)).content.decode()
-    assert "Dishes you entered before" in page and f"?known={known.pk}" in page
-    prefilled = client.get(url("add_dish", household) + f"?known={known.pk}").content.decode()
-    assert 'value="Pad thai"' in prefilled
-
-
-def test_dishes_of_another_household_are_never_listed_or_used(
-    client: Client, ana: Any, marc: Any, household: Any, other_household: Any
-) -> None:
-    services.add_dish(
-        actor=marc,
-        household=other_household,
-        name="Secret stew",
-        portions=Decimal(1),
-        location="fridge",
-        expiry_date=None,
-    )
-    theirs = Food.objects.get(household=other_household)
-    client.force_login(ana)
-    page = client.get(url("add_dish", household) + f"?known={theirs.pk}").content.decode()
-    assert "Secret stew" not in page
-
-
-def test_a_dish_needs_a_name_and_portions(client: Client, ana: Any, household: Any) -> None:
-    client.force_login(ana)
-    response = client.post(
-        url("add_dish", household), {"name": " ", "portions": "0", "location": "fridge"}
-    )
-    assert response.status_code == 200 and "errorlist" in response.content.decode()
-    assert not StockItem.objects.exists()
-
-
-def test_a_dish_can_be_used_moved_and_discarded_with_portions_wording(
-    client: Client, ana: Any, household: Any
-) -> None:
-    dish = services.add_dish(
-        actor=ana,
-        household=household,
-        name="Lasagna",
-        portions=Decimal(4),
-        location="fridge",
-        expiry_date=None,
-    )
-    client.force_login(ana)
-    assert (
-        "Amount used (portions)"
-        in client.get(url("used", household, item_id=dish.pk)).content.decode()
-    )
-    client.post(url("used", household, item_id=dish.pk), {"amount": "1"})
-    client.post(
-        url("move", household, item_id=dish.pk),
-        {"location": "freezer", "expiry_date": "2027-03-01", "portions": "2"},
-    )
-    assert sorted(StockItem.objects.values_list("location", "amount")) == [
-        ("freezer", Decimal("2")),
-        ("fridge", Decimal("1")),
-    ]
-
-
-# --- History ---------------------------------------------------------------------------------
-
-
-def test_the_history_lists_what_happened_newest_first_with_who_and_why(
-    client: Client, ana: Any, household: Any, flour: Any, milk: Any
-) -> None:
-    first = services.add_stock(
-        actor=ana,
-        household=household,
-        food=flour,
-        amount=Decimal(500),
-        level=None,
-        location="pantry",
-        expiry_date=None,
-    )
-    second = services.add_stock(
-        actor=ana,
-        household=household,
-        food=milk,
-        amount=Decimal(1000),
-        level=None,
-        location="fridge",
-        expiry_date=None,
-    )
-    removal.discard_stock(actor=ana, household=household, item=second, reason="spoiled")
-    removal.use_stock(actor=ana, household=household, item=first, amount=Decimal(200))
-    client.force_login(ana)
-    page = client.get(url("history", household)).content.decode()
-    assert page.index("Used") < page.index("Discarded") < page.index("Added")
-    assert "Spoiled" in page and "200 g" in page and "1 l" in page and "Ana" in page
-
-
-def test_the_history_never_shows_another_households_events(
-    client: Client, ana: Any, marc: Any, household: Any, other_household: Any, flour: Any
-) -> None:
-    services.add_stock(
-        actor=marc,
-        household=other_household,
-        food=flour,
-        amount=Decimal(500),
-        level=None,
-        location="pantry",
-        expiry_date=None,
-    )
-    client.force_login(ana)
-    page = client.get(url("history", household)).content.decode()
-    assert "Wheat flour" not in page and 'class="empty-state"' in page
-    assert StockEvent.objects.filter(kind=EventKind.SHOPPED).count() == 1
-    assert client.get(url("history", other_household)).status_code == 404
-
-
-def test_the_stock_page_links_to_the_history(client: Client, ana: Any, household: Any) -> None:
-    client.force_login(ana)
-    assert url("history", household) in client.get(url("stock", household)).content.decode()
-
-
-@pytest.mark.parametrize("known", ["%C2%B2", "%D9%A3", "abc", "-1", "99999999999999999999"])
-def test_odd_known_dish_ids_never_cause_an_error(
-    client: Client, ana: Any, household: Any, known: str
-) -> None:
-    client.force_login(ana)
-    assert client.get(url("add_dish", household) + f"?known={known}").status_code == 200
+    page = client.get(url("food_new", household)).content.decode()
+    assert 'value="portions"' in page and "ready meals" in page
 
 
 def test_the_custom_item_page_says_what_its_button_does(

@@ -34,7 +34,7 @@ ROUTES: dict[str, Kept] = {
     "accounts:password_reset_complete": NEITHER,
     "households:list": BOTH,
     "households:create": NEITHER,
-    "households:detail": NEITHER,  # redirects to a tab
+    "households:detail": NEITHER,  # the members page, under the More tab
     "households:more": BOTH,
     "households:invite": NEITHER,
     "households:leave": NEITHER,
@@ -51,7 +51,6 @@ ROUTES: dict[str, Kept] = {
     "inventory:move": BOTH,
     "inventory:discard": BOTH,
     "inventory:food_new": BOTH,
-    "inventory:add_dish": BOTH,
     "inventory:food_review": NEITHER,  # the review is never kept: it must be fresh
     "inventory:history": BOTH,
     "inventory:tools": BOTH,

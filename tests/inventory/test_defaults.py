@@ -13,7 +13,6 @@ from inventory.defaults import (
     format_portions,
     format_quantity,
     level_label,
-    suggest_dish,
     suggest_shopped,
 )
 
@@ -135,12 +134,3 @@ def test_without_a_shelf_life_there_is_no_suggested_expiry() -> None:
 
 def test_shelf_life_crosses_month_and_leap_year_ends() -> None:
     assert suggest(default_shelf_life_days=60, today=date(2027, 12, 31)).expiry == date(2028, 2, 29)  # type: ignore[attr-defined]
-
-
-def test_a_dish_suggestion_is_one_portion_in_the_fridge_with_no_date() -> None:
-    suggestion = suggest_dish()
-    assert (suggestion.amount, suggestion.location, suggestion.expiry) == (
-        Decimal(1),
-        StorageLocation.FRIDGE,
-        None,
-    )

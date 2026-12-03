@@ -6,7 +6,7 @@
   {% if user.is_authenticated %}
     {% if already_member %}
       <p>{% trans "You are already a member of this household." %}</p>
-      <p><a class="button" href="{% url 'households:detail' household_id=household.pk %}">{% trans "Open the household" %}</a></p>
+      <p><a class="button" href="{% url 'inventory:stock' household_id=household.pk %}">{% trans "Open the household" %}</a></p>
     {% else %}
       <form method="post">
         {% csrf_token %}

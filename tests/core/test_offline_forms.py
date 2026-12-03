@@ -128,12 +128,6 @@ def test_a_food_of_your_own_can_be_created_offline(
     assert has_fields(page) and 'name="kh_create"' in page and "data-label-from" in page
 
 
-def test_a_dish_can_be_added_offline(client: Client, ana: Any, household: Any) -> None:
-    client.force_login(ana)
-    page = client.get(inventory("add_dish", household)).content.decode()
-    assert has_fields(page) and 'name="kh_create"' in page and "data-label-from" in page
-
-
 def test_forms_that_create_or_manage_people_stay_online_only(
     client: Client, ana: Any, household: Any, stock_line: Any
 ) -> None:

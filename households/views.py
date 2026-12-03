@@ -63,7 +63,7 @@ class HouseholdCreateView(LoginRequiredMixin, FormView):
             creator=_user(self.request), name=form.cleaned_data["name"]
         )
         messages.success(self.request, _("Household created."))
-        return redirect("households:detail", household_id=household.pk)
+        return redirect("inventory:stock", household_id=household.pk)
 
 
 class HouseholdDetailView(HouseholdMemberRequiredMixin, TemplateView):
@@ -247,7 +247,7 @@ class JoinView(View):
             messages.error(request, str(error))
             return self._render(request, token)
         messages.success(request, _("You joined the household."))
-        return redirect("households:detail", household_id=membership.household_id)
+        return redirect("inventory:stock", household_id=membership.household_id)
 
     def _sign_up(self, request: HttpRequest, token: str) -> HttpResponse:
         form = InviteSignUpForm(request.POST)
@@ -269,5 +269,5 @@ class JoinView(View):
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, _("Welcome! You joined the household."))
         return HttpResponseRedirect(
-            reverse("households:detail", kwargs={"household_id": membership.household_id})
+            reverse("inventory:stock", kwargs={"household_id": membership.household_id})
         )

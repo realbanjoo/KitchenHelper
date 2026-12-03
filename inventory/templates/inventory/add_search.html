@@ -35,6 +35,5 @@
   </div>
   <div class="actions">
     <a class="button secondary" href="{% url 'inventory:food_new' household_id=household.pk %}">{% trans "Add food that is not in the list" %}</a>
-    <a class="button secondary" href="{% url 'inventory:add_dish' household_id=household.pk %}">{% trans "Add a dish" %}</a>
   </div>
 {% endblock %}

@@ -105,9 +105,13 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
 
     # A dish: Enter in its name adds it.
     page.get_by_role("link", name="Add to stock").click()
-    page.get_by_role("link", name="Add a dish").click()
+    page.get_by_role("link", name="Add food that is not in the list").click()
     page.fill('input[name="name"]', "Pad thai")
+    page.select_option('select[name="measure_type"]', "portions")
     enter(page, 'input[name="name"]')
+    expect(page.get_by_role("heading", name="Add Pad thai")).to_be_visible()
+    page.fill('input[name="amount"]', "2")
+    enter(page, 'input[name="amount"]')
     expect(page.get_by_text("Pad thai", exact=True)).to_be_visible()
 
     # Tools: Enter adds a custom tool.

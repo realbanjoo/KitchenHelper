@@ -118,11 +118,6 @@ def suggest_shopped(
     return Suggestion(amount, level, StorageLocation(default_location), expiry)
 
 
-def suggest_dish() -> Suggestion:
-    """Defaults for a dish: one portion in the fridge, no date (it is entered by hand)."""
-    return Suggestion(Decimal(1), None, StorageLocation.FRIDGE, None)
-
-
 def is_default(
     suggestion: Suggestion,
     *,
