@@ -1,16 +1,18 @@
 // Keep the pages one tap away ready for when there is no signal. The service worker saves every
 // page fetched this way. Quiet: idle time only, a few pages at a time, never in data-saver mode.
 (function () {
-  if (!document.body.hasAttribute('data-prefetch') || !navigator.onLine) { return; }
-  if (!/^\/h\/[0-9a-f-]{36}\//.test(location.pathname)) { return; }
-  if (navigator.connection && navigator.connection.saveData) { return; }
-
   var ID = '[0-9a-f-]{36}';
   var WANTED = new RegExp(
     '^/households/$|^/sync/$|^/h/' + ID + '/(' +
     '(stock|recipes|plan|groceries|tools|more)/|stock/history/|recipes/\\d+/|' +
     'stock/\\d+/(used|move|discard)/|stock/add/|stock/food/new/|stock/dish/new/|stock/\\d+/edit/|plan/add/|plan/\\d+/(cook|remove|edit)/|recipes/new/|recipes/\\d+/(edit|delete)/)$|^/h/' + ID + '/foods\\.json$'
   );
+  window.khPrefetchWanted = WANTED; // read by tests/core/test_offline_routes.py
+
+  if (!document.body.hasAttribute('data-prefetch') || !navigator.onLine) { return; }
+  if (!/^\/h\/[0-9a-f-]{36}\//.test(location.pathname)) { return; }
+  if (navigator.connection && navigator.connection.saveData) { return; }
+
   var MAX_PAGES = 120;
   var FRESH_MS = 15 * 60 * 1000;
   var PARALLEL = 2;
