@@ -73,13 +73,17 @@
       if (event.key !== 'Escape' || !menu.open) { return; }
       // A choice list that is open closes first, and keeps the focus on its own row.
       var openSub = menu.querySelector('details.submenu[open]');
-      if (openSub) {
+      if (openSub && openSub.contains(document.activeElement)) {
         openSub.open = false;
         openSub.querySelector('summary').focus();
         return;
       }
       menu.open = false;
       menu.querySelector(':scope > summary').focus();
+    });
+    // Tabbing out of the menu closes it, so the open panel never covers the page being reached.
+    menu.addEventListener('focusout', function (event) {
+      if (menu.open && event.relatedTarget && !menu.contains(event.relatedTarget)) { menu.open = false; }
     });
     // One choice list at a time.
     menu.querySelectorAll('details.submenu').forEach(function (sub) {

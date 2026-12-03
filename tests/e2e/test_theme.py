@@ -82,7 +82,7 @@ def test_the_choice_works_offline_and_from_the_keyboard(browser: Browser, live_s
     page.keyboard.press("Enter")
     assert paper(page) == PAPER_DARK
     page.keyboard.press("Escape")  # the submenu closes first and keeps the focus
-    assert not page.locator("details.submenu").first.evaluate("m => m.open")
+    assert not page.locator("details.submenu:has(.theme-form)").evaluate("m => m.open")
     assert page.locator("details.menu").evaluate("m => m.open")
     assert page.evaluate("document.activeElement.textContent.includes('Theme')")
     page.keyboard.press("Escape")  # then the menu
@@ -175,3 +175,18 @@ def test_the_submenus_have_their_own_icons_hidden_from_screen_readers(
         page.locator(summary).inner_text().strip() for summary in (LANGUAGE_SUMMARY, THEME_SUMMARY)
     }
     assert names == {"Language", "Theme"}
+
+
+def test_tabbing_out_closes_the_menu_and_escape_follows_the_focus(
+    browser: Browser, live_server: Any
+) -> None:
+    page = open_login(browser, live_server, "light")
+    open_submenu(page, THEME_SUMMARY)
+    page.locator(LANGUAGE_SUMMARY).focus()  # focus is on another row than the open choice list
+    page.keyboard.press("Escape")
+    assert not page.locator("details.menu").evaluate("m => m.open")  # the whole menu closes
+    page.locator(MENU_BUTTON).click()
+    page.locator(THEME_SUMMARY).click()  # collapse its list: the Theme row is now the last stop
+    page.locator(THEME_SUMMARY).focus()
+    page.keyboard.press("Tab")  # on into the page
+    assert not page.locator("details.menu").evaluate("m => m.open")

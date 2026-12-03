@@ -161,8 +161,8 @@ a { color: var(--link); }
   .menu-panel .menu-mobile-only { display: flex !important; }
 }
 .menu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu summary { list-style: none; } /* also the nested ones (Firefox draws its marker through list-style) */
 .menu summary::-webkit-details-marker { display: none; }
-.menu summary { list-style: none; }
 .menu > summary::after { content: "▾"; content: "▾" / ""; font-size: 0.8em; }
 .menu-panel {
   position: absolute; right: 0; top: 100%; z-index: 5; min-width: 13rem; padding: var(--space-2);
@@ -180,7 +180,7 @@ a { color: var(--link); }
 /* Language and Theme: a collapsed row with an icon; its choices open indented below it. */
 .submenu > summary { gap: var(--space-3); }
 .submenu > summary::after { content: "▸"; content: "▸" / ""; margin-left: auto; font-size: 0.8em; }
-.submenu[open] > summary::after { content: "▾"; content: "▾" / ""; }
+.submenu[open] > summary::after { content: "▾"; content: "▾" / ""; transform: none; }
 .submenu .inline-form .menu-item { padding-left: calc(var(--space-3) + 20px + var(--space-3)); }
 .icon { flex: none; }
 .menu-label { margin: var(--space-2) var(--space-3) 0; font-size: 0.8rem; color: var(--muted); }

@@ -60,7 +60,10 @@
     var form = button.form;
     var status = form && form.querySelector('[data-theme-status]');
     if (status && form.dataset.status) {
-      status.textContent = form.dataset.status.replace('@name@', button.textContent.trim());
+      // Cleared first, so choosing the same theme again is read out again.
+      status.textContent = '';
+      var text = form.dataset.status.replace('@name@', button.textContent.trim());
+      setTimeout(function () { status.textContent = text; }, 50);
     }
   }
 
