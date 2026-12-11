@@ -101,8 +101,10 @@ def test_the_frame_rail_and_pane_follow_the_screen_width(
         assert listing["x"] + listing["width"] <= pane["x"] + 1, width
         assert pane["x"] + pane["width"] <= rail["x"] + 1, width  # the rail is on the right
         layout = box(page, ".layout")
-        assert layout["width"] <= 88 * 16 + 1, width  # the frame stops at 88 rem
-        assert layout["x"] > 0 if width > 1500 else True
+        # no side margins: the page and the header reach the screen edges (only the gutter is left)
+        assert layout["x"] <= 32 and layout["x"] + layout["width"] >= width - 32, width
+        header = box(page, ".site-header .wrap")
+        assert header["x"] <= 1 and header["width"] >= width - 1, width
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
         )

@@ -96,7 +96,7 @@ Phones and tablets are exactly as before: every wide-screen rule starts at `min-
 |---|---|
 | Phone, under 48 rem | One column, tabs at the bottom |
 | Tablet, 48 rem and up | Content width 56 rem, tabs in a row under the header, two columns of cards |
-| Desktop, 64 rem and up | Frame up to 88 rem (header and page share it). Side menu with an icon per tab, 13 rem. Recipe cards in a denser grid |
+| Desktop, 64 rem and up | No width cap: header and page fill the screen, with only the 16 px gutter at the edges. Side menu with an icon per tab, 13 rem. Recipe cards in a denser grid |
 | Wide desktop, 80 rem and up | Stock and Plan add a right rail ("Use soon") |
 
 - **Stock and Plan are master-detail from 64 rem.** The list on the left keeps what the card shows (name, amount, place, expiry badge, source, Use and Cook with this; for the plan the kind, portions, shortage and missing tool lines). The detail pane holds the actions (Move, Edit, Throw away; Cooked, Edit, Remove). The chosen row is outlined and has `aria-current`.
