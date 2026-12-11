@@ -284,3 +284,12 @@ def test_the_detail_has_a_facts_strip_for_wide_screens(
     assert "<dd>30</dd><dt>Cooking (min)</dt>" in strip
     assert "<dd>2</dd><dt>Keeps (days)</dt>" in strip
     assert "<dt>Ingredients</dt>" in strip
+
+
+def test_a_field_error_in_the_recipe_form_is_linked_to_its_input(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.post(url("create", household), {"name": "", "servings": "4"}).content.decode()
+    assert 'aria-describedby="id_name_error"' in page
+    assert 'id="id_name_error"' in page

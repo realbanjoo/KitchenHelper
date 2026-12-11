@@ -1,6 +1,6 @@
 # Design direction (built)
 
-Status: sections 3.1 to 3.5 are built. UX round 1 (see the UX improvements plan in git history at `7fce456`): stock cards show Use and keep Move, Edit and Throw away under "More"; the grocery list has a sticky bar with a live "N of M ticked" count and Untick all; failed forms show one focusable summary linking to the fields; the menu closes on an outside tap or Escape; tools are one "I have this" toggle; history is grouped by day. Known gaps, left on purpose: the bar has five tabs and fits at 320 px only with small type; Tools and Members now sit under a "More" tab (Stock, Recipes, Plan, Groceries, More); the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows field errors inside the label instead of linked with `aria-describedby`; on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
+Status: sections 3.1 to 3.5 are built. UX round 1 (see the UX improvements plan in git history at `7fce456`): stock cards show Use and keep Move, Edit and Throw away under "More"; the grocery list has a sticky bar with a live "N of M ticked" count and Untick all; failed forms show one focusable summary linking to the fields; the menu closes on an outside tap or Escape; tools are one "I have this" toggle; history is grouped by day. Known gaps, left on purpose: the bar has five tabs and fits at 320 px only with small type; Tools and Members now sit under a "More" tab (Stock, Recipes, Plan, Groceries, More); the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
 
 Written with the `frontend-design-direction`, `design-system` and `make-interfaces-feel-better` skills.
 The `taste` skill is about music videos and was not used beyond its rule: decide the direction first.
@@ -125,5 +125,5 @@ Decisions from the review, so the next change follows them:
 - The focus ring is the brand green (a lighter green in dark mode), not browser blue.
 - "Use soon" shows three items and two ideas, the rest sit under "Show N more".
 - Every page below a tab or a list starts with a back link, including New household and Reset your password.
-- Still open: field errors in the recipe form are not linked with `aria-describedby`; French typography puts a space before a colon, which the shared "expires …: …" string does not do yet.
+- Field errors are linked to their input with `aria-describedby` (Django adds it, and the error list carries the matching id). A test covers the recipe form. The shared "expires …: …" line is one translatable string, so French can put a space before the colon.
 
