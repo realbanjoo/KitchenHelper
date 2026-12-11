@@ -65,7 +65,9 @@ def test_the_stock_page_shows_the_same_card_and_a_cook_with_this_link_on_soon_li
     client.force_login(ana)
     page = client.get(inventory("stock", household)).content.decode()
     assert "Use soon" in page and "Custard" in page
-    assert page.count("Cook with this") == 1  # milk only: the onion expires in 20 days
+    # milk only (the onion expires in 20 days): on its line, and again in the detail pane that
+    # shows the first line on a wide screen
+    assert page.count("Cook with this") == 2
     assert f"?use=f:{expiring['milk'].pk}#use-soon" in page
 
 

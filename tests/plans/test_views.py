@@ -65,7 +65,9 @@ def test_an_empty_plan_explains_itself_and_offers_the_next_step(
     client.force_login(ana)
     page = client.get(url("plan", household)).content.decode()
     assert "Nothing planned yet" in page and url("add", household) in page
-    assert 'class="tabs"' in page and re.search(r'aria-current="page">Plan</a>', page)
+    assert 'class="tabs"' in page and re.search(
+        r'aria-current="page">(<span class="tab-icon">.*?</span>)?Plan</a>', page, re.S
+    )
 
 
 def test_planned_items_show_in_the_order_added_with_what_is_short_and_missing(
@@ -366,3 +368,33 @@ def test_removing_a_planned_recipe_says_what_changes_and_offers_to_add_it_back(
     done = client.post(url("delete", household, entry_id=entry.pk), follow=True).content.decode()
     assert "Removed from the plan." in done
     assert f"recipe={bread.pk}" in done and ">Add it back<" in done
+
+
+# --- The detail pane beside the list (wide screens) ------------------------------------------
+
+
+def test_the_plan_pane_shows_the_first_item_unless_item_names_another(
+    client: Client, ana: Any, household: Any, bread: Recipe
+) -> None:
+    first = planned(household, bread)
+    second = planned(household, None, title="Pizza")
+    client.force_login(ana)
+    page = client.get(url("plan", household)).content.decode()
+    assert f'data-item="{first.pk}"' in page.split('id="plan-pane"')[1][:200]
+    chosen = client.get(url("plan", household) + f"?item={second.pk}").content.decode()
+    pane = chosen.split('id="plan-pane"')[1].split("</section>")[0]
+    assert "Pizza" in pane and "Pain de campagne" not in pane
+
+
+def test_the_plan_fragment_is_the_pane_alone_and_stays_in_the_household(
+    client: Client, ana: Any, marc: Any, household: Any, other_household: Any, bread: Recipe
+) -> None:
+    mine = planned(household, bread)
+    foreign = planned(other_household, None, title="Foreign dish")
+    client.force_login(ana)
+    fragment = client.get(url("plan", household) + f"?item={mine.pk}&fragment=1")
+    assert fragment.status_code == 200 and "<html" not in fragment.content.decode()
+    assert "Cooked" in fragment.content.decode() and "Remove" in fragment.content.decode()
+    assert client.get(url("plan", household) + f"?item={foreign.pk}&fragment=1").status_code == 404
+    page = client.get(url("plan", household) + f"?item={foreign.pk}").content.decode()
+    assert "Foreign dish" not in page

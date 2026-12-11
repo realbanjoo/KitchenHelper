@@ -129,7 +129,11 @@ def _makes_text(recipe: Recipe, base: int, wanted: int, language: str) -> str:
     food = recipe.output_food
     measure = MeasureType(food.measure_type)
     amount = tidy_amount(measure, scale_amount(recipe.output_amount, base, wanted))
-    return f"{format_quantity(measure, amount, None)} · {food.name_for(language)}"
+    quantity = format_quantity(measure, amount, None)
+    name = food.name_for(language)
+    if name == recipe.name_for(language):
+        return quantity
+    return f"{quantity} · {name}"
 
 
 def recipe_detail(

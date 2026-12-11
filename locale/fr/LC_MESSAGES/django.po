@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:33+0000\n"
+"POT-Creation-Date: 2026-12-11 20:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -170,8 +170,8 @@ msgid ""
 "Enter your email address and we will send you a link to choose a new "
 "password."
 msgstr ""
-"Saisissez votre adresse e-mail et nous vous enverrons un lien pour choisir un"
-" nouveau mot de passe."
+"Saisissez votre adresse e-mail et nous vous enverrons un lien pour choisir "
+"un nouveau mot de passe."
 
 msgid "Send the reset link"
 msgstr "Envoyer le lien de réinitialisation"
@@ -273,6 +273,419 @@ msgstr ""
 msgid "This row has the wrong number of fields."
 msgstr "Cette ligne n’a pas le bon nombre de champs."
 
+msgid "CSV file"
+msgstr "Fichier CSV"
+
+msgid "Update entries that already exist"
+msgstr "Mettre à jour les entrées qui existent déjà"
+
+msgid "Leave this off to add new entries only."
+msgstr "Laissez décoché pour ajouter seulement les nouvelles entrées."
+
+msgid "Invalid catalog file name."
+msgstr "Nom de fichier de catalogue invalide."
+
+#, python-format
+msgid "%(name)s was not found in the catalog folder."
+msgstr "%(name)s est introuvable dans le dossier du catalogue."
+
+msgid "Could not reach GitHub."
+msgstr "Impossible de joindre GitHub."
+
+msgid ""
+"GitHub refused the access token (expired, or no read access to the contents)."
+msgstr ""
+"GitHub a refusé le jeton d’accès (expiré, ou sans accès en lecture au "
+"contenu)."
+
+#, python-format
+msgid "%(name)s was not found, or the token cannot see the repository."
+msgstr "%(name)s est introuvable, ou le jeton ne voit pas le dépôt."
+
+#, python-format
+msgid "GitHub answered with status %(status)d."
+msgstr "GitHub a répondu avec le statut %(status)d."
+
+msgid "KH_CATALOG_GITHUB_REPO must look like owner/name."
+msgstr "KH_CATALOG_GITHUB_REPO doit avoir la forme propriétaire/nom."
+
+msgid "Fridge"
+msgstr "Réfrigérateur"
+
+msgid "Freezer"
+msgstr "Congélateur"
+
+msgid "Cellar"
+msgstr "Cave"
+
+msgid "Pantry"
+msgstr "Placard"
+
+msgid "Full"
+msgstr "Plein"
+
+msgid "A lot left"
+msgstr "Il en reste beaucoup"
+
+msgid "A bit left"
+msgstr "Il en reste un peu"
+
+msgid "Almost empty"
+msgstr "Presque vide"
+
+msgid "Out"
+msgstr "Épuisé"
+
+msgid "Produce"
+msgstr "Fruits et légumes"
+
+msgid "Bakery"
+msgstr "Boulangerie"
+
+msgid "Meat and fish"
+msgstr "Viandes et poissons"
+
+msgid "Dairy and eggs"
+msgstr "Produits laitiers et œufs"
+
+msgid "Dry goods"
+msgstr "Épicerie"
+
+msgid "Drinks"
+msgstr "Boissons"
+
+msgid "Frozen"
+msgstr "Surgelés"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "Empty for a catalog food; set for a food only this household sees."
+msgstr ""
+"Vide pour un aliment du catalogue ; renseigné pour un aliment que seul ce "
+"foyer voit."
+
+msgid "key"
+msgstr "clé"
+
+msgid "Stable identifier used by recipes and catalog files. Never change it."
+msgstr ""
+"Identifiant stable utilisé par les recettes et les fichiers du catalogue. Ne "
+"le changez jamais."
+
+msgid "English name"
+msgstr "Nom en anglais"
+
+msgid "French name"
+msgstr "Nom en français"
+
+msgid "measured by"
+msgstr "mesuré en"
+
+msgid "unit"
+msgstr "unité"
+
+msgid "usual storage place"
+msgstr "lieu de rangement habituel"
+
+msgid "usual shelf life (days)"
+msgstr "durée de conservation habituelle (jours)"
+
+msgid "usual pack size"
+msgstr "taille de paquet habituelle"
+
+msgid "always available"
+msgstr "toujours disponible"
+
+msgid "Always at hand (like water): never on a grocery list or in stock."
+msgstr ""
+"Toujours sous la main (comme l’eau) : jamais sur une liste de courses ni en "
+"stock."
+
+msgid "aisle"
+msgstr "rayon"
+
+msgid "essential"
+msgstr "essentiel"
+
+msgid "A common food every phone keeps in its saved list, so it works offline."
+msgstr ""
+"Un aliment courant que chaque téléphone garde dans sa liste enregistrée, "
+"pour fonctionner hors ligne."
+
+msgid "The household said this is not a catalog food: do not ask again."
+msgstr ""
+"Le foyer a indiqué que ce n’est pas un aliment du catalogue : ne plus le "
+"demander."
+
+msgid "Empty for a catalog tool; set for a tool only this household sees."
+msgstr ""
+"Vide pour un outil du catalogue ; renseigné pour un outil que seul ce foyer "
+"voit."
+
+#, python-format
+msgid ""
+"%(name)s: %(added)d added, %(existing)d already there, %(invalid)d invalid "
+"rows"
+msgstr ""
+"%(name)s : %(added)d ajoutés, %(existing)d déjà présents, %(invalid)d lignes "
+"invalides"
+
+#, python-format
+msgid "  line %(line)d, %(field)s: %(message)s"
+msgstr "  ligne %(line)d, %(field)s : %(message)s"
+
+#, python-format
+msgid "seeding failed: %(reason)s"
+msgstr "échec de l'initialisation : %(reason)s"
+
+msgid "Import CSV"
+msgstr "Importer un CSV"
+
+msgid "Fetch the starter catalog now"
+msgstr "Récupérer le catalogue de départ maintenant"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid ""
+"Choose a CSV file with the same columns as an export. A file with any error "
+"changes nothing."
+msgstr ""
+"Choisissez un fichier CSV avec les mêmes colonnes qu’un export. Un fichier "
+"contenant une erreur ne modifie rien."
+
+msgid "Check the file"
+msgstr "Vérifier le fichier"
+
+msgid "Import now"
+msgstr "Importer maintenant"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "new"
+msgstr "nouveaux"
+
+msgid "already in the catalog"
+msgstr "déjà dans le catalogue"
+
+msgid "If this looks right, choose “Import now”."
+msgstr "Si cela vous semble correct, choisissez « Importer maintenant »."
+
+msgid "Problems found"
+msgstr "Problèmes trouvés"
+
+msgid "Line"
+msgstr "Ligne"
+
+msgid "Field"
+msgstr "Champ"
+
+msgid "Problem"
+msgstr "Problème"
+
+msgid "Not allowed"
+msgstr "Accès refusé"
+
+msgid ""
+"You cannot do that, or you tried too many times. Wait a little and try again."
+msgstr ""
+"Vous ne pouvez pas faire cela, ou vous avez essayé trop de fois. Patientez "
+"un peu puis réessayez."
+
+msgid "Back to the start"
+msgstr "Retour à l’accueil"
+
+msgid "Page not found"
+msgstr "Page introuvable"
+
+msgid "This page does not exist, or you do not have access to it."
+msgstr "Cette page n’existe pas, ou vous n’y avez pas accès."
+
+msgid "Something went wrong"
+msgstr "Un problème est survenu"
+
+msgid ""
+"The problem is on our side and your data is safe. Please try again in a "
+"minute."
+msgstr ""
+"Le problème vient de notre côté et vos données sont en sécurité. Réessayez "
+"dans une minute."
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Curation"
+msgstr "Curation"
+
+msgid "Skip to content"
+msgstr "Aller au contenu"
+
+msgid "Main navigation"
+msgstr "Navigation principale"
+
+msgid "Households"
+msgstr "Foyers"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "menu"
+msgstr "menu"
+
+msgid "Admin"
+msgstr "Administration"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Theme"
+msgstr "Thème"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "Thème : %(name)s"
+
+msgid "System"
+msgstr "Système"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+#, python-format
+msgid "You are offline. Showing the copy saved %(time)s."
+msgstr "Vous êtes hors ligne. Voici la copie enregistrée %(time)s."
+
+msgid "You are offline. Showing the last saved copy."
+msgstr "Vous êtes hors ligne. Voici la dernière copie enregistrée."
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Hide"
+msgstr "Masquer"
+
+msgid "Copied"
+msgstr "Copié"
+
+msgid "1 change waiting to be sent · Review"
+msgstr "1 modification en attente d'envoi · Voir"
+
+msgid "@n@ changes waiting to be sent · Review"
+msgstr "@n@ modifications en attente d'envoi · Voir"
+
+msgid "Waiting to be sent"
+msgstr "En attente d'envoi"
+
+msgid "Saved on your phone. It will be sent when you are back online."
+msgstr ""
+"Enregistré sur votre téléphone. Il sera envoyé au retour de la connexion."
+
+msgid "This change could not be applied."
+msgstr "Cette modification n'a pas pu être appliquée."
+
+msgid "This item no longer exists."
+msgstr "Cet élément n'existe plus."
+
+msgid ""
+"You are offline. Sign out when you are back online, so nothing saved on this "
+"phone is lost."
+msgstr ""
+"Vous êtes hors ligne. Déconnectez-vous au retour de la connexion, pour ne "
+"rien perdre de ce qui est enregistré sur ce téléphone."
+
+msgid ""
+"Changes you made offline have not been sent yet and will be lost. Sign out "
+"anyway?"
+msgstr ""
+"Les modifications faites hors ligne n'ont pas encore été envoyées et seront "
+"perdues. Se déconnecter quand même ?"
+
+msgid "Please fix the errors below."
+msgstr "Corrigez les erreurs ci-dessous."
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "You are offline"
+msgstr "Vous êtes hors ligne"
+
+msgid ""
+"This page was not saved on your phone. Open it once with a connection and it "
+"will be there next time. Pages one tap from the ones you open are saved for "
+"you."
+msgstr ""
+"Cette page n'est pas enregistrée sur votre téléphone. Ouvrez-la une fois "
+"avec une connexion et elle sera là la prochaine fois. Les pages à un clic de "
+"celles que vous ouvrez sont enregistrées pour vous."
+
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "Changes to send"
+msgstr "Modifications à envoyer"
+
+msgid ""
+"Changes you made without a connection are kept on this phone and sent when "
+"you are back online."
+msgstr ""
+"Les modifications faites sans connexion sont gardées sur ce téléphone et "
+"envoyées au retour de la connexion."
+
+msgid "Nothing is waiting. Everything has been sent."
+msgstr "Rien n'est en attente. Tout a été envoyé."
+
+msgid "Made by another account. Sign in with it to send this."
+msgstr ""
+"Faite par un autre compte. Connectez-vous avec ce compte pour l'envoyer."
+
+msgid "Dismiss"
+msgstr "Ignorer"
+
+msgid "Send now"
+msgstr "Envoyer maintenant"
+
+msgid "You are offline. Changes are sent when the connection is back."
+msgstr ""
+"Vous êtes hors ligne. Les modifications sont envoyées au retour de la "
+"connexion."
+
+msgid "Inventory, recipes, meal plans and grocery lists for your household."
+msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
+
+#, python-format
+msgid "Food: %(name)s"
+msgstr "Aliment : %(name)s"
+
+#, python-format
+msgid "Food made: %(name)s"
+msgstr "Aliment produit : %(name)s"
+
+#, python-format
+msgid "Tool: %(name)s"
+msgstr "Ustensile : %(name)s"
+
+msgid "This recipe is already in the catalog."
+msgstr "Cette recette est déjà dans le catalogue."
+
+#, python-format
+msgid "Add these to the catalog first: %(list)s"
+msgstr "Ajoutez d’abord ceci au catalogue : %(list)s"
+
+#, python-format
+msgid "No household uses a tool called “%(name)s”."
+msgstr "Aucun foyer n’utilise d’ustensile appelé « %(name)s »."
+
 msgid "The conversion factor must be greater than zero."
 msgstr "Le facteur de conversion doit être supérieur à zéro."
 
@@ -344,74 +757,11 @@ msgid "This food is used by another household and cannot be merged here."
 msgstr ""
 "Cet aliment est utilisé par un autre foyer et ne peut pas être fusionné ici."
 
-#, python-format
-msgid "Food: %(name)s"
-msgstr "Aliment : %(name)s"
-
-#, python-format
-msgid "Food made: %(name)s"
-msgstr "Aliment produit : %(name)s"
-
-#, python-format
-msgid "Tool: %(name)s"
-msgstr "Ustensile : %(name)s"
-
-msgid "This recipe is already in the catalog."
-msgstr "Cette recette est déjà dans le catalogue."
-
-#, python-format
-msgid "Add these to the catalog first: %(list)s"
-msgstr "Ajoutez d’abord ceci au catalogue : %(list)s"
-
-#, python-format
-msgid "No household uses a tool called “%(name)s”."
-msgstr "Aucun foyer n’utilise d’ustensile appelé « %(name)s »."
-
-msgid ""
-"Done. Export the catalog files (Foods, Tools, Recipes) to keep the repository"
-" in step."
-msgstr ""
-"Terminé. Exportez les fichiers du catalogue (aliments, ustensiles, recettes) "
-"pour garder le dépôt à jour."
-
-msgid "Curation"
-msgstr "Curation"
-
-msgid "Preview the change first."
-msgstr "Affichez d’abord l’aperçu."
-
-#, python-format
-msgid "Promote “%(name)s” to the catalog"
-msgstr "Promouvoir « %(name)s » dans le catalogue"
-
-#, python-format
-msgid "Merge “%(name)s” into a catalog food"
-msgstr "Fusionner « %(name)s » dans un aliment du catalogue"
-
-#, python-format
-msgid "Promote the tool “%(name)s” to the catalog"
-msgstr "Promouvoir l’ustensile « %(name)s » dans le catalogue"
-
-msgid "CSV file"
-msgstr "Fichier CSV"
-
-msgid "Update entries that already exist"
-msgstr "Mettre à jour les entrées qui existent déjà"
-
-msgid "Leave this off to add new entries only."
-msgstr "Laissez décoché pour ajouter seulement les nouvelles entrées."
-
 msgid "Key"
 msgstr "Clé"
 
 msgid "Lowercase letters, digits, _"
 msgstr "Minuscules, chiffres, _"
-
-msgid "English name"
-msgstr "Nom en anglais"
-
-msgid "French name"
-msgstr "Nom en français"
 
 msgid "Measured by"
 msgstr "Mesuré en"
@@ -432,8 +782,8 @@ msgstr "Aliment du catalogue"
 
 msgid "Only when the unit differs: one old unit equals this many new units."
 msgstr ""
-"Seulement si l’unité diffère : une ancienne unité vaut ce nombre de nouvelles"
-" unités."
+"Seulement si l’unité diffère : une ancienne unité vaut ce nombre de "
+"nouvelles unités."
 
 msgid "Also merge foods with the same name"
 msgstr "Fusionner aussi les aliments du même nom"
@@ -445,133 +795,8 @@ msgid "Leave empty to create a new catalog tool from the fields below."
 msgstr ""
 "Laissez vide pour créer un nouvel ustensile à partir des champs ci-dessous."
 
-msgid "Invalid catalog file name."
-msgstr "Nom de fichier de catalogue invalide."
-
-#, python-format
-msgid "%(name)s was not found in the catalog folder."
-msgstr "%(name)s est introuvable dans le dossier du catalogue."
-
-msgid "Could not reach GitHub."
-msgstr "Impossible de joindre GitHub."
-
-msgid ""
-"GitHub refused the access token (expired, or no read access to the contents)."
-msgstr ""
-"GitHub a refusé le jeton d’accès (expiré, ou sans accès en lecture au "
-"contenu)."
-
-#, python-format
-msgid "%(name)s was not found, or the token cannot see the repository."
-msgstr "%(name)s est introuvable, ou le jeton ne voit pas le dépôt."
-
-#, python-format
-msgid "GitHub answered with status %(status)d."
-msgstr "GitHub a répondu avec le statut %(status)d."
-
-msgid "KH_CATALOG_GITHUB_REPO must look like owner/name."
-msgstr "KH_CATALOG_GITHUB_REPO doit avoir la forme propriétaire/nom."
-
-msgid "Produce"
-msgstr "Fruits et légumes"
-
-msgid "Bakery"
-msgstr "Boulangerie"
-
-msgid "Meat and fish"
-msgstr "Viandes et poissons"
-
-msgid "Dairy and eggs"
-msgstr "Produits laitiers et œufs"
-
-msgid "Dry goods"
-msgstr "Épicerie"
-
-msgid "Drinks"
-msgstr "Boissons"
-
-msgid "Frozen"
-msgstr "Surgelés"
-
-msgid "Other"
-msgstr "Autre"
-
-msgid "Empty for a catalog food; set for a food only this household sees."
-msgstr ""
-"Vide pour un aliment du catalogue ; renseigné pour un aliment que seul ce "
-"foyer voit."
-
-msgid "key"
-msgstr "clé"
-
-msgid "Stable identifier used by recipes and catalog files. Never change it."
-msgstr ""
-"Identifiant stable utilisé par les recettes et les fichiers du catalogue. Ne "
-"le changez jamais."
-
-msgid "measured by"
-msgstr "mesuré en"
-
-msgid "unit"
-msgstr "unité"
-
-msgid "usual storage place"
-msgstr "lieu de rangement habituel"
-
-msgid "usual shelf life (days)"
-msgstr "durée de conservation habituelle (jours)"
-
-msgid "usual pack size"
-msgstr "taille de paquet habituelle"
-
-msgid "always available"
-msgstr "toujours disponible"
-
-msgid "Always at hand (like water): never on a grocery list or in stock."
-msgstr ""
-"Toujours sous la main (comme l’eau) : jamais sur une liste de courses ni en "
-"stock."
-
-msgid "aisle"
-msgstr "rayon"
-
-msgid "essential"
-msgstr "essentiel"
-
-msgid "A common food every phone keeps in its saved list, so it works offline."
-msgstr ""
-"Un aliment courant que chaque téléphone garde dans sa liste enregistrée, pour"
-" fonctionner hors ligne."
-
-msgid "The household said this is not a catalog food: do not ask again."
-msgstr ""
-"Le foyer a indiqué que ce n’est pas un aliment du catalogue : ne plus le "
-"demander."
-
-#, python-format
-msgid ""
-"%(name)s: %(added)d added, %(existing)d already there, %(invalid)d invalid "
-"rows"
-msgstr ""
-"%(name)s : %(added)d ajoutés, %(existing)d déjà présents, %(invalid)d lignes "
-"invalides"
-
-#, python-format
-msgid "  line %(line)d, %(field)s: %(message)s"
-msgstr "  ligne %(line)d, %(field)s : %(message)s"
-
-#, python-format
-msgid "seeding failed: %(reason)s"
-msgstr "échec de l'initialisation : %(reason)s"
-
-msgid "Home"
-msgstr "Accueil"
-
 msgid "Add these to the catalog first:"
 msgstr "Ajoutez d’abord ceci au catalogue :"
-
-msgid "Preview"
-msgstr "Aperçu"
 
 #, python-format
 msgid ""
@@ -603,9 +828,6 @@ msgstr "Historique"
 
 msgid "Food"
 msgstr "Aliment"
-
-msgid "Households"
-msgstr "Foyers"
 
 msgid "Stock lines"
 msgstr "Lignes de stock"
@@ -668,189 +890,33 @@ msgstr "Vers"
 msgid "Nothing has been promoted or merged yet."
 msgstr "Rien n’a encore été promu ni fusionné."
 
-msgid "Import CSV"
-msgstr "Importer un CSV"
-
-msgid "Fetch the starter catalog now"
-msgstr "Récupérer le catalogue de départ maintenant"
-
 msgid ""
-"Choose a CSV file with the same columns as an export. A file with any error "
-"changes nothing."
+"Done. Export the catalog files (Foods, Tools, Recipes) to keep the "
+"repository in step."
 msgstr ""
-"Choisissez un fichier CSV avec les mêmes colonnes qu’un export. Un fichier "
-"contenant une erreur ne modifie rien."
+"Terminé. Exportez les fichiers du catalogue (aliments, ustensiles, recettes) "
+"pour garder le dépôt à jour."
 
-msgid "Check the file"
-msgstr "Vérifier le fichier"
-
-msgid "Import now"
-msgstr "Importer maintenant"
-
-msgid "new"
-msgstr "nouveaux"
-
-msgid "already in the catalog"
-msgstr "déjà dans le catalogue"
-
-msgid "If this looks right, choose “Import now”."
-msgstr "Si cela vous semble correct, choisissez « Importer maintenant »."
-
-msgid "Problems found"
-msgstr "Problèmes trouvés"
-
-msgid "Line"
-msgstr "Ligne"
-
-msgid "Field"
-msgstr "Champ"
-
-msgid "Problem"
-msgstr "Problème"
-
-msgid "Not allowed"
-msgstr "Accès refusé"
-
-msgid ""
-"You cannot do that, or you tried too many times. Wait a little and try again."
-msgstr ""
-"Vous ne pouvez pas faire cela, ou vous avez essayé trop de fois. Patientez un"
-" peu puis réessayez."
-
-msgid "Back to the start"
-msgstr "Retour à l’accueil"
-
-msgid "Page not found"
-msgstr "Page introuvable"
-
-msgid "This page does not exist, or you do not have access to it."
-msgstr "Cette page n’existe pas, ou vous n’y avez pas accès."
-
-msgid "Something went wrong"
-msgstr "Un problème est survenu"
-
-msgid ""
-"The problem is on our side and your data is safe. Please try again in a "
-"minute."
-msgstr ""
-"Le problème vient de notre côté et vos données sont en sécurité. Réessayez "
-"dans une minute."
-
-msgid "Administration"
-msgstr "Administration"
-
-msgid "Skip to content"
-msgstr "Aller au contenu"
-
-msgid "Main navigation"
-msgstr "Navigation principale"
-
-msgid "Menu"
-msgstr "Menu"
-
-msgid "Admin"
-msgstr "Administration"
-
-msgid "Language"
-msgstr "Langue"
-
-msgid "Sign out"
-msgstr "Se déconnecter"
+msgid "Preview the change first."
+msgstr "Affichez d’abord l’aperçu."
 
 #, python-format
-msgid "You are offline. Showing the copy saved %(time)s."
-msgstr "Vous êtes hors ligne. Voici la copie enregistrée %(time)s."
+msgid "Promote “%(name)s” to the catalog"
+msgstr "Promouvoir « %(name)s » dans le catalogue"
 
-msgid "You are offline. Showing the last saved copy."
-msgstr "Vous êtes hors ligne. Voici la dernière copie enregistrée."
+#, python-format
+msgid "Merge “%(name)s” into a catalog food"
+msgstr "Fusionner « %(name)s » dans un aliment du catalogue"
 
-msgid "Show"
-msgstr "Afficher"
+#, python-format
+msgid "Promote the tool “%(name)s” to the catalog"
+msgstr "Promouvoir l’ustensile « %(name)s » dans le catalogue"
 
-msgid "Hide"
-msgstr "Masquer"
+msgid "pieces"
+msgstr "pièces"
 
-msgid "Copied"
-msgstr "Copié"
-
-msgid "1 change waiting to be sent · Review"
-msgstr "1 modification en attente d'envoi · Voir"
-
-msgid "@n@ changes waiting to be sent · Review"
-msgstr "@n@ modifications en attente d'envoi · Voir"
-
-msgid "Waiting to be sent"
-msgstr "En attente d'envoi"
-
-msgid "Saved on your phone. It will be sent when you are back online."
-msgstr ""
-"Enregistré sur votre téléphone. Il sera envoyé au retour de la connexion."
-
-msgid "This change could not be applied."
-msgstr "Cette modification n'a pas pu être appliquée."
-
-msgid "This item no longer exists."
-msgstr "Cet élément n'existe plus."
-
-msgid ""
-"You are offline. Sign out when you are back online, so nothing saved on this "
-"phone is lost."
-msgstr ""
-"Vous êtes hors ligne. Déconnectez-vous au retour de la connexion, pour ne "
-"rien perdre de ce qui est enregistré sur ce téléphone."
-
-msgid ""
-"Changes you made offline have not been sent yet and will be lost. Sign out "
-"anyway?"
-msgstr ""
-"Les modifications faites hors ligne n'ont pas encore été envoyées et seront "
-"perdues. Se déconnecter quand même ?"
-
-msgid "You are offline"
-msgstr "Vous êtes hors ligne"
-
-msgid ""
-"This page was not saved on your phone. Open it once with a connection and it "
-"will be there next time. Pages one tap from the ones you open are saved for "
-"you."
-msgstr ""
-"Cette page n'est pas enregistrée sur votre téléphone. Ouvrez-la une fois avec"
-" une connexion et elle sera là la prochaine fois. Les pages à un clic de "
-"celles que vous ouvrez sont enregistrées pour vous."
-
-msgid "Try again"
-msgstr "Réessayer"
-
-msgid "Changes to send"
-msgstr "Modifications à envoyer"
-
-msgid ""
-"Changes you made without a connection are kept on this phone and sent when "
-"you are back online."
-msgstr ""
-"Les modifications faites sans connexion sont gardées sur ce téléphone et "
-"envoyées au retour de la connexion."
-
-msgid "Nothing is waiting. Everything has been sent."
-msgstr "Rien n'est en attente. Tout a été envoyé."
-
-msgid "Made by another account. Sign in with it to send this."
-msgstr ""
-"Faite par un autre compte. Connectez-vous avec ce compte pour l'envoyer."
-
-msgid "Dismiss"
-msgstr "Ignorer"
-
-msgid "Send now"
-msgstr "Envoyer maintenant"
-
-msgid "You are offline. Changes are sent when the connection is back."
-msgstr ""
-"Vous êtes hors ligne. Les modifications sont envoyées au retour de la "
-"connexion."
-
-msgid "Inventory, recipes, meal plans and grocery lists for your household."
-msgstr "Inventaire, recettes, menus et listes de courses pour votre foyer."
+msgid "portions"
+msgstr "portions"
 
 msgid "Where"
 msgstr "Où"
@@ -925,15 +991,12 @@ msgid ""
 "Worked out from your plan and your stock, so it is always up to date. Tick "
 "what you bought, change it if needed, then save."
 msgstr ""
-"Calculée à partir de votre planning et de votre stock, elle est donc toujours"
-" à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
+"Calculée à partir de votre planning et de votre stock, elle est donc "
+"toujours à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
 "enregistrez."
 
 msgid "Shopping"
 msgstr "Courses"
-
-msgid "Please fix the errors below."
-msgstr "Corrigez les erreurs ci-dessous."
 
 msgid "Group by"
 msgstr "Grouper par"
@@ -941,11 +1004,17 @@ msgstr "Grouper par"
 msgid "Tick all"
 msgstr "Tout cocher"
 
+msgid "Untick all"
+msgstr "Tout décocher"
+
 msgid "To buy"
 msgstr "À acheter"
 
 msgid "Running out"
 msgstr "Bientôt épuisé"
+
+msgid "@n@ of @total@ ticked"
+msgstr "@n@ sur @total@ cochés"
 
 msgid "Add ticked items to stock"
 msgstr "Ajouter les articles cochés au stock"
@@ -1059,12 +1128,6 @@ msgstr "Planning"
 
 msgid "More"
 msgstr "Plus"
-
-msgid "Back"
-msgstr "Retour"
-
-msgid "Cancel"
-msgstr "Annuler"
 
 msgid "New household"
 msgstr "Nouveau foyer"
@@ -1246,21 +1309,6 @@ msgstr "Ce qui se mesure par niveau descend d'un cran, il ne se soustrait pas."
 msgid "%(name)s cannot be kept this way."
 msgstr "%(name)s ne peut pas être rangé ainsi."
 
-msgid "Full"
-msgstr "Plein"
-
-msgid "A lot left"
-msgstr "Il en reste beaucoup"
-
-msgid "A bit left"
-msgstr "Il en reste un peu"
-
-msgid "Almost empty"
-msgstr "Presque vide"
-
-msgid "Out"
-msgstr "Épuisé"
-
 #, python-format
 msgid "%(n)s piece"
 msgid_plural "%(n)s pieces"
@@ -1297,21 +1345,24 @@ msgstr "Ajouter au stock"
 msgid "New food"
 msgstr "Nouvel aliment"
 
+msgid "Choose how the food is measured."
+msgstr "Indiquez comment l’aliment se mesure."
+
 #, python-format
 msgid "Added %(what)s."
 msgstr "%(what)s ajouté."
 
-msgid "Fridge"
-msgstr "Réfrigérateur"
+#, python-format
+msgid "Add %(name)s"
+msgstr "Ajouter %(name)s"
 
-msgid "Freezer"
-msgstr "Congélateur"
+msgid "Filled in with the usual values. Change anything, or just tap Add."
+msgstr ""
+"Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez "
+"simplement Ajouter."
 
-msgid "Cellar"
-msgstr "Cave"
-
-msgid "Pantry"
-msgstr "Placard"
+msgid "Add and add another"
+msgstr "Ajouter et en ajouter un autre"
 
 msgid "By weight (grams)"
 msgstr "Au poids (grammes)"
@@ -1324,6 +1375,9 @@ msgstr "À la pièce"
 
 msgid "By feel: full, a bit left, out"
 msgstr "À l'œil : plein, il en reste un peu, épuisé"
+
+msgid "Portions (ready meals, leftovers)"
+msgstr "Portions (plats cuisinés, restes)"
 
 msgid "How much is left"
 msgstr "Ce qu'il en reste"
@@ -1353,9 +1407,6 @@ msgstr "Pourquoi ? (facultatif)"
 
 msgid "No reason"
 msgstr "Sans raison"
-
-msgid "Portions"
-msgstr "Portions"
 
 msgid "Measured"
 msgstr "Mesuré"
@@ -1460,6 +1511,9 @@ msgstr ""
 msgid "Give the dish a name."
 msgstr "Donnez un nom au plat."
 
+msgid "dish"
+msgstr "plat"
+
 msgid "You already have something with this name."
 msgstr "Vous avez déjà quelque chose avec ce nom."
 
@@ -1500,11 +1554,33 @@ msgstr "Ajouter comme mon aliment"
 msgid "How is it measured?"
 msgstr "Comment se mesure-t-il ?"
 
+#, python-format
+msgid "from %(name)s"
+msgstr "de %(name)s"
+
+msgid "Use"
+msgstr "Utiliser"
+
+msgid "Cook with this"
+msgstr "Cuisiner avec ça"
+
+msgid "Move"
+msgstr "Déplacer"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Throw away"
+msgstr "Jeter"
+
 msgid "Which food did you buy?"
 msgstr "Quel aliment avez-vous acheté ?"
 
 msgid "Search"
 msgstr "Rechercher"
+
+msgid "Recently added"
+msgstr "Ajoutés récemment"
 
 msgid "No match."
 msgstr "Aucun résultat."
@@ -1573,25 +1649,6 @@ msgstr "Vérifier"
 msgid "Not sent yet"
 msgstr "Pas encore envoyé"
 
-#, python-format
-msgid "from %(name)s"
-msgstr "de %(name)s"
-
-msgid "Use"
-msgstr "Utiliser"
-
-msgid "Cook with this"
-msgstr "Cuisiner avec ça"
-
-msgid "Move"
-msgstr "Déplacer"
-
-msgid "Edit"
-msgstr "Modifier"
-
-msgid "Throw away"
-msgstr "Jeter"
-
 msgid "Nothing in stock yet"
 msgstr "Rien en stock pour l'instant"
 
@@ -1614,15 +1671,13 @@ msgstr ""
 "Indiquez ce que vous avez dans votre cuisine. Les recettes vous préviendront "
 "quand un outil manque."
 
-msgid "Owned"
-msgstr "Possédé"
-
-msgid "Missing"
-msgstr "Manquant"
-
 #, python-format
 msgid "Remove the tool %(name)s"
 msgstr "Retirer l'outil %(name)s"
+
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Retirer %(name)s"
 
 msgid "Remove tool"
 msgstr "Retirer l'outil"
@@ -1675,21 +1730,6 @@ msgstr "Cet outil est déjà dans la liste : cochez-le là."
 msgid "That tool is not in your list."
 msgstr "Cet outil n'est pas dans votre liste."
 
-msgid "Choose how the food is measured."
-msgstr "Indiquez comment l’aliment se mesure."
-
-#, python-format
-msgid "Add %(name)s"
-msgstr "Ajouter %(name)s"
-
-msgid "Filled in with the usual values. Change anything, or just tap Add."
-msgstr ""
-"Rempli avec les valeurs habituelles. Modifiez ce que vous voulez, ou touchez "
-"simplement Ajouter."
-
-msgid "portions"
-msgstr "portions"
-
 #, python-format
 msgid "Edit %(name)s"
 msgstr "Modifier %(name)s"
@@ -1741,9 +1781,6 @@ msgstr "C'est enregistré pour voir ce qui part à la poubelle."
 
 msgid "Thrown away."
 msgstr "Jeté."
-
-msgid "pieces"
-msgstr "pièces"
 
 msgid "Portions cooked"
 msgstr "Portions cuisinées"
@@ -1827,6 +1864,9 @@ msgstr "plus rien"
 msgid "one level lower"
 msgstr "un niveau en dessous"
 
+msgid "Portions"
+msgstr "Portions"
+
 msgid "Cook"
 msgstr "Cuisiner"
 
@@ -1861,6 +1901,19 @@ msgstr "Cet élément est déjà fait."
 msgid "Your plan is full: cook or remove something first."
 msgstr "Votre planning est plein : cuisinez ou retirez d'abord quelque chose."
 
+msgid "Cooked"
+msgstr "Cuisiné"
+
+msgid "Remove"
+msgstr "Retirer"
+
+#, python-format
+msgid "%(food)s: %(text)s from your plan (%(maker)s)"
+msgstr "%(food)s : %(text)s prévus dans votre plan (%(maker)s)"
+
+msgid "Open the recipe"
+msgstr "Ouvrir la recette"
+
 msgid "The recipe was removed, so this cannot be cooked."
 msgstr "La recette a été supprimée, cet élément ne peut donc pas être cuisiné."
 
@@ -1874,18 +1927,8 @@ msgid "and your plan"
 msgstr "et votre plan"
 
 #, python-format
-msgid "%(food)s: %(text)s from your plan (%(maker)s)"
-msgstr "%(food)s : %(text)s prévus dans votre plan (%(maker)s)"
-
-#, python-format
 msgid "Missing tool: %(names)s"
 msgstr "Ustensile manquant : %(names)s"
-
-msgid "Cooked"
-msgstr "Cuisiné"
-
-msgid "Remove"
-msgstr "Retirer"
 
 msgid "Add to the plan"
 msgstr "Ajouter au planning"
@@ -1902,8 +1945,20 @@ msgstr ""
 "Vérifiez ce que vous avez utilisé. Rien ne change dans votre stock avant "
 "l'enregistrement."
 
+msgid ""
+"Changed the portions? Press Recalculate amounts, then check them. Mark as "
+"cooked also recalculates once if you changed the portions."
+msgstr ""
+"Vous avez changé les portions ? Appuyez sur Recalculer les quantités, puis "
+"vérifiez-les. Marquer comme cuisiné recalcule aussi une fois si vous avez "
+"changé les portions."
+
 msgid "Food used"
 msgstr "Aliments utilisés"
+
+#, python-format
+msgid "%(name)s (%(unit)s)"
+msgstr "%(name)s (%(unit)s)"
 
 #, python-format
 msgid "In stock: %(text)s"
@@ -1930,8 +1985,8 @@ msgid ""
 "This recipe makes %(food)s. What you keep goes to your stock with an expiry "
 "date. Split it between places if you like."
 msgstr ""
-"Cette recette produit : %(food)s. Ce que vous gardez va dans votre stock avec"
-" une date de péremption. Répartissez-le entre plusieurs endroits si vous "
+"Cette recette produit : %(food)s. Ce que vous gardez va dans votre stock "
+"avec une date de péremption. Répartissez-le entre plusieurs endroits si vous "
 "voulez."
 
 msgid "Split between places"
@@ -1943,6 +1998,9 @@ msgstr "Aliment à ranger, endroit %(n)s"
 
 msgid "Mark as cooked"
 msgstr "Marquer comme cuisiné"
+
+msgid "Recalculate amounts"
+msgstr "Recalculer les quantités"
 
 msgid "Items take from your stock in the order they were added."
 msgstr ""
@@ -1958,8 +2016,8 @@ msgid ""
 "Add what you intend to cook and for how many portions. The plan shows what "
 "your stock does not cover."
 msgstr ""
-"Ajoutez ce que vous comptez cuisiner et pour combien de portions. Le planning"
-" montre ce que votre stock ne couvre pas."
+"Ajoutez ce que vous comptez cuisiner et pour combien de portions. Le "
+"planning montre ce que votre stock ne couvre pas."
 
 msgid "Recently done"
 msgstr "Fait récemment"
@@ -1983,11 +2041,21 @@ msgstr "Modifier cet élément"
 msgid "Remove %(name)s from the plan?"
 msgstr "Retirer %(name)s du planning ?"
 
+msgid ""
+"Nothing changes in your stock. The groceries list will no longer include "
+"what this needs."
+msgstr ""
+"Rien ne change dans votre stock. La liste de courses n'inclura plus ce dont "
+"cela a besoin."
+
 msgid "Nothing changes in your stock."
 msgstr "Rien ne change dans votre stock."
 
 msgid "Removed from the plan."
 msgstr "Retiré du planning."
+
+msgid "Add it back"
+msgstr "Le remettre"
 
 msgid "This food is measured by feel: no amount."
 msgstr "Cet aliment se mesure au jugé : pas de quantité."
@@ -2001,6 +2069,22 @@ msgstr "La quantité de la mesure doit être supérieure à zéro."
 msgid "A display measure needs both an amount and a name (for example 3 pots)."
 msgstr ""
 "Une mesure affichée a besoin d'une quantité et d'un nom (par exemple 3 pots)."
+
+msgid "copy"
+msgstr "copie"
+
+msgid "You have as many recipes as are allowed."
+msgstr "Vous avez atteint le nombre maximum de recettes."
+
+msgid "Could not copy the recipe. Please try again."
+msgstr "Impossible de copier la recette. Réessayez."
+
+msgid "That recipe does not exist (any more)."
+msgstr "Cette recette n'existe pas (ou plus)."
+
+#, python-format
+msgid "This recipe is not in %(file)s."
+msgstr "Cette recette n'est pas dans %(file)s."
 
 msgid "Use lowercase letters, digits and underscores."
 msgstr "Utilisez des minuscules, des chiffres et des tirets bas."
@@ -2027,10 +2111,6 @@ msgid "Give the amount made, above zero, in the unit of that food."
 msgstr ""
 "Indiquez la quantité produite, supérieure à zéro, dans l’unité de cet "
 "aliment."
-
-#, python-format
-msgid "This recipe is not in %(file)s."
-msgstr "Cette recette n'est pas dans %(file)s."
 
 msgid "Use a number of 0 or more with at most 3 decimals."
 msgstr "Utilisez un nombre supérieur ou égal à 0 avec 3 décimales au plus."
@@ -2073,14 +2153,14 @@ msgstr "Cuisson (minutes)"
 msgid "Keeps (days)"
 msgstr "Se conserve (jours)"
 
-msgid "Makes (a food)"
-msgstr "Produit (un aliment)"
+msgid "Makes (food)"
+msgstr "Donne (aliment)"
 
 msgid "Leave empty for a dish named like the recipe."
 msgstr "Laissez vide pour un plat portant le nom de la recette."
 
-msgid "Amount made (in the unit of that food)"
-msgstr "Quantité produite (dans l’unité de cet aliment)"
+msgid "Amount made"
+msgstr "Quantité obtenue"
 
 msgid "Shown as"
 msgstr "Affiché comme"
@@ -2147,6 +2227,159 @@ msgstr ""
 #, python-format
 msgid "Unknown tool: %(key)s"
 msgstr "Outil inconnu : %(key)s"
+
+msgid "You already have a recipe with this name."
+msgstr "Vous avez déjà une recette avec ce nom."
+
+msgid "Mine"
+msgstr "Les miennes"
+
+msgid "Catalog"
+msgstr "Catalogue"
+
+#, python-format
+msgid "Preparation: %(n)s min"
+msgstr "Préparation : %(n)s min"
+
+#, python-format
+msgid "Cooking: %(n)s min"
+msgstr "Cuisson : %(n)s min"
+
+#, python-format
+msgid "Keeps %(n)s day in the fridge"
+msgid_plural "Keeps %(n)s days in the fridge"
+msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
+msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
+
+msgid "Edit recipe"
+msgstr "Modifier la recette"
+
+msgid "Copy to my recipes"
+msgstr "Copier dans mes recettes"
+
+#, python-format
+msgid ""
+"The recipe is copied as written, for %(n)s servings, not the amounts shown."
+msgstr ""
+"La recette est copiée telle qu'écrite, pour %(n)s portions, pas avec les "
+"quantités affichées."
+
+msgid "Plan this"
+msgstr "Planifier"
+
+#, python-format
+msgid "Makes %(makes)s"
+msgstr "Donne %(makes)s"
+
+msgid "Preparation (min)"
+msgstr "Préparation (min)"
+
+msgid "Cooking (min)"
+msgstr "Cuisson (min)"
+
+msgid "Ingredients"
+msgstr "Ingrédients"
+
+msgid "Fewer servings"
+msgstr "Moins de portions"
+
+#, python-format
+msgid "%(n)s serving"
+msgid_plural "%(n)s servings"
+msgstr[0] "%(n)s portion"
+msgstr[1] "%(n)s portions"
+
+msgid "More servings"
+msgstr "Plus de portions"
+
+#, python-format
+msgid "Back to %(n)s"
+msgstr "Revenir à %(n)s"
+
+msgid "No food yet."
+msgstr "Aucun aliment pour l'instant."
+
+#, python-format
+msgid "You are missing a tool this recipe needs: %(names)s."
+msgstr "Il vous manque un outil dont cette recette a besoin : %(names)s."
+
+msgid "Open your tools"
+msgstr "Ouvrir vos outils"
+
+msgid "optional"
+msgstr "facultatif"
+
+msgid "Owned"
+msgstr "Possédé"
+
+msgid "Missing"
+msgstr "Manquant"
+
+msgid "Steps"
+msgstr "Étapes"
+
+msgid "No steps yet."
+msgstr "Pas encore d'étapes."
+
+msgid "Delete recipe"
+msgstr "Supprimer la recette"
+
+msgid "Add a food of your own"
+msgstr "Ajouter un aliment à vous"
+
+msgid ""
+"Type a name and pick it from the suggestions. Amounts are in grams, "
+"millilitres or pieces; leave the amount empty for things measured by feel."
+msgstr ""
+"Tapez un nom et choisissez-le dans les suggestions. Les quantités sont en "
+"grammes, millilitres ou pièces ; laissez la quantité vide pour ce qui se "
+"dose à l'œil."
+
+msgid "Add a food"
+msgstr "Ajouter un aliment"
+
+#, python-format
+msgid "Food %(n)s"
+msgstr "Aliment %(n)s"
+
+msgid "Add a step"
+msgstr "Ajouter une étape"
+
+#, python-format
+msgid "Step %(n)s"
+msgstr "Étape %(n)s"
+
+msgid "Add a tool"
+msgstr "Ajouter un outil"
+
+#, python-format
+msgid "Tool %(n)s"
+msgstr "Ustensile %(n)s"
+
+msgid "Save recipe"
+msgstr "Enregistrer la recette"
+
+msgid "Save and add rows"
+msgstr "Enregistrer et ajouter des lignes"
+
+msgid "New recipe"
+msgstr "Nouvelle recette"
+
+msgid "Search recipes"
+msgstr "Rechercher une recette"
+
+msgid "Filter recipes"
+msgstr "Filtrer les recettes"
+
+#, python-format
+msgid "No recipe matches “%(q)s”."
+msgstr "Aucune recette ne correspond à « %(q)s »."
+
+msgid "No recipes here yet"
+msgstr "Pas encore de recettes ici"
+
+msgid "Recipes from the catalog and the ones you write will show up here."
+msgstr "Les recettes du catalogue et celles que vous écrivez apparaîtront ici."
 
 #, python-format
 msgid ""
@@ -2218,147 +2451,6 @@ msgstr "%(name)s ne peut pas être produit par une recette."
 msgid "Give the amount made, above zero."
 msgstr "Indiquez la quantité produite, supérieure à zéro."
 
-msgid "You already have a recipe with this name."
-msgstr "Vous avez déjà une recette avec ce nom."
-
-msgid "You have as many recipes as are allowed."
-msgstr "Vous avez atteint le nombre maximum de recettes."
-
-msgid "That recipe does not exist (any more)."
-msgstr "Cette recette n'existe pas (ou plus)."
-
-msgid "copy"
-msgstr "copie"
-
-msgid "Could not copy the recipe. Please try again."
-msgstr "Impossible de copier la recette. Réessayez."
-
-msgid "Mine"
-msgstr "Les miennes"
-
-msgid "Catalog"
-msgstr "Catalogue"
-
-#, python-format
-msgid "Preparation: %(n)s min"
-msgstr "Préparation : %(n)s min"
-
-#, python-format
-msgid "Cooking: %(n)s min"
-msgstr "Cuisson : %(n)s min"
-
-#, python-format
-msgid "Keeps %(n)s day in the fridge"
-msgid_plural "Keeps %(n)s days in the fridge"
-msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
-msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
-
-msgid "Edit recipe"
-msgstr "Modifier la recette"
-
-msgid "Copy to my recipes"
-msgstr "Copier dans mes recettes"
-
-#, python-format
-msgid ""
-"The recipe is copied as written, for %(n)s servings, not the amounts shown."
-msgstr ""
-"La recette est copiée telle qu'écrite, pour %(n)s portions, pas avec les "
-"quantités affichées."
-
-msgid "Plan this"
-msgstr "Planifier"
-
-#, python-format
-msgid "Makes %(makes)s"
-msgstr "Produit %(makes)s"
-
-msgid "Fewer servings"
-msgstr "Moins de portions"
-
-#, python-format
-msgid "%(n)s serving"
-msgid_plural "%(n)s servings"
-msgstr[0] "%(n)s portion"
-msgstr[1] "%(n)s portions"
-
-msgid "More servings"
-msgstr "Plus de portions"
-
-#, python-format
-msgid "Back to %(n)s"
-msgstr "Revenir à %(n)s"
-
-msgid "No food yet."
-msgstr "Aucun aliment pour l'instant."
-
-#, python-format
-msgid "You are missing a tool this recipe needs: %(names)s."
-msgstr "Il vous manque un outil dont cette recette a besoin : %(names)s."
-
-msgid "Open your tools"
-msgstr "Ouvrir vos outils"
-
-msgid "optional"
-msgstr "facultatif"
-
-msgid "Steps"
-msgstr "Étapes"
-
-msgid "No steps yet."
-msgstr "Pas encore d'étapes."
-
-msgid "Delete recipe"
-msgstr "Supprimer la recette"
-
-msgid "Add a food of your own"
-msgstr "Ajouter un aliment à vous"
-
-msgid ""
-"Type a name and pick it from the suggestions. Amounts are in grams, "
-"millilitres or pieces; leave the amount empty for things measured by feel."
-msgstr ""
-"Tapez un nom et choisissez-le dans les suggestions. Les quantités sont en "
-"grammes, millilitres ou pièces ; laissez la quantité vide pour ce qui se dose"
-" à l'œil."
-
-#, python-format
-msgid "Food %(n)s"
-msgstr "Aliment %(n)s"
-
-#, python-format
-msgid "Step %(n)s"
-msgstr "Étape %(n)s"
-
-#, python-format
-msgid "Tool %(n)s"
-msgstr "Ustensile %(n)s"
-
-msgid "Save recipe"
-msgstr "Enregistrer la recette"
-
-msgid "Save and add rows"
-msgstr "Enregistrer et ajouter des lignes"
-
-msgid "New recipe"
-msgstr "Nouvelle recette"
-
-msgid "Search recipes"
-msgstr "Rechercher une recette"
-
-msgid "Filter recipes"
-msgstr "Filtrer les recettes"
-
-#, python-format
-msgid "No recipe matches “%(q)s”."
-msgstr "Aucune recette ne correspond à « %(q)s »."
-
-msgid "No recipes here yet"
-msgstr "Pas encore de recettes ici"
-
-msgid "Recipes from the catalog and the ones you write will show up here."
-msgstr "Les recettes du catalogue et celles que vous écrivez apparaîtront ici."
-
 msgid "Copied to your recipes. You can change it now."
 msgstr "Copiée dans vos recettes. Vous pouvez la modifier maintenant."
 
@@ -2408,11 +2500,20 @@ msgid "Show all"
 msgstr "Tout afficher"
 
 #, python-format
-msgid "expires %(when)s"
-msgstr "expire %(when)s"
+msgid "Show %(n)s more"
+msgid_plural "Show %(n)s more"
+msgstr[0] "Afficher %(n)s de plus"
+msgstr[1] "Afficher %(n)s de plus"
 
 msgid "Ideas"
 msgstr "Idées"
+
+msgid "Eat soon"
+msgstr "À manger bientôt"
+
+#, python-format
+msgid "expires %(when)s"
+msgstr "expire %(when)s"
 
 #, python-format
 msgid "uses %(names)s"
@@ -2424,83 +2525,6 @@ msgid_plural "missing %(n)s"
 msgstr[0] "manque %(n)s"
 msgstr[1] "manquent %(n)s"
 
-msgid "Eat soon"
-msgstr "À manger bientôt"
-
-msgid "Untick all"
-msgstr "Tout décocher"
-
-msgid "@n@ of @total@ ticked"
-msgstr "@n@ sur @total@ cochés"
-
-msgid "%(name)s (%(unit)s)"
-msgstr "%(name)s (%(unit)s)"
-
-msgid "Remove %(name)s"
-msgstr "Retirer %(name)s"
-
-msgid "Recently added"
-msgstr "Ajoutés récemment"
-
-msgid "Add and add another"
-msgstr "Ajouter et en ajouter un autre"
-
-msgid "Recalculate amounts"
-msgstr "Recalculer les quantités"
-
-msgid ""
-"Changed the portions? Press Recalculate amounts, then check them. Mark as "
-"cooked also recalculates once if you changed the portions."
-msgstr ""
-"Vous avez changé les portions ? Appuyez sur Recalculer les quantités, puis "
-"vérifiez-les. Marquer comme cuisiné recalcule aussi une fois si vous avez "
-"changé les portions."
-
-msgid "Add it back"
-msgstr "Le remettre"
-
-msgid ""
-"Nothing changes in your stock. The groceries list will no longer include what"
-" this needs."
-msgstr ""
-"Rien ne change dans votre stock. La liste de courses n'inclura plus ce dont "
-"cela a besoin."
-
-msgid "Add a food"
-msgstr "Ajouter un aliment"
-
-msgid "Add a step"
-msgstr "Ajouter une étape"
-
-msgid "Add a tool"
-msgstr "Ajouter un outil"
-
-msgid "Theme"
-msgstr "Thème"
-
-msgid "System"
-msgstr "Système"
-
-msgid "Light"
-msgstr "Clair"
-
-msgid "Dark"
-msgstr "Sombre"
-
 #, python-format
-msgid "Theme: %(name)s"
-msgstr "Thème : %(name)s"
-
-msgid "Portions (ready meals, leftovers)"
-msgstr "Portions (plats cuisinés, restes)"
-
-msgid "menu"
-msgstr "menu"
-
-msgid "Empty for a catalog tool; set for a tool only this household sees."
-msgstr ""
-"Vide pour un outil du catalogue ; renseigné pour un outil que seul ce foyer "
-"voit."
-
-msgid "dish"
-msgstr "plat"
+msgid "expires %(when)s: %(note)s"
+msgstr "expire %(when)s : %(note)s"

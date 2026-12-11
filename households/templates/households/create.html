@@ -2,6 +2,8 @@
 {% load i18n %}
 {% block title %}{% trans "New household" %} · KitchenHelper{% endblock %}
 {% block content %}
+  {% url 'households:list' as list_url %}{% trans "Households" as list_label %}
+  {% include "core/_crumb.html" with href=list_url label=list_label %}
   <h1>{% trans "New household" %}</h1>
   <form method="post" class="stack">
     {% csrf_token %}

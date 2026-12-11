@@ -1,6 +1,6 @@
 # Design direction (built)
 
-Status: sections 3.1 to 3.5 are built. UX round 1 (see the UX improvements plan in git history at `7fce456`): stock cards show Use and keep Move, Edit and Throw away under "More"; the grocery list has a sticky bar with a live "N of M ticked" count and Untick all; failed forms show one focusable summary linking to the fields; the menu closes on an outside tap or Escape; tools are one "I have this" toggle; history is grouped by day. Known gaps, left on purpose: the bar has five tabs and fits at 320 px only with small type; Tools and Members now sit under a "More" tab (Stock, Recipes, Plan, Groceries, More); the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows field errors inside the label instead of linked with `aria-describedby`; on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
+Status: sections 3.1 to 3.5 are built. UX round 1 (see the UX improvements plan in git history at `7fce456`): stock cards show Use and keep Move, Edit and Throw away under "More"; the grocery list has a sticky bar with a live "N of M ticked" count and Untick all; failed forms show one focusable summary linking to the fields; the menu closes on an outside tap or Escape; tools are one "I have this" toggle; history is grouped by day. Known gaps, left on purpose: the bar has five tabs and fits at 320 px only with small type; Tools and Members now sit under a "More" tab (Stock, Recipes, Plan, Groceries, More); the back link and Cancel do not remember list state (search text, stock place filter, chosen servings); the recipe form shows on phones the section tabs come before the page content in the keyboard order (the skip link jumps past them).
 
 Written with the `frontend-design-direction`, `design-system` and `make-interfaces-feel-better` skills.
 The `taste` skill is about music videos and was not used beyond its rule: decide the direction first.
@@ -88,24 +88,21 @@ Add to `:root`: a spacing scale (`--space-1: 4px`, `2: 8px`, `3: 12px`, `4: 16px
 | Recipe form | Five fields per ingredient on one tall row | Ingredient and amount side by side on one line; "More" stays collapsed |
 | Servings control | Two buttons and a text, wraps on 320 px | One pill: `− 4 servings +`, one tap target each |
 
-### 3.5 Desktop and tablet (today: a phone column in the middle of the screen)
+### 3.5 Desktop and tablet (built: the first version, see the desktop plan in git history)
 
-Cause: `.container` and `.wrap` stop at `40rem` on every screen, and the section tabs are fixed to the bottom edge. Phones stay exactly as they are; the layout only grows at two breakpoints.
+Phones and tablets are exactly as before: every wide-screen rule starts at `min-width: 64rem`, and `tests/e2e/test_layout.py` checks every page at 320 to 1920 px (the narrow sizes were compared pixel for pixel with the version before).
 
 | Screen | Layout |
 |---|---|
-| Phone, under 48 rem | Unchanged: one column, tabs at the bottom |
-| Tablet, 48 rem and up | Content width 56 rem. Section tabs move from the bottom bar to a row under the header (the same tabs, in the same order). Lists become two columns of cards |
-| Desktop, 64 rem and up | Content width 72 rem. A left side menu (household name, Stock, Recipes, Plan, Groceries, More) replaces the tabs, 14 rem wide, sticky. Content area up to 56 rem beside it |
+| Phone, under 48 rem | One column, tabs at the bottom |
+| Tablet, 48 rem and up | Content width 56 rem, tabs in a row under the header, two columns of cards |
+| Desktop, 64 rem and up | No width cap: header and page fill the screen, with only the 16 px gutter at the edges. Side menu with an icon per tab, 13 rem. Recipe cards in a denser grid |
+| Wide desktop, 80 rem and up | Stock and Plan add a right rail ("Use soon") |
 
-Per page on desktop:
-- **Recipe list and stock:** cards in a 2 to 3 column grid, search and chips in one row.
-- **Recipe page:** two columns. Left: ingredients and tools, sticky while you scroll, with the servings pill on top. Right: steps. Steps stay at most 65 characters wide so they are readable.
-- **Recipe form:** the header fields (name, servings, times) in one row. Each ingredient is one line (ingredient, amount, "More"). Forms never stretch past 40 rem; inputs on a 1,200 px wide line are hard to use.
-- **Header:** brand left, language and account right, nothing hidden in the menu any more (the "Households" link comes back out of the menu).
-- **Pointer devices:** visible hover states, and keyboard focus rings stay as they are.
-
-Implementation: three `@media (min-width: …)` blocks at the end of `app.css`, a `--content-width` token per breakpoint, and the `_tabs.html` markup unchanged (CSS moves it). No new JavaScript.
+- **Stock and Plan are master-detail from 64 rem.** The list on the left keeps what the card shows (name, amount, place, expiry badge, source, Use and Cook with this; for the plan the kind, portions, shortage and missing tool lines). The detail pane holds the actions (Move, Edit, Throw away; Cooked, Edit, Remove). The chosen row is outlined and has `aria-current`.
+- **Server first, script second.** Each row is a real link to `?item=<id>`; the server renders the whole page with that pane (the first row by default). `core/static/core/master-detail.js` (wide screens only) fetches the pane (`?item=<id>&fragment=1`), swaps it, keeps the list scroll, pushes the address so Back works, and moves focus to the pane heading. Any failure falls back to a normal navigation. The service worker saves each fetched pane, so a line looked at once opens offline.
+- **Recipe page:** a hero with the facts strip (preparation, cooking, keeps, number of foods), foods and tools left (sticky), steps right.
+- Below 64 rem the pane, the row link, the icons and the facts strip are hidden, so nothing about the phone layout changes.
 
 ## 4. Suggested order
 
@@ -117,3 +114,16 @@ Implementation: three `@media (min-width: …)` blocks at the end of `app.css`, 
 6. Tablet and desktop layout (3.5). It comes after the page shape, because the two-column recipe page builds on the section cards.
 
 Each step keeps `./scripts/checks.sh` green and gets a screenshot pass at 390 px, 320 px, 768 px and 1280 px, light and dark.
+
+## UI/UX consistency review (PR 68)
+
+Decisions from the review, so the next change follows them:
+
+- A form with one lone submit button is full width on a phone and its own size from 48rem. Buttons in an `.actions` row are always inline. On a desktop, single-column forms sit in a card.
+- Dates are written `11 Dec 2026` (`j M Y`) and times `20:03` everywhere the app formats them. Date inputs follow the browser.
+- A recipe has "Ingredients" (not "Foods"), and its hero facts read "Preparation (min)", "Cooking (min)", "Keeps (days)".
+- The focus ring is the brand green (a lighter green in dark mode), not browser blue.
+- "Use soon" shows three items and two ideas, the rest sit under "Show N more".
+- Every page below a tab or a list starts with a back link, including New household and Reset your password.
+- Field errors are linked to their input with `aria-describedby` (Django adds it, and the error list carries the matching id). A test covers the recipe form. The shared "expires …: …" line is one translatable string, so French can put a space before the colon.
+

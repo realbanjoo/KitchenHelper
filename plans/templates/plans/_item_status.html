@@ -1,0 +1,18 @@
+{% load i18n %}
+{% if item.entry.kind == 'cook' or item.entry.kind == 'prep' %}
+    {% if not item.has_recipe %}
+      <p class="notice">{% trans "The recipe was removed, so this cannot be cooked." %}</p>
+    {% elif item.short %}
+      <p class="notice">{% trans "Short:" %}
+        {% for s in item.short %}{{ s.label }}{% if s.missing is None %} ({{ s.text|lower }}){% else %} {{ s.text }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>
+    {% else %}
+      <p class="muted">{% trans "Covered by your stock" %}{% if item.from_plan %} {% trans "and your plan" %}{% endif %}</p>
+    {% endif %}
+    {% for source in item.from_plan %}
+      <p class="muted plan-source">{% blocktrans with food=source.label text=source.text maker=source.producer %}{{ food }}: {{ text }} from your plan ({{ maker }}){% endblocktrans %}</p>
+    {% endfor %}
+    {% if item.missing_tools %}
+      <p class="notice">{% blocktrans with names=item.missing_tools|join:", " %}Missing tool: {{ names }}{% endblocktrans %}</p>
+    {% endif %}
+  {% endif %}

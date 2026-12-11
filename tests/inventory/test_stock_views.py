@@ -65,7 +65,8 @@ def test_expired_and_expiring_lines_stand_out_with_words_not_only_colour(
     page = client.get(url("stock", household)).content.decode()
     assert "expiry-expired" in page and "expired 2 days ago" in page
     assert "expiry-soon" in page and "expires in 2 days" in page
-    assert page.count('class="expiry expiry-expired"') == 1 and "is-expired" in page
+    # Once on the line and once in the detail pane that shows the first line on a wide screen.
+    assert page.count('class="expiry expiry-expired"') == 2 and "is-expired" in page
 
 
 def test_another_households_stock_is_never_shown_and_outsiders_get_a_404(
@@ -408,3 +409,59 @@ def test_the_place_chips_keep_the_use_soon_filter(
     assert "?where=pantry&amp;use=1" in page
     plain = client.get(url("stock", household)).content.decode()
     assert "?where=pantry&amp;use" not in plain and '?where=pantry"' in plain
+
+
+# --- The detail pane beside the list (wide screens) ------------------------------------------
+
+
+def test_the_pane_shows_the_first_line_unless_item_names_another(
+    client: Client, ana: Any, household: Any, flour: Any, milk: Any
+) -> None:
+    soon = put(ana, household, milk, 1, location="fridge")
+    later = put(ana, household, flour, 300)
+    client.force_login(ana)
+    first = client.get(url("stock", household)).content.decode()
+    assert f'data-item="{soon.pk}"' in first and 'id="stock-pane"' in first
+    assert first.split('id="stock-pane"')[1].split("</section>")[0].count("Milk") == 1
+    other = client.get(url("stock", household) + f"?item={later.pk}").content.decode()
+    pane = other.split('id="stock-pane"')[1].split("</section>")[0]
+    assert "Wheat flour" in pane and "Milk" not in pane
+    assert f'class="card stock-row is-selected" data-item="{later.pk}"' in other.replace(
+        " is-expired", ""
+    ).replace(" is-soon", "")
+    # an unknown or foreign line is ignored on the page: the first line is shown
+    unknown = client.get(url("stock", household) + "?item=99999").content.decode()
+    assert f'data-item="{soon.pk}"' in unknown.split('id="stock-pane"')[1][:200]
+
+
+def test_the_fragment_is_the_pane_alone_and_matches_the_page(
+    client: Client, ana: Any, household: Any, flour: Any, milk: Any
+) -> None:
+    put(ana, household, milk, 1, location="fridge")
+    later = put(ana, household, flour, 300)
+    client.force_login(ana)
+    fragment = client.get(url("stock", household) + f"?item={later.pk}&fragment=1")
+    body = fragment.content.decode()
+    assert fragment.status_code == 200 and "<html" not in body and "Wheat flour" in body
+    page = client.get(url("stock", household) + f"?item={later.pk}").content.decode()
+    pane = page[
+        page.index('<section class="stock-pane"') : page.index(
+            "</section>", page.index('<section class="stock-pane"')
+        )
+        + len("</section>")
+    ]
+    assert pane.strip() == body.strip()
+    # "back" from the pane's actions returns to the page, never to the fragment
+    assert "fragment" not in body and f"item%3D{later.pk}" in body
+
+
+def test_the_fragment_never_shows_another_households_line(
+    client: Client, ana: Any, marc: Any, household: Any, other_household: Any, flour: Any
+) -> None:
+    foreign = put(marc, other_household, flour, 300)
+    client.force_login(ana)
+    assert client.get(url("stock", household) + f"?item={foreign.pk}&fragment=1").status_code == 404
+    page = client.get(url("stock", household) + f"?item={foreign.pk}").content.decode()
+    assert f'data-item="{foreign.pk}"' not in page
+    client.force_login(marc)
+    assert client.get(url("stock", household) + "?fragment=1").status_code == 404

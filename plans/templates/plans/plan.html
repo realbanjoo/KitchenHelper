@@ -7,16 +7,20 @@
     <a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a>
   </div>
 
-  {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
+  <div class="split" data-master-detail>
+  {% if use_soon %}<div class="split-rail">{% include "suggestions/_use_soon.html" %}</div>{% endif %}
 
   <div class="card-grid" data-overlay="plan" data-overlay-label="{% trans 'Not sent yet' %}"></div>
   <script src="{% static 'core/offline-overlay.js' %}" defer></script>
 
   {% if plan.planned %}
+    <div class="split-list">
     <p class="muted">{% trans "Items take from your stock in the order they were added." %} <a href="{% url 'groceries:list' household_id=household.pk %}">{% trans "See what to buy" %}</a></p>
     <ul class="card-grid plain-grid">
       {% for item in plan.planned %}<li>{% include "plans/_item.html" %}</li>{% endfor %}
     </ul>
+    </div>
+    <div class="split-pane" aria-live="polite">{% include "plans/_item_pane.html" %}</div>
   {% else %}
     <div class="empty-state">
       <h2>{% trans "Nothing planned yet" %}</h2>
@@ -24,6 +28,8 @@
       <p><a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a></p>
     </div>
   {% endif %}
+
+  </div>
 
   {% if plan.recently_done %}
     <details class="section recently-done">
@@ -35,4 +41,5 @@
       </ul>
     </details>
   {% endif %}
+  <script src="{% static 'core/master-detail.js' %}" defer></script>
 {% endblock %}

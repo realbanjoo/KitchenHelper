@@ -91,7 +91,7 @@ def test_planned_rice_feeds_the_bowl_and_buying_reaches_the_list(
     page.goto(f"{plan}add/?kind=prep")
     page.fill('input[name="recipe_name"]', "Rice batch")
     page.press('input[name="servings"]', "Enter")
-    expect(page.get_by_text("Cooked rice: 150 g from your plan (Rice batch)")).to_be_visible()
+    expect(page.get_by_text("Cooked rice: 150 g from your plan (Rice batch)").first).to_be_visible()
     expect(page.get_by_text("Short:")).to_have_count(0)
     no_sideways_scroll(page, "plan")
 

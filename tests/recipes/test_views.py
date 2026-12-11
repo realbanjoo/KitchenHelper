@@ -271,3 +271,25 @@ def test_the_detail_says_what_the_recipe_makes_scaled_to_the_servings(
     base = url("detail", household, recipe_id=recipe.pk)
     assert "Makes 4 portions" in client.get(base).content.decode()
     assert "Makes 8 portions" in client.get(base + "?servings=8").content.decode()
+
+
+def test_the_detail_has_a_facts_strip_for_wide_screens(
+    client: Client, ana: Any, household: Any
+) -> None:
+    recipe = make(ana, household)
+    client.force_login(ana)
+    page = client.get(url("detail", household, recipe_id=recipe.pk)).content.decode()
+    strip = page.split('<dl class="recipe-facts">')[1].split("</dl>")[0]
+    assert "<dd>10</dd><dt>Preparation (min)</dt>" in strip
+    assert "<dd>30</dd><dt>Cooking (min)</dt>" in strip
+    assert "<dd>2</dd><dt>Keeps (days)</dt>" in strip
+    assert "<dt>Ingredients</dt>" in strip
+
+
+def test_a_field_error_in_the_recipe_form_is_linked_to_its_input(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    page = client.post(url("create", household), {"name": "", "servings": "4"}).content.decode()
+    assert 'aria-describedby="id_name_error"' in page
+    assert 'id="id_name_error"' in page

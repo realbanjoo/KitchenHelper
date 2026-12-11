@@ -5,22 +5,27 @@
 
   {% if use_soon.items %}
     <ul class="plain-list" role="list">
-      {% for item in use_soon.items %}
-        <li><strong>{{ item.label }}{% if item.amount_text %} {{ item.amount_text }}{% endif %}</strong> <span class="muted"><span aria-hidden="true">· </span>{% blocktrans with when=item.when %}expires {{ when }}{% endblocktrans %}: {{ item.note }}</span></li>
-      {% endfor %}
+      {% for item in use_soon.items|slice:":3" %}{% include "suggestions/_use_soon_item.html" %}{% endfor %}
     </ul>
+    {% with rest=use_soon.items|slice:"3:" %}{% if rest %}
+      <details class="use-soon-more">
+        <summary>{% blocktrans count n=rest|length %}Show {{ n }} more{% plural %}Show {{ n }} more{% endblocktrans %}</summary>
+        <ul class="plain-list" role="list">{% for item in rest %}{% include "suggestions/_use_soon_item.html" %}{% endfor %}</ul>
+      </details>
+    {% endif %}{% endwith %}
   {% endif %}
 
   {% if use_soon.ideas %}
     <h3>{% trans "Ideas" %}</h3>
     <ul class="plain-list" role="list">
-      {% for idea in use_soon.ideas %}
-        <li class="idea">
-          <span><a href="{% url 'recipes:detail' household_id=household.pk recipe_id=idea.recipe.pk %}">{{ idea.label }}</a> <span class="muted">· {% blocktrans with names=idea.uses|join:", " %}uses {{ names }}{% endblocktrans %}{% if idea.missing %} · {% blocktrans count n=idea.missing %}missing {{ n }}{% plural %}missing {{ n }}{% endblocktrans %}{% endif %}</span></span>
-          <a class="button quiet" href="{% url 'plans:add' household_id=household.pk %}?kind=cook&amp;recipe={{ idea.recipe.pk }}">{% trans "Add to the plan" %}<span class="visually-hidden"> {{ idea.label }}</span></a>
-        </li>
-      {% endfor %}
+      {% for idea in use_soon.ideas|slice:":2" %}{% include "suggestions/_use_soon_idea.html" %}{% endfor %}
     </ul>
+    {% with rest=use_soon.ideas|slice:"2:" %}{% if rest %}
+      <details class="use-soon-more">
+        <summary>{% blocktrans count n=rest|length %}Show {{ n }} more{% plural %}Show {{ n }} more{% endblocktrans %}</summary>
+        <ul class="plain-list" role="list">{% for idea in rest %}{% include "suggestions/_use_soon_idea.html" %}{% endfor %}</ul>
+      </details>
+    {% endif %}{% endwith %}
   {% endif %}
 
   {% if use_soon.dishes %}

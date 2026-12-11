@@ -66,13 +66,13 @@ def test_the_inventory_journey_works_in_a_real_browser(browser: Browser, live_se
     page.get_by_role("link", name="Wheat flour").click()
     expect(page.locator('input[name="amount"]')).to_have_value("1000")
     page.get_by_role("button", name="Add to stock").click()
-    expect(page.get_by_text("1 kg", exact=True)).to_be_visible()
+    expect(page.get_by_text("1 kg", exact=True).first).to_be_visible()
 
     # Use 200 g.
     page.get_by_role("link", name="Use Wheat flour").click()
     page.fill('input[name="amount"]', "200")
     page.get_by_role("button", name="Use", exact=True).click()
-    expect(page.get_by_text("800 g", exact=True)).to_be_visible()
+    expect(page.get_by_text("800 g", exact=True).first).to_be_visible()
 
     # Add a level item and throw it away with a reason.
     page.get_by_role("link", name="Add to stock").click()

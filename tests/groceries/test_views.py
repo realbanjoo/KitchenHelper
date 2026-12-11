@@ -32,7 +32,9 @@ def test_an_empty_list_says_so_and_offers_the_plan(
     page = client.get(url("list", household)).content.decode()
     assert "Nothing to buy" in page and "Go to the plan" in page
     assert "I went shopping" not in page
-    assert re.search(r'aria-current="page">Groceries</a>', page)
+    assert re.search(
+        r'aria-current="page">(<span class="tab-icon">.*?</span>)?Groceries</a>', page, re.S
+    )
 
 
 def test_the_list_shows_each_section_with_amounts_and_who_needs_what(

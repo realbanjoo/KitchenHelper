@@ -28,6 +28,7 @@
       {% endif %}
 
       <div class="grocery-bar">
+        <span class="muted" aria-hidden="true">{% trans "Group by" %}</span>
         <nav class="chips" aria-label="{% trans 'Group by' %}">
           <a class="chip" href="?group=aisle"{% if group == "aisle" %} aria-current="true"{% endif %}>{% trans "Aisle" %}</a>
           <a class="chip" href="?group=recipe"{% if group == "recipe" %} aria-current="true"{% endif %}>{% trans "Recipe" %}</a>

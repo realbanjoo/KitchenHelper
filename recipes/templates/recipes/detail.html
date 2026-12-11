@@ -4,6 +4,7 @@
 {% block content %}
   {% url 'recipes:list' household_id=household.pk as list_url %}{% trans "Recipes" as list_label %}
   {% include "core/_crumb.html" with href=back_url label=list_label %}
+  <div class="recipe-hero">
   <div class="page-head">
     <h1>{{ detail.label }}</h1>
     <span class="badge">{% if detail.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span>
@@ -35,11 +36,19 @@
 
   <p class="muted">{% blocktrans with makes=detail.makes %}Makes {{ makes }}{% endblocktrans %}</p>
 
+  <dl class="recipe-facts">
+    {% if detail.recipe.prep_minutes is not None %}<div><dd>{{ detail.recipe.prep_minutes }}</dd><dt>{% trans "Preparation (min)" %}</dt></div>{% endif %}
+    {% if detail.recipe.cook_minutes is not None %}<div><dd>{{ detail.recipe.cook_minutes }}</dd><dt>{% trans "Cooking (min)" %}</dt></div>{% endif %}
+    {% if detail.recipe.keeps_days is not None %}<div><dd>{{ detail.recipe.keeps_days }}</dd><dt>{% trans "Keeps (days)" %}</dt></div>{% endif %}
+    <div><dd>{{ detail.lines|length }}</dd><dt>{% trans "Ingredients" %}</dt></div>
+  </dl>
+  </div>
+
   <div class="recipe-layout">
     <div class="recipe-aside">
       <section class="section">
         <div class="section-head">
-          <h2>{% trans "Foods" %}</h2>
+          <h2>{% trans "Ingredients" %}</h2>
           <div class="stepper" role="group" aria-label="{% trans 'Servings' %}">
             {% if at_min %}<span class="step-button" role="link" aria-disabled="true" aria-label="− {% trans 'Fewer servings' %}">−</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ fewer }}{% if back_param %}&amp;back={{ back_param|urlencode:'' }}{% endif %}" aria-label="− {% trans 'Fewer servings' %}">−</a>{% endif %}
             <strong>{% blocktrans count n=detail.servings %}{{ n }} serving{% plural %}{{ n }} servings{% endblocktrans %}</strong>

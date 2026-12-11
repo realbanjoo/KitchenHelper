@@ -13,7 +13,12 @@ pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
 
 def current_tab(page: str) -> str | None:
-    match = re.search(r'<a class="tab" href="[^"]+" aria-current="page">([^<]+)</a>', page)
+    match = re.search(
+        r'<a class="tab" href="[^"]+" aria-current="page">'
+        r'(?:<span class="tab-icon">.*?</span>)?([^<]+)</a>',
+        page,
+        re.S,
+    )
     return match.group(1) if match else None
 
 

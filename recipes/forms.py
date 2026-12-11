@@ -89,13 +89,13 @@ class RecipeForm(forms.Form):
     cook_minutes = _minutes_field(_("Cooking (minutes)"), MAX_MINUTES)
     keeps_days = _minutes_field(_("Keeps (days)"), MAX_KEEPS_DAYS)
     output_food = forms.CharField(
-        label=_("Makes (a food)"),
+        label=_("Makes (food)"),
         required=False,
         max_length=MAX_NAME_LENGTH,
         help_text=_("Leave empty for a dish named like the recipe."),
         widget=forms.TextInput(attrs={"list": "food-names", "autocomplete": "off"}),
     )
-    output_amount = _amount_field(_("Amount made (in the unit of that food)"))
+    output_amount = _amount_field(_("Amount made"))
 
 
 class IngredientRowForm(forms.Form):
