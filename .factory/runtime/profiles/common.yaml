@@ -6,12 +6,25 @@ capabilities:
   - factory.rule.factory-engineering
   - factory.skill.execution-contract
   - factory.agent.contract-verifier
+  - factory.skill.caveman
   - ecc.skill.search-first
   - ecc.skill.intent-driven-development
   - ecc.skill.architecture-decision-records
   - ecc.skill.verification-loop
   - ecc.agent.planner
   - ecc.agent.code-reviewer
+  - ecc.command.prp-prd
+  - ecc.command.prp-plan
+  - ecc.command.prp-implement
+  - ecc.command.prp-commit
+  - ecc.command.prp-pr
+  - ecc.command.plan
+  - ecc.command.code-review
+  - ecc.command.checkpoint
+  - ecc.command.build-fix
+  - ecc.command.test-coverage
+  - ecc.command.refactor-clean
+  - ecc.command.update-docs
 governance:
   protected_paths:
     - .factory/**

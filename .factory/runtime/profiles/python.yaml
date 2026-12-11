@@ -7,6 +7,7 @@ capabilities:
   - ecc.skill.python-testing
   - ecc.agent.python-reviewer
   - ecc.agent.tdd-guide
+  - ecc.command.python-review
 checks:
   - id: python.format
     description: Code is formatted (ruff format)
