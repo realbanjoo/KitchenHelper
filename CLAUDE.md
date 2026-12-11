@@ -23,7 +23,7 @@ python3 -m pip install -r /tmp/factory/tools/requirements.txt
 
 Never edit `.claude/` or `.factory/` by hand and never commit `.claude/`.
 
-Slash commands (`/prp-prd`, `/prp-plan`, `/prp-implement`, `/prp-commit`, `/prp-pr`, `/plan`, `/code-review`, `/python-review`, `/checkpoint`, `/build-fix`, `/test-coverage`, `/refactor-clean`, `/update-docs`) come from the same sync into `.claude/commands/` and load only at session start, so run the bootstrap before starting the session's work and start a new session if `.claude/commands` was just created. The PRP commands default to `.claude/PRPs/{prds,plans,reports}/`, which is git-ignored here: always use `docs/prp/{prds,plans,reports}/` instead (plans move to `docs/prp/plans/completed/`). Verify with `.factory/runtime/bin/factory verify --base origin/main`.
+Slash commands (`/prp-prd`, `/prp-plan`, `/prp-implement`, `/prp-commit`, `/prp-pr`, `/plan`, `/code-review`, `/python-review`, `/checkpoint`, `/build-fix`, `/test-coverage`, `/refactor-clean`, `/update-docs`) come from the same sync into `.claude/commands/` and load only at session start, so run the bootstrap before starting the session's work and start a new session if `.claude/commands` was just created. The PRP commands default to `.claude/PRPs/{prds,plans,reports}/`, which is git-ignored here: always use `docs/prp/{prds,plans,reports}/` instead (finished plans are deleted from the tree once merged; git history keeps them, see the note in the PRD). Verify with `.factory/runtime/bin/factory verify --base origin/main`.
 
 ## UI and UX work
 
