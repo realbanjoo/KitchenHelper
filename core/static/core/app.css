@@ -669,24 +669,27 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
    Clay: raised cards with a light and a dark shadow. Glass: translucent surfaces over a soft
    gradient, only where backdrop-filter works; everywhere else the solid --surface shows. Text always
    sits on a surface that passes contrast (the glass colours are 70% opaque or more). */
-body { background: var(--paper); }
-@supports (background: var(--page-bg)) { body { background: var(--page-bg) fixed; } }
-.food-icon { width: 2.25rem; height: 2.25rem; flex: none; vertical-align: middle; margin-right: var(--space-2); filter: drop-shadow(0 3px 3px rgb(43 35 80 / 25%)); }
+body { background-color: var(--paper); background-image: var(--page-bg); background-attachment: fixed; }
+.food-icon { pointer-events: none; width: 2.25rem; height: 2.25rem; flex: none; vertical-align: middle; margin-right: var(--space-2); filter: drop-shadow(0 3px 3px rgb(43 35 80 / 25%)); }
 .stock-name, .recipe-lines li, .own-check { display: flex; align-items: center; }
 .recipe-lines .food-icon { width: 1.75rem; height: 1.75rem; }
 .stock-pane h2 .food-icon { width: 2.75rem; height: 2.75rem; }
+/* The header holds the menu: its stacking context must sit above the cards' blurred layers, and the open
+   menu stays solid so page text never shows through it. */
+.site-header { position: relative; z-index: 6; }
 .card, .section, .tabs, .site-header, .menu-panel { border-color: transparent; }
 .button { box-shadow: 3px 3px 9px rgb(91 61 245 / 35%), inset -2px -3px 5px rgb(0 0 0 / 18%), inset 2px 2px 4px rgb(255 255 255 / 30%); }
 .button.secondary, .button.quiet, button.quiet, button.secondary { box-shadow: none; }
 .chip, .badge { border-color: transparent; }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .card, .section, .tabs, .menu-panel, .site-header {
+  .card, .section, .tabs, .site-header {
     background: var(--surface-glass); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
   }
 }
+/* The stock list scrolls inside its pane and its rows are clicked through an overlay link: no blur or
+   motion there, which also keeps hit-testing exact. */
+.card.stock-row { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .stock-row, .card-link, .shop-row { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .stock-row:hover, .card-link:hover { transform: translateY(-2px); }
-  .stock-row, .shop-row, .own-item, .recipe-lines li { animation: kh-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .shop-row, .own-item, .recipe-lines li { animation: kh-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   @keyframes kh-rise { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
 }
