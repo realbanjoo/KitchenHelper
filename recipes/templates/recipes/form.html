@@ -21,14 +21,14 @@
       {% endfor %}
     </div>
 
-    <h2>{% trans "Foods" %}</h2>
+    <h2>{% trans "Ingredients" %}</h2>
     <p class="muted hint">{% trans "Type a name and pick it from the suggestions. Amounts are in grams, millilitres or pieces; leave the amount empty for things measured by feel." %}</p>
     {{ ingredients.management_form }}
     {{ ingredients.non_form_errors }}
     <div data-formset data-add-label="{% trans "Add a food" %}">
     {% for row in ingredients %}
       <fieldset class="recipe-row" data-row>
-        <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Food {{ n }}{% endblocktrans %}</legend>
+        <legend>{% blocktrans with n=forloop.counter %}Food {{ n }}{% endblocktrans %}</legend>
         {% include "core/_field.html" with field=row.food %}
         {% include "core/_field.html" with field=row.amount %}
         <details{% if row.measure_name.value or row.note.value or row.measure_quantity.errors or row.measure_name.errors or row.note.errors %} open{% endif %}>
@@ -56,7 +56,7 @@
     <div data-formset data-add-label="{% trans "Add a tool" %}">
     {% for row in tools %}
       <fieldset class="recipe-row" data-row>
-        <legend class="visually-hidden">{% blocktrans with n=forloop.counter %}Tool {{ n }}{% endblocktrans %}</legend>
+        <legend>{% blocktrans with n=forloop.counter %}Tool {{ n }}{% endblocktrans %}</legend>
         {% include "core/_field.html" with field=row.tool %}
         <label class="check">{{ row.required }} {{ row.required.label }}</label>
       </fieldset>

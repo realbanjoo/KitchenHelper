@@ -114,3 +114,16 @@ Phones and tablets are exactly as before: every wide-screen rule starts at `min-
 6. Tablet and desktop layout (3.5). It comes after the page shape, because the two-column recipe page builds on the section cards.
 
 Each step keeps `./scripts/checks.sh` green and gets a screenshot pass at 390 px, 320 px, 768 px and 1280 px, light and dark.
+
+## UI/UX consistency review (PR 68)
+
+Decisions from the review, so the next change follows them:
+
+- A form with one lone submit button is full width on a phone and its own size from 48rem. Buttons in an `.actions` row are always inline. On a desktop, single-column forms sit in a card.
+- Dates are written `11 Dec 2026` (`j M Y`) and times `20:03` everywhere the app formats them. Date inputs follow the browser.
+- A recipe has "Ingredients" (not "Foods"), and its hero facts read "Preparation (min)", "Cooking (min)", "Keeps (days)".
+- The focus ring is the brand green (a lighter green in dark mode), not browser blue.
+- "Use soon" shows three items and two ideas, the rest sit under "Show N more".
+- Every page below a tab or a list starts with a back link, including New household and Reset your password.
+- Still open: field errors in the recipe form are not linked with `aria-describedby`; French typography puts a space before a colon, which the shared "expires …: …" string does not do yet.
+

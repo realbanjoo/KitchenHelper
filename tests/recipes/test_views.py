@@ -280,7 +280,7 @@ def test_the_detail_has_a_facts_strip_for_wide_screens(
     client.force_login(ana)
     page = client.get(url("detail", household, recipe_id=recipe.pk)).content.decode()
     strip = page.split('<dl class="recipe-facts">')[1].split("</dl>")[0]
-    assert "<dd>10</dd><dt>min preparation</dt>" in strip
-    assert "<dd>30</dd><dt>min cooking</dt>" in strip
-    assert "<dd>2</dd><dt>days in the fridge</dt>" in strip
-    assert "<dt>foods</dt>" in strip
+    assert "<dd>10</dd><dt>Preparation (min)</dt>" in strip
+    assert "<dd>30</dd><dt>Cooking (min)</dt>" in strip
+    assert "<dd>2</dd><dt>Keeps (days)</dt>" in strip
+    assert "<dt>Ingredients</dt>" in strip

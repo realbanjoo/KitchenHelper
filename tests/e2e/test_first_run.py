@@ -63,7 +63,7 @@ def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_serve
     page.get_by_role("link", name="Leave this household").click()
     expect(page.get_by_role("heading", name="Leave Casa Dupont?")).to_be_visible()
     page.get_by_role("link", name="Cancel").click()
-    expect(page.get_by_role("heading", name="Casa Dupont")).to_be_visible()
+    expect(page.get_by_role("heading", name="Members")).to_be_visible()
 
     # On the smallest phones nothing may force the page to scroll sideways.
     page.set_viewport_size({"width": 320, "height": 640})

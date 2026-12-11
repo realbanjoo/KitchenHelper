@@ -4,12 +4,12 @@
 {% block content %}
   {% url 'households:more' household_id=household.pk as more_url %}{% trans "More" as more_label %}
   {% include "core/_crumb.html" with href=more_url label=more_label %}
-  <h1>{{ household.name }}</h1>
+  <h1>{% trans "Members" %}</h1>
+  <p class="muted">{{ household.name }}</p>
   {% if viewing_as_admin %}
     <p class="message">{% trans "You are viewing this household as an admin." %}</p>
   {% endif %}
 
-  <h2>{% trans "Members" %}</h2>
   {% for member in members %}
     <div class="card member">
       <div>

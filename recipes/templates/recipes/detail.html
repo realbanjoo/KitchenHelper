@@ -37,10 +37,10 @@
   <p class="muted">{% blocktrans with makes=detail.makes %}Makes {{ makes }}{% endblocktrans %}</p>
 
   <dl class="recipe-facts">
-    {% if detail.recipe.prep_minutes is not None %}<div><dd>{{ detail.recipe.prep_minutes }}</dd><dt>{% trans "min preparation" %}</dt></div>{% endif %}
-    {% if detail.recipe.cook_minutes is not None %}<div><dd>{{ detail.recipe.cook_minutes }}</dd><dt>{% trans "min cooking" %}</dt></div>{% endif %}
-    {% if detail.recipe.keeps_days is not None %}<div><dd>{{ detail.recipe.keeps_days }}</dd><dt>{% trans "days in the fridge" %}</dt></div>{% endif %}
-    <div><dd>{{ detail.lines|length }}</dd><dt>{% trans "foods" %}</dt></div>
+    {% if detail.recipe.prep_minutes is not None %}<div><dd>{{ detail.recipe.prep_minutes }}</dd><dt>{% trans "Preparation (min)" %}</dt></div>{% endif %}
+    {% if detail.recipe.cook_minutes is not None %}<div><dd>{{ detail.recipe.cook_minutes }}</dd><dt>{% trans "Cooking (min)" %}</dt></div>{% endif %}
+    {% if detail.recipe.keeps_days is not None %}<div><dd>{{ detail.recipe.keeps_days }}</dd><dt>{% trans "Keeps (days)" %}</dt></div>{% endif %}
+    <div><dd>{{ detail.lines|length }}</dd><dt>{% trans "Ingredients" %}</dt></div>
   </dl>
   </div>
 
@@ -48,7 +48,7 @@
     <div class="recipe-aside">
       <section class="section">
         <div class="section-head">
-          <h2>{% trans "Foods" %}</h2>
+          <h2>{% trans "Ingredients" %}</h2>
           <div class="stepper" role="group" aria-label="{% trans 'Servings' %}">
             {% if at_min %}<span class="step-button" role="link" aria-disabled="true" aria-label="− {% trans 'Fewer servings' %}">−</span>{% else %}<a class="step-button" href="{{ request.path }}?servings={{ fewer }}{% if back_param %}&amp;back={{ back_param|urlencode:'' }}{% endif %}" aria-label="− {% trans 'Fewer servings' %}">−</a>{% endif %}
             <strong>{% blocktrans count n=detail.servings %}{{ n }} serving{% plural %}{{ n }} servings{% endblocktrans %}</strong>
