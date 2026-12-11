@@ -2501,3 +2501,6 @@ msgid "Empty for a catalog tool; set for a tool only this household sees."
 msgstr ""
 "Vide pour un outil du catalogue ; renseigné pour un outil que seul ce foyer "
 "voit."
+
+msgid "dish"
+msgstr "plat"
