@@ -9,7 +9,7 @@ Schema: `factory.profile/v1`. Composition rules: [ADR-0008](../docs/adr/0008-exp
 
 | Profile | Requires | Adds |
 |---|---|---|
-| `common` | – | governance builtins, gitleaks secret scan, core skills/agents/rule, protected paths |
+| `common` | – | governance builtins, gitleaks secret scan, core skills/agents/rule (incl. caveman) and the PRP + planning/review slash commands, protected paths |
 | `python` | common | ruff format, ruff lint, pytest; python-testing, python-reviewer, tdd-guide |
 | `django` | common, python | Django skills (patterns, security, TDD, verification, migrations, i18n, e2e), django-reviewer, e2e-runner; `manage.py check` and migration check as non-blocking signals |
 | `ui` | common | frontend design direction, design system, interface polish, WCAG accessibility, click-path audit, a11y-architect |

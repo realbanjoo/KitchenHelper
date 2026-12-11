@@ -30,6 +30,7 @@ HARNESS_TARGETS = {
     "claude": {
         "skill": ".claude/skills/{name}",
         "agent": ".claude/agents/{name}",
+        "command": ".claude/commands/{name}",
         "rule": ".claude/rules/factory/{name}",
         "runtime": ".factory/runtime/{path}",
     }
