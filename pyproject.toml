@@ -32,7 +32,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-extend-exclude = [".claude", "staticfiles", "data"]
+extend-exclude = ["docs/prp", "staticfiles", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N", "S", "ANN", "DJ"]
@@ -82,7 +82,7 @@ warn_return_any = true
 no_implicit_optional = true
 warn_unused_ignores = true
 warn_redundant_casts = true
-exclude = ["/migrations/", "^tests/", "^\\.venv/", "^\\.claude/"]
+exclude = ["/migrations/", "^tests/", "^\\.venv/"]
 
 [[tool.mypy.overrides]]
 module = ["django_ratelimit.*", "gunicorn.*"]
@@ -103,4 +103,4 @@ disallow_any_generics = false
 django_settings_module = "kitchenhelper.settings"
 
 [tool.bandit]
-exclude_dirs = ["tests", ".venv", ".claude", "staticfiles", "data"]
+exclude_dirs = ["tests", ".venv", "staticfiles", "data"]

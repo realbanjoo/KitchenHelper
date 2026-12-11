@@ -9,14 +9,8 @@ Quick reference:
 - Write the test first, keep files under 800 lines, annotate every function signature.
 - Never put secrets in code or logs. Configuration comes from `KH_*` environment variables.
 - Every user-facing string is translated (English and French).
-- Requirements live in `.claude/PRPs/prds/kitchenhelper.prd.md`; the current plan is in `.claude/PRPs/plans/`.
+- Requirements live in `docs/prp/prds/kitchenhelper.prd.md`; the current plan is in `docs/prp/plans/`.
 
 ## UI and UX work
 
-For any change to templates or `core/static/core/app.css`, and for any request about how the app looks or feels:
-
-- Read `docs/design-direction.md` first and follow it (one page shape, back link top left, one filled button per page, tokens instead of raw numbers).
-- Use the ECC skills `frontend-design-direction`, `design-system` and `make-interfaces-feel-better` when designing or reviewing UI.
-- Before finishing UI work, run `accessibility` (or the `a11y-architect` agent) and `click-path-audit`, and check the pages in the browser at 390 px, 320 px, 768 px and 1280 px, in light and dark.
-- The `taste` skill is for video, not for this app.
-
+For any change to templates or `core/static/core/app.css`, and for any request about how the app looks or feels, read `docs/design-direction.md` first and follow it (one page shape, back link top left, one filled button per page, tokens instead of raw numbers). Before finishing UI work, check the pages in the browser at 390 px, 320 px, 768 px and 1280 px, in light and dark, and check accessibility (keyboard order, focus, contrast, labels).
