@@ -16,12 +16,14 @@ Quick reference:
 This product adopts the Factory (`factory.yaml`: profiles common, python, django, ui, container). Skills, agents and rules are never committed here: `.claude/` is git-ignored and generated from the `realbanjoo/factory-engineering` repository. At the start of a session, if `.claude/skills` is missing, run:
 
 ```bash
-git clone --depth 1 --branch v0.2.0 https://github.com/realbanjoo/factory-engineering /tmp/factory
+git clone --depth 1 --branch v0.3.0 https://github.com/realbanjoo/factory-engineering /tmp/factory
 python3 -m pip install -r /tmp/factory/tools/requirements.txt
 /tmp/factory/bin/factory sync --product .
 ```
 
-Never edit `.claude/` or `.factory/` by hand and never commit `.claude/`. Verify with `.factory/runtime/bin/factory verify --base origin/main`.
+Never edit `.claude/` or `.factory/` by hand and never commit `.claude/`.
+
+Slash commands (`/prp-prd`, `/prp-plan`, `/prp-implement`, `/prp-commit`, `/prp-pr`, `/plan`, `/code-review`, `/python-review`, `/checkpoint`, `/build-fix`, `/test-coverage`, `/refactor-clean`, `/update-docs`) come from the same sync into `.claude/commands/` and load only at session start, so run the bootstrap before starting the session's work and start a new session if `.claude/commands` was just created. The PRP commands default to `.claude/PRPs/{prds,plans,reports}/`, which is git-ignored here: always use `docs/prp/{prds,plans,reports}/` instead (plans move to `docs/prp/plans/completed/`). Verify with `.factory/runtime/bin/factory verify --base origin/main`.
 
 ## UI and UX work
 
