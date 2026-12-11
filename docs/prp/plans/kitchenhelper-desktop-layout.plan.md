@@ -12,7 +12,7 @@ Mockups and the screenshots of the current app: `/mnt/project-files/ui-desktop/i
 - Acceptance is a screenshot comparison: 320, 360, 390, 414 and 768 px must be pixel-identical to `main` for every page touched (Stock, Recipes, Recipe, Plan, Groceries, More), light and dark.
 
 ## Decisions
-1. **Master-detail is server-rendered, no JavaScript required.** The list pages accept `?item=<id>` (Stock, Plan). The detail pane is rendered by the server for the selected item (default: the first). The pane is hidden below 64 rem with CSS, and below 64 rem the rows keep their normal links to the existing detail/edit pages. Why: works offline with the existing service worker caching, works without JS, nothing new to test for focus handling. Cost: a page load per click and the list scroll position is lost; mitigate with an `#item-<id>` anchor. A JS enhancement (fetch the pane, keep scroll) is a possible follow-up, not part of this plan.
+1. **Master-detail: server-rendered pages first, JavaScript pane swap on top.** The list pages (Stock, Plan) accept `?item=<id>`; the server renders the list and the detail pane for the selected item (default: the first). This is the no-JS and offline fallback and the link target of every row. A small script (progressive enhancement, from 64 rem up only) intercepts row clicks, fetches the detail fragment, swaps the right pane and keeps the list scroll position. Below 64 rem the pane is hidden with CSS, the script does nothing, and rows keep their normal links to today's detail/edit pages. Seb chose this over the pure server-rendered option to keep list scroll and avoid a page load per click.
 2. **No data model or view-logic change.** Panes reuse the existing row and detail context.
 3. **Content width:** frame about 88 rem (1408 px) centred, menu 13 rem, content grid fills the rest. Right rail 18 rem on Stock and Plan only.
 4. **French:** every new string is translated (EN and FR); tab labels must still fit.
@@ -40,6 +40,14 @@ Mockups and the screenshots of the current app: `/mnt/project-files/ui-desktop/i
 - Keyboard and a11y: the list is a `nav`/list of links with `aria-current` on the selected row; the pane is a labelled region; focus order is list, pane, rail.
 - Tests: view test for `?item=` (member, non-member, other household's id, unknown id); a browser test that the selected row and pane match; a layout test that rows below 64 rem are unchanged.
 
+**JavaScript pane swap (part of D3, reused by D4):**
+- New `core/static/core/master-detail.js`, loaded only on the two list pages, active only when `matchMedia('(min-width: 64rem)')` matches (and reacts to the media query changing, e.g. a window resize or rotation).
+- Fragment endpoint: the same URL with `?item=<id>` and an `X-Requested-With`/`?fragment=1` variant that returns only the pane HTML (same template partial as the full page, so there is one source of truth). Validate household and item as for the full page.
+- Click: `fetch` the fragment, swap the pane, mark the new row `aria-current`, `history.pushState` the `?item=<id>` URL; `popstate` (back/forward) restores the previous pane without a reload; the list's scroll position and filter are untouched. Modified clicks (ctrl/cmd, middle button) and a failed fetch fall back to normal navigation.
+- Focus and a11y: after a swap, move focus to the pane heading (`tabindex="-1"`) and announce the change through the pane's `aria-live="polite"` region; Escape or Tab returns to the list; the row stays a real link so keyboard and screen reader users get the same behaviour; respect `prefers-reduced-motion` (no transition).
+- Offline: the fragment URL is added to the service worker's cached pages and to the prefetch list in `offline-prefetch.js` and `sw.js` (check how they treat query strings first), so a cached item opens offline; when it is not cached, fall back to the offline page as other navigations do. Actions that write (Use, Cooked) keep going through the existing forms and the offline queue.
+- Tests: browser tests for click swaps the pane without a full reload and keeps list scroll; back button restores the previous item; focus lands on the pane heading; with JS disabled, `?item=` full page works; offline, a prefetched item opens; below 64 rem the script does not intercept (a click navigates to the detail page). Unit test that the fragment equals the pane inside the full page for the same item.
+
 ### D4. Plan master-detail and rail (5C) — M
 - Same pattern as D3 on `plans`; the detail pane reuses `_item.html` content; rail with Use soon and a "to buy" summary linking to Groceries.
 - Tests: as D3 plus: Cooked, Edit and Remove still go to the existing pages and return to the selected item.
@@ -48,7 +56,7 @@ Mockups and the screenshots of the current app: `/mnt/project-files/ui-desktop/i
 - Dense card grid (auto-fill) for the recipe list; nothing for Groceries beyond the frame. Confirm with Seb before doing it.
 
 ## Not building
-No calendar or week view; no card/table toggle; no icon-only menu; no JavaScript master-detail; no change to the phone or tablet layouts; no new dependency.
+No calendar or week view; no card/table toggle; no icon-only menu; no change to the phone or tablet layouts; no new dependency (the script is plain JavaScript in `core/static/core/`).
 
 ## Validation
 ```bash
@@ -61,4 +69,5 @@ KH_SECRET_KEY="checks-only-placeholder-key-0123456789-abcdefghijklmnopqrstuvwxyz
 ## Risks
 - **Stock list is long (40+ items):** the master list scrolls inside its column (sticky pane); needs a check with a large seeded stock.
 - **French labels in a 430 px list row:** check wrapping of the badge and the "from" text.
-- **Offline:** `?item=` pages must be cached like the other pages; add `?item=` to the prefetch/overlay handling only if the existing code treats query strings as separate pages (check `offline-prefetch.js` first).
+- **Offline:** both `?item=` pages and the fragment must be cached like other pages; check how `sw.js` and `offline-prefetch.js` treat query strings before D3.
+- **Script and history:** pushState entries must not break the existing back-link and `?back=` handling of the forms; test Use/Edit then Back.
