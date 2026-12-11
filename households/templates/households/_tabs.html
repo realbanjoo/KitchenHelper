@@ -3,7 +3,6 @@
   <p class="tabs-title">{{ household.name }}</p>
   <div class="tabs-inner">
     <a class="tab" href="{% url 'inventory:stock' household_id=household.pk %}"{% if active_tab == 'stock' %} aria-current="page"{% endif %}><span class="tab-icon">{% include "core/_icon.html" with name="stock" %}</span>{% trans "Stock" %}</a>
-    <a class="tab" href="{% url 'recipes:list' household_id=household.pk %}"{% if active_tab == 'recipes' %} aria-current="page"{% endif %}><span class="tab-icon">{% include "core/_icon.html" with name="recipes" %}</span>{% trans "Recipes" %}</a>
     <a class="tab" href="{% url 'plans:plan' household_id=household.pk %}"{% if active_tab == 'plan' %} aria-current="page"{% endif %}><span class="tab-icon">{% include "core/_icon.html" with name="plan" %}</span>{% trans "Plan" %}</a>
     <a class="tab" href="{% url 'groceries:list' household_id=household.pk %}"{% if active_tab == 'groceries' %} aria-current="page"{% endif %}><span class="tab-icon">{% include "core/_icon.html" with name="groceries" %}</span>{% trans "Groceries" %}</a>
     <a class="tab" href="{% url 'households:more' household_id=household.pk %}"{% if active_tab == 'more' %} aria-current="page"{% endif %}><span class="tab-icon">{% include "core/_icon.html" with name="more" %}</span>{% trans "More" %}</a>

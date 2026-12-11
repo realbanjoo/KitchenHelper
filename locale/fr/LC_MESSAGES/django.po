@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 20:33+0000\n"
+"POT-Creation-Date: 2026-12-11 20:38+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -955,6 +955,40 @@ msgstr "Indiquez une quantité."
 msgid "Tick what you bought."
 msgstr "Cochez ce que vous avez acheté."
 
+msgid "What do you need?"
+msgstr "De quoi avez-vous besoin ?"
+
+msgid "Quantity (optional)"
+msgstr "Quantité (facultatif)"
+
+msgid "Unit (optional)"
+msgstr "Unité (facultatif)"
+
+msgid "Enter what you need."
+msgstr "Indiquez ce dont vous avez besoin."
+
+#, python-format
+msgid "The name is too long (%(max)d characters)."
+msgstr "Le nom est trop long (%(max)d caractères)."
+
+#, python-format
+msgid "The quantity is too long (%(max)d characters)."
+msgstr "La quantité est trop longue (%(max)d caractères)."
+
+#, python-format
+msgid "The unit is too long (%(max)d characters)."
+msgstr "L’unité est trop longue (%(max)d caractères)."
+
+#, python-format
+msgid "Your own list is full (the limit is %(max)d items). Remove some first."
+msgstr "Votre liste personnelle est pleine (limite : %(max)d articles). Retirez-en d’abord."
+
+msgid "name"
+msgstr "nom"
+
+msgid "quantity"
+msgstr "quantité"
+
 msgid "Something measured by level has no amount."
 msgstr "Un article mesuré par niveau n'a pas de quantité."
 
@@ -1026,6 +1060,22 @@ msgstr ""
 "Vous êtes hors ligne. Vos cases cochées sont gardées sur ce téléphone. "
 "Enregistrez quand la connexion revient."
 
+msgid "Your own items"
+msgstr "Vos propres articles"
+
+msgid ""
+"Things to buy that are not in a recipe. They stay here until you remove them."
+msgstr "Des choses à acheter qui ne sont pas dans une recette. Elles restent ici jusqu’à ce que vous les retiriez."
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Remove ticked items"
+msgstr "Retirer les articles cochés"
+
+msgid "Add to the list"
+msgstr "Ajouter à la liste"
+
 msgid "Your list changed while you were shopping. Check it again."
 msgstr "Votre liste a changé pendant vos courses. Vérifiez-la de nouveau."
 
@@ -1069,9 +1119,6 @@ msgstr "Modérateur"
 
 msgid "Member"
 msgstr "Membre"
-
-msgid "name"
-msgstr "nom"
 
 msgid "created"
 msgstr "création"
@@ -1243,6 +1290,9 @@ msgstr "Tous les foyers (administration)"
 
 msgid "Name"
 msgstr "Nom"
+
+msgid "Browse, copy and write recipes."
+msgstr "Parcourir, copier et écrire des recettes."
 
 msgid "Mark what you have in your kitchen."
 msgstr "Indiquez ce que vous avez dans votre cuisine."
@@ -1903,9 +1953,6 @@ msgstr "Votre planning est plein : cuisinez ou retirez d'abord quelque chose."
 
 msgid "Cooked"
 msgstr "Cuisiné"
-
-msgid "Remove"
-msgstr "Retirer"
 
 #, python-format
 msgid "%(food)s: %(text)s from your plan (%(maker)s)"

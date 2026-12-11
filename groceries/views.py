@@ -11,8 +11,9 @@ from django.utils.translation import gettext as _
 
 from core.errors import DomainError
 from core.feedback import refuse
-from groceries import forms, queries, services
+from groceries import forms, manual, queries, services
 from groceries.errors import StaleListError
+from groceries.models import ManualGroceryItem
 from households.errors import PermissionDeniedError
 from households.pages import HouseholdPageView
 
@@ -40,7 +41,11 @@ class GroceriesView(GroceryPageView):
         return str(saved) if saved in forms.GROUPS else forms.DEFAULT_GROUP
 
     def show(
-        self, request: HttpRequest, grocery: queries.GroceryList, form: forms.ShoppingForm | None
+        self,
+        request: HttpRequest,
+        grocery: queries.GroceryList,
+        form: forms.ShoppingForm | None,
+        manual_form: forms.ManualItemForm | None = None,
     ) -> HttpResponse:
         group = self.group(request)
         return self.page(
@@ -49,6 +54,8 @@ class GroceriesView(GroceryPageView):
             grocery=grocery,
             form=form or forms.ShoppingForm(grocery=grocery, group=group),
             group=group,
+            manual_items=ManualGroceryItem.objects.filter(household=self.household),
+            manual_form=manual_form or forms.ManualItemForm(),
         )
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
@@ -80,6 +87,63 @@ class GroceriesView(GroceryPageView):
             return self.show(request, grocery, form)
         _report(request, result)
         return redirect(request.get_full_path())
+
+
+class ManualAddView(GroceriesView):
+    """Add an item typed in by hand. A refusal re-shows the list with the form's errors."""
+
+    def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        return redirect(self.url("list"))
+
+    def post(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        form = forms.ManualItemForm(request.POST)
+        if form.is_valid():
+            try:
+                manual.add_item(actor=self.user, household=self.household, **form.cleaned_data)
+            except PermissionDeniedError as error:
+                raise Http404 from error
+            except DomainError as error:
+                form.add_error(None, str(error))
+            else:
+                return redirect(f"{self.url('list')}#own-items")
+        return self.show(request, queries.grocery_list(self.household), None, form)
+
+
+class ManualItemView(GroceryPageView):
+    """Base of the POST-only actions on one hand-written item."""
+
+    def get(self, request: HttpRequest, household_id: Any, pk: int = 0) -> HttpResponse:
+        return redirect(self.url("list"))
+
+    def apply(self, request: HttpRequest, pk: int) -> None:
+        raise NotImplementedError
+
+    def post(self, request: HttpRequest, household_id: Any, pk: int = 0) -> HttpResponse:
+        try:
+            self.apply(request, pk)
+        except (PermissionDeniedError, ManualGroceryItem.DoesNotExist) as error:
+            raise Http404 from error
+        return redirect(f"{self.url('list')}#own-items")
+
+
+class ManualToggleView(ManualItemView):
+    def apply(self, request: HttpRequest, pk: int) -> None:
+        manual.set_done(
+            actor=self.user,
+            household=self.household,
+            item_id=pk,
+            done=request.POST.get("done") == "1",
+        )
+
+
+class ManualRemoveView(ManualItemView):
+    def apply(self, request: HttpRequest, pk: int) -> None:
+        manual.remove_item(actor=self.user, household=self.household, item_id=pk)
+
+
+class ManualClearView(ManualItemView):
+    def apply(self, request: HttpRequest, pk: int) -> None:
+        manual.clear_done(actor=self.user, household=self.household)
 
 
 class ShopView(GroceryPageView):

@@ -70,6 +70,10 @@ ROUTES: dict[str, Kept] = {
     "plans:cook": BOTH,
     "groceries:list": BOTH,
     "groceries:shop": SAVED_ONLY,
+    "groceries:manual_add": NEITHER,  # POST only
+    "groceries:manual_clear": SAVED_ONLY,  # POST only
+    "groceries:manual_toggle": SAVED_ONLY,  # POST only
+    "groceries:manual_remove": SAVED_ONLY,  # POST only
     "core:home": NEITHER,
     "core:healthz": NEITHER,
     "core:manifest": NEITHER,

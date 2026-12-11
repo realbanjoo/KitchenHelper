@@ -13,6 +13,7 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import LOCATION_CHOICES, MeasureType
+from groceries.models import MAX_NAME_LENGTH, MAX_QUANTITY_LENGTH, MAX_UNIT_LENGTH
 from groceries.queries import GroceryLine, GroceryList, ToolLine, by_aisle, by_recipe
 from groceries.services import BoughtIngredient, ShoppingInput
 from inventory.defaults import Suggestion, plain_decimal
@@ -250,3 +251,18 @@ class ShoppingForm(forms.Form):
                 )
         tools = tuple(t.token for t in self.grocery.tools if data.get(f"buy_{self.tool_key(t)}"))
         return ShoppingInput(tuple(ingredients), tools)
+
+
+class ManualItemForm(forms.Form):
+    """Add one item by hand: a name, and optionally a quantity and a unit."""
+
+    name = forms.CharField(
+        label=_("What do you need?"),
+        max_length=MAX_NAME_LENGTH,
+        strip=True,
+        error_messages={"required": _("Enter what you need.")},
+    )
+    quantity = forms.CharField(
+        label=_("Quantity (optional)"), max_length=MAX_QUANTITY_LENGTH, required=False
+    )
+    unit = forms.CharField(label=_("Unit (optional)"), max_length=MAX_UNIT_LENGTH, required=False)
