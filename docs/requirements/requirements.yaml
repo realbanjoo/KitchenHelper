@@ -1,0 +1,410 @@
+# Canonical requirements of KitchenHelper, derived from docs/prp/prds/kitchenhelper.prd.md on 2026-12-11.
+# Statements follow EARS. Statuses are conservative: 'approved' means stated by the owner, 'proposed' means flagged as a proposal in the PRD.
+# Nothing is marked implemented or verified until a Factory verify run backs it. The PRD stays the narrative source.
+schema: factory.requirements/v1
+product: kitchenhelper
+requirements:
+- id: REQ-001
+  title: Sign-in and password reset
+  type: functional
+  statement: When a user signs in with email and password, the system shall authenticate them; when a user requests
+    a reset, the system shall email a reset link, and an admin shall be able to generate a reset link by hand.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Valid credentials sign in; wrong ones are refused and rate-limited.
+    verification: tests/accounts/test_auth_views.py; tests/accounts/test_ratelimit.py
+  - id: AC2
+    criterion: Password reset by email and admin-generated link work.
+    verification: tests/accounts/test_password_reset.py
+- id: REQ-002
+  title: Seeded admin with forced password change
+  type: functional
+  statement: When the system is deployed, it shall create an admin account from deployment settings, and the admin
+    shall be required to change the password at first login.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Seeding creates the admin from KH_* settings, never from code.
+    verification: tests/accounts/test_seed_admin.py
+- id: REQ-003
+  title: Several households per instance
+  type: functional
+  statement: The system shall serve several private households on one instance, let any user create a household
+    and belong to several, and keep each household's data invisible to other households.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: A user in household A cannot read household B data.
+    verification: tests/households/
+  - id: AC2
+    criterion: A user can belong to several households.
+    verification: tests/households/
+- id: REQ-004
+  title: Household moderation and invites
+  type: functional
+  statement: When a moderator creates an invite link, the system shall accept it for 24 hours only; moderators shall
+    be able to remove members and promote or demote moderators, and a household shall always keep at least one moderator.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Invite link expires after 24 hours.
+    verification: tests/households/
+  - id: AC2
+    criterion: Demoting or removing the last moderator is refused.
+    verification: tests/households/
+- id: REQ-005
+  title: Admin powers
+  type: functional
+  statement: Admins shall be able to see and do everything in every household and the catalog, including promoting
+    admins, assigning moderators, blocking users and deleting empty households; only admins shall be able to block
+    users.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Admin actions succeed in any household; non-admins cannot block users.
+    verification: tests/accounts/test_admin_actions.py
+  - id: AC2
+    criterion: Blocked users keep their household memberships.
+    verification: tests/accounts/test_admin_actions.py
+- id: REQ-006
+  title: Bilingual interface
+  type: functional
+  statement: The system shall present every user-facing string in English and French.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: No untranslated user-facing strings remain.
+    verification: tests/core/test_translations.py; tests/core/test_i18n.py
+- id: REQ-007
+  title: Bilingual catalog
+  type: functional
+  statement: When an admin saves a catalog ingredient, the system shall require both a French and an English name.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Saving without both names is rejected.
+    verification: tests/catalog/test_models.py; tests/catalog/test_admin.py
+- id: REQ-008
+  title: Quantity model
+  type: functional
+  statement: The system shall give each ingredient exactly one measure type (weight or volume, whole items, or level)
+    and one unit used in stock, recipes, plans and grocery lists, without unit conversion.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Stock, recipes and groceries compare amounts directly in the ingredient unit.
+    verification: tests/catalog/test_measures.py
+- id: REQ-009
+  title: Catalog seeding from GitHub
+  type: functional
+  statement: When the system is seeded, it shall load ingredients, then recipes and tools, from CSV files in a configured
+    private GitHub repository with a read-only token, add new rows, never overwrite existing entries, and report
+    invalid rows.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Rows with unknown ingredients are rejected and reported; repeating seeding is safe.
+    verification: tests/catalog/test_github_source.py; tests/curation/test_seeding.py
+  - id: AC2
+    criterion: If the fetch fails the app still starts without the catalog.
+    verification: tests/curation/test_seeding.py
+- id: REQ-010
+  title: Catalog import and export
+  type: functional
+  statement: Admins shall be able to export and import the catalog as CSV files, and CSV exports shall escape cells
+    starting with =, +, - or @.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Round trip export then import preserves the catalog.
+    verification: tests/catalog/test_csv_io.py
+- id: REQ-011
+  title: Custom items and merging
+  type: functional
+  statement: Users shall be able to add custom ingredients, recipes and tools visible only to their household; when
+    an admin merges a custom item into the catalog, the system shall show affected entries and, if the unit changes,
+    apply the admin-set conversion to existing stock and recipes.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Custom items are invisible to other households.
+    verification: tests/curation/test_services.py
+  - id: AC2
+    criterion: Merge preview lists affected entries and applies the conversion.
+    verification: tests/curation/test_services.py; tests/curation/test_views.py
+- id: REQ-012
+  title: Workbook import and export
+  type: functional
+  statement: Any user shall be able to import and export household custom ingredients and recipes as an .xlsx workbook,
+    read as values only, rejecting macro-enabled files, formulas and oversized files; only admins shall be able
+    to apply changes to the catalog.
+  priority: must
+  status: proposed
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Hostile or macro files are rejected with row errors and a preview.
+    verification: tests/curation/
+  - id: AC2
+    criterion: Only admins apply catalog changes.
+    verification: tests/curation/test_views.py
+- id: REQ-013
+  title: Recipes
+  type: functional
+  statement: The system shall store recipes whose ingredient lines refer to catalog ingredients, optionally with
+    a display measure, and mark each tool required or optional.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Catalog recipes may only use catalog ingredients.
+    verification: tests/recipes/
+  - id: AC2
+    criterion: Display measure never affects stock arithmetic.
+    verification: tests/recipes/
+- id: REQ-014
+  title: Always-available ingredients
+  type: functional
+  statement: Where an ingredient is flagged always available, the system shall never list it as missing or on a
+    grocery list and shall never subtract it from stock.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Water is never missing or subtracted.
+    verification: tests/inventory/; tests/groceries/
+- id: REQ-015
+  title: Inventory with defaults
+  type: functional
+  statement: When a user records shopped food, the system shall pre-fill pack size, storage location and expiry
+    from the ingredient defaults, and the user shall be able to accept or edit each in one step.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Defaults are pre-filled from the ingredient definition.
+    verification: tests/inventory/
+  - id: AC2
+    criterion: Nothing updates stock without a user entry.
+    verification: tests/inventory/
+- id: REQ-016
+  title: Consumption suggestion
+  type: functional
+  statement: When a user confirms a cooked meal, the system shall suggest the stock subtraction from the recipe
+    and portions cooked (one level step down for level items) and apply it only after the user validates or edits
+    it; the cook shall be able to add stock lines not in the recipe.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Suggested amounts scale with portions and apply only on confirmation.
+    verification: tests/plans/; tests/inventory/
+- id: REQ-017
+  title: Discard logging
+  type: functional
+  statement: When a user discards stock, the system shall record the discard event.
+  priority: should
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: A throw-away entry removes stock and logs the event.
+    verification: tests/inventory/
+- id: REQ-018
+  title: Locations
+  type: functional
+  statement: The system shall offer a fixed set of storage locations (fridge, freezer, cellar, pantry) and let users
+    move stock between them by hand with a new expiry.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Moving stock updates location and expiry.
+    verification: tests/inventory/
+- id: REQ-019
+  title: Meal plan
+  type: functional
+  statement: The system shall keep a running meal plan including meal prep sessions, bought meals and eating out,
+    and cooking shall never be blocked by missing stock or tools.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Cooking proceeds with a warning when stock or tools are missing.
+    verification: tests/plans/
+- id: REQ-020
+  title: Prepared and bought meals
+  type: functional
+  statement: When a meal prep session is cooked, the system shall add portions to the fridge with an expiry suggested
+    from the recipe keeps days; bought meals shall be entered as free text and joinable to stock.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Portions default to recipe servings and are editable.
+    verification: tests/plans/; tests/inventory/
+- id: REQ-021
+  title: Tools
+  type: functional
+  statement: The system shall keep a bilingual tool catalog and a per-household owned-tools list, warn in planning
+    about missing tools without blocking, and suggest missing tools in a separate grocery section.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Missing tool warns, never blocks.
+    verification: tests/plans/; tests/groceries/
+- id: REQ-022
+  title: Grocery list
+  type: functional
+  statement: The system shall generate the grocery list as plan needs minus stock minus cooked future stock, group
+    it, and pre-fill the shopped entry.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: List excludes covered needs.
+    verification: tests/groceries/test_queries.py; tests/groceries/test_services.py
+- id: REQ-023
+  title: Use-what-expires suggestions
+  type: functional
+  statement: The system shall suggest recipes and plan entries that use stock nearing expiry.
+  priority: should
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Items nearing expiry rank first.
+    verification: tests/suggestions/
+- id: REQ-024
+  title: Offline use
+  type: functional
+  statement: While offline, the system shall let users view lists and queue entries, and replay them without duplicates
+    once online.
+  priority: could
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Queued entries replay once.
+    verification: tests/core/test_offline_forms.py; tests/core/test_processed_requests.py; tests/e2e/test_offline_queue.py
+- id: REQ-025
+  title: One-step deployment
+  type: non-functional
+  statement: The system shall deploy with one command from containers configured by KH_* environment variables on
+    any host, without dependence on a specific cloud provider.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: A clean VM deploys in under 30 minutes following docs/deployment.md.
+    verification: docs/deployment.md (timed trial, manual)
+  - id: AC2
+    criterion: Settings are read from the environment.
+    verification: tests/test_settings.py
+- id: REQ-026
+  title: Backups
+  type: non-functional
+  statement: The system shall write a dated nightly backup to the data volume, document an off-VM copy, and restore
+    from it.
+  priority: must
+  status: proposed
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Nightly job writes backups; restore is rehearsed.
+    verification: tests/backups/; scripts/restore_rehearsal.sh
+- id: REQ-027
+  title: Secrets and configuration
+  type: constraint
+  statement: The system shall not contain secrets in code or logs; all configuration shall come from KH_* environment
+    variables.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Bandit and tests show no hardcoded secrets.
+    verification: scripts/checks.sh
+- id: REQ-028
+  title: Code quality gate
+  type: constraint
+  statement: Changes shall pass ruff, mypy, bandit, Django checks and tests with at least 80 percent coverage.
+  priority: must
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: scripts/checks.sh passes.
+    verification: scripts/checks.sh; .github/workflows/ci.yml
+- id: REQ-029
+  title: Phone-friendly installable web app
+  type: non-functional
+  statement: The system shall be a phone-friendly installable web app usable at 320 px to 1280 px, in light and
+    dark, and meeting WCAG 2.2 AA.
+  priority: must
+  status: approved
+  source: docs/design-direction.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: Layout holds at 320, 390, 768 and 1280 px.
+    verification: tests/core/test_page_shape.py; tests/e2e/test_layout.py
+  - id: AC2
+    criterion: Keyboard order, focus and labels work.
+    verification: tests/e2e/test_keyboard.py
+- id: REQ-030
+  title: Admin visibility notice
+  type: functional
+  statement: The system shall tell users that admins can see and do everything inside every household.
+  priority: should
+  status: proposed
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: The notice is shown to users.
+    verification: README.md Privacy section; sign-up notice (to verify)
+- id: REQ-031
+  title: Out of scope
+  type: constraint
+  statement: The system shall not provide nutrition tracking, store price comparison, billing or growth features,
+    native store apps, recipe sharing between households, recipe import from a URL or Google sign-in in v1.
+  priority: wont
+  status: approved
+  source: docs/prp/prds/kitchenhelper.prd.md
+  acceptance_criteria:
+  - id: AC1
+    criterion: None of these features exist in v1.
+    verification: review
