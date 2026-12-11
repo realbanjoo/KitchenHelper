@@ -3,6 +3,8 @@
 from django.contrib import messages
 from django.http import HttpRequest
 
+from core.request_flags import flagged
+
 
 def refuse(request: HttpRequest, message: str, *, warning: bool = False) -> None:
     """Show a refusal on the next page and mark the request as not applied.
@@ -11,5 +13,5 @@ def refuse(request: HttpRequest, message: str, *, warning: bool = False) -> None
     ``ProcessedRequestMiddleware`` reads the mark and forgets the request id, so the same change
     can be sent again once the cause is fixed.
     """
-    request.kh_refused = True  # type: ignore[attr-defined]
+    flagged(request).kh_refused = True
     (messages.warning if warning else messages.error)(request, message)

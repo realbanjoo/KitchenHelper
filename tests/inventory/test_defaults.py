@@ -100,37 +100,37 @@ def suggest(**overrides: object) -> object:
         "today": TODAY,
     }
     values.update(overrides)
-    return suggest_shopped(**values)  # type: ignore[arg-type]
+    return suggest_shopped(**values)
 
 
 def test_a_weight_suggestion_uses_the_pack_size_location_and_shelf_life() -> None:
     suggestion = suggest()
-    assert suggestion.amount == Decimal("1000")  # type: ignore[attr-defined]
-    assert suggestion.location is StorageLocation.PANTRY  # type: ignore[attr-defined]
-    assert suggestion.expiry == TODAY + timedelta(days=365)  # type: ignore[attr-defined]
-    assert suggestion.level is None  # type: ignore[attr-defined]
+    assert suggestion.amount == Decimal("1000")
+    assert suggestion.location is StorageLocation.PANTRY
+    assert suggestion.expiry == TODAY + timedelta(days=365)
+    assert suggestion.level is None
 
 
 def test_without_a_pack_size_the_amount_is_left_blank_for_weight_and_volume() -> None:
-    assert suggest(default_pack_size=None).amount is None  # type: ignore[attr-defined]
-    assert suggest(measure_type=MeasureType.VOLUME, default_pack_size=None).amount is None  # type: ignore[attr-defined]
+    assert suggest(default_pack_size=None).amount is None
+    assert suggest(measure_type=MeasureType.VOLUME, default_pack_size=None).amount is None
 
 
 def test_whole_items_default_to_one_when_there_is_no_pack_size() -> None:
-    assert suggest(measure_type=MeasureType.COUNT, default_pack_size=None).amount == Decimal(1)  # type: ignore[attr-defined]
+    assert suggest(measure_type=MeasureType.COUNT, default_pack_size=None).amount == Decimal(1)
     assert suggest(
         measure_type=MeasureType.COUNT, default_pack_size=Decimal("6")
-    ).amount == Decimal(6)  # type: ignore[attr-defined]
+    ).amount == Decimal(6)
 
 
 def test_a_level_suggestion_is_full_and_has_no_amount() -> None:
     suggestion = suggest(measure_type=MeasureType.LEVEL, default_pack_size=None)
-    assert (suggestion.level, suggestion.amount) == (Level.FULL, None)  # type: ignore[attr-defined]
+    assert (suggestion.level, suggestion.amount) == (Level.FULL, None)
 
 
 def test_without_a_shelf_life_there_is_no_suggested_expiry() -> None:
-    assert suggest(default_shelf_life_days=None).expiry is None  # type: ignore[attr-defined]
+    assert suggest(default_shelf_life_days=None).expiry is None
 
 
 def test_shelf_life_crosses_month_and_leap_year_ends() -> None:
-    assert suggest(default_shelf_life_days=60, today=date(2027, 12, 31)).expiry == date(2028, 2, 29)  # type: ignore[attr-defined]
+    assert suggest(default_shelf_life_days=60, today=date(2027, 12, 31)).expiry == date(2028, 2, 29)

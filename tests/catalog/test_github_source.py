@@ -124,31 +124,31 @@ def test_a_folder_source_refuses_names_that_leave_the_folder(tmp_path: Path, nam
 
 
 def test_no_source_is_configured_by_default(settings: pytest.FixtureRequest) -> None:
-    settings.CATALOG_DIR = ""  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_REPO = ""  # type: ignore[attr-defined]
+    settings.CATALOG_DIR = ""
+    settings.CATALOG_GITHUB_REPO = ""
     assert source_from_settings() is None
 
 
 def test_a_local_folder_wins_over_github(settings: pytest.FixtureRequest, tmp_path: Path) -> None:
-    settings.CATALOG_DIR = str(tmp_path)  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_REPO = "acme/catalog"  # type: ignore[attr-defined]
+    settings.CATALOG_DIR = str(tmp_path)
+    settings.CATALOG_GITHUB_REPO = "acme/catalog"
     assert source_from_settings() == DirectorySource(tmp_path)
 
 
 def test_github_settings_build_a_github_source(settings: pytest.FixtureRequest) -> None:
-    settings.CATALOG_DIR = ""  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_REPO = "acme/catalog"  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_PATH = "/data/"  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_REF = ""  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_TOKEN = f" {TOKEN} "  # type: ignore[attr-defined]
+    settings.CATALOG_DIR = ""
+    settings.CATALOG_GITHUB_REPO = "acme/catalog"
+    settings.CATALOG_GITHUB_PATH = "/data/"
+    settings.CATALOG_GITHUB_REF = ""
+    settings.CATALOG_GITHUB_TOKEN = f" {TOKEN} "
     assert source_from_settings() == github()
 
 
 def test_a_repository_name_must_look_like_owner_slash_name(
     settings: pytest.FixtureRequest,
 ) -> None:
-    settings.CATALOG_DIR = ""  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_REPO = "not a repo"  # type: ignore[attr-defined]
+    settings.CATALOG_DIR = ""
+    settings.CATALOG_GITHUB_REPO = "not a repo"
     with pytest.raises(CatalogFetchError, match="owner/name"):
         source_from_settings()
 
@@ -157,7 +157,7 @@ def test_a_repository_name_must_look_like_owner_slash_name(
 def test_repository_names_that_could_point_elsewhere_are_refused(
     settings: pytest.FixtureRequest, repo: str
 ) -> None:
-    settings.CATALOG_DIR = ""  # type: ignore[attr-defined]
-    settings.CATALOG_GITHUB_REPO = repo  # type: ignore[attr-defined]
+    settings.CATALOG_DIR = ""
+    settings.CATALOG_GITHUB_REPO = repo
     with pytest.raises(CatalogFetchError):
         source_from_settings()

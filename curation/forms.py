@@ -1,9 +1,10 @@
 """Forms of the curation pages."""
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from django import forms
+from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
 from catalog.models import MEASURE_TYPE_CHOICES, Aisle, Food, Tool
@@ -50,6 +51,11 @@ class MergeFoodForm(forms.Form):
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
+
+    def limit_also_to(self, foods: QuerySet[Food]) -> None:
+        """Offer only these foods as the extra ones to merge."""
+        field = cast("forms.ModelMultipleChoiceField[Food]", self.fields["also"])
+        field.queryset = foods
 
 
 class PromoteRecipeForm(_CatalogEntryForm):

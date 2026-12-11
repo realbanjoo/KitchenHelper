@@ -2,7 +2,6 @@
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +14,7 @@ from core.i18n import normalize
 from inventory import services
 from inventory.errors import DuplicateNameError
 from tests.factories import saved_household_food
+from tests.helpers import run_command
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -36,9 +36,7 @@ def test_the_browser_rule_gives_the_same_keys() -> None:
         source[start:end]
         + f"\nconsole.log(JSON.stringify({json.dumps(CASES)}.map(c => normalize(c.text))));"
     )
-    out = subprocess.run(  # noqa: S603
-        [shutil.which("node") or "node", "-e", script], capture_output=True, text=True, check=True
-    ).stdout
+    out = run_command([shutil.which("node") or "node", "-e", script], check=True).stdout
     assert json.loads(out) == [case["key"] for case in CASES]
 
 
@@ -60,7 +58,7 @@ def test_adding_an_own_food_refuses_an_accent_twin(ana: Any, household: Any) -> 
             actor=ana,
             household=household,
             name="CRÈME",
-            measure_type="weight",  # type: ignore[arg-type]
+            measure_type="weight",
         )
 
 

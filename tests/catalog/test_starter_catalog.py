@@ -24,12 +24,12 @@ def load_check() -> object:
 
 
 def test_the_starter_catalog_has_no_problem() -> None:
-    check = load_check().check  # type: ignore[attr-defined]
+    check = load_check().check
     assert check(STARTER) == []
 
 
 def test_a_missing_food_is_reported(tmp_path: Path) -> None:
-    check = load_check().check  # type: ignore[attr-defined]
+    check = load_check().check
     for source in STARTER.glob("*.csv"):
         (tmp_path / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
     foods = (tmp_path / "foods.csv").read_text(encoding="utf-8").splitlines()
@@ -40,7 +40,7 @@ def test_a_missing_food_is_reported(tmp_path: Path) -> None:
 
 
 def test_a_missing_file_is_reported(tmp_path: Path) -> None:
-    check = load_check().check  # type: ignore[attr-defined]
+    check = load_check().check
     assert check(tmp_path)[0] == "foods.csv: file is missing"
 
 

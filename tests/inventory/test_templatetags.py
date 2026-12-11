@@ -23,7 +23,7 @@ pytestmark = pytest.mark.unit
 )
 def test_expiry_is_worded_in_plain_english(state: str, days: int | None, english: str) -> None:
     with translation.override("en"):
-        assert expiry_text(ExpiryStatus(state, days)) == english  # type: ignore[arg-type]
+        assert expiry_text(ExpiryStatus(state, days)) == english
 
 
 def test_expiry_is_worded_in_french() -> None:

@@ -24,7 +24,7 @@ GOOD = {"amount": "500", "location": "pantry", "expiry_date": "2027-01-31"}
 def entry(
     data: dict[str, str], measure: MeasureType = MeasureType.WEIGHT, **kw: object
 ) -> StockEntryForm:
-    return StockEntryForm(data, measure_type=measure, **kw)  # type: ignore[arg-type]
+    return StockEntryForm(data, measure_type=measure, **kw)
 
 
 def test_an_amount_ingredient_shows_an_amount_and_no_level() -> None:

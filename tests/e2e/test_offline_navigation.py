@@ -44,7 +44,7 @@ def test_every_tab_and_action_page_opens_offline(
         location="fridge",
         expiry_date=None,
     )
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     signed_in = Client()
     signed_in.force_login(cook)
     context = browser.new_context(viewport={"width": 390, "height": 844})

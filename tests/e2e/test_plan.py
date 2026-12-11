@@ -79,7 +79,7 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
         expiry_date=None,
     )
 
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     signed_in = Client()
     signed_in.force_login(cook)
     context = browser.new_context(viewport={"width": 390, "height": 844})

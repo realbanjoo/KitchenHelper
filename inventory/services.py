@@ -221,7 +221,9 @@ def dish_food(
                 measure_type=MeasureType.PORTIONS,
                 default_location=location,
             )
-        label = f"{cleaned} ({_('dish')}{'' if _attempt == 1 else f' {_attempt}'})"
+        dish_word = _("dish")
+        suffix = "" if _attempt == 1 else f" {_attempt}"
+        label = f"{cleaned} ({dish_word}{suffix})"
     raise DuplicateNameError(_("You already have something with this name."))
 
 

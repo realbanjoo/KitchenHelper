@@ -19,8 +19,8 @@ class DemoPage(HouseholdPageView):
 
 def request_with_messages() -> Any:
     request = RequestFactory().get("/")
-    request.session = {}  # type: ignore[assignment]
-    request._messages = FallbackStorage(request)  # type: ignore[attr-defined]
+    request.session = {}
+    request._messages = FallbackStorage(request)
     return request
 
 
@@ -38,7 +38,7 @@ def test_any_other_domain_error_becomes_a_message(household: Any) -> None:
     page.household = household
     request = request_with_messages()
     page.fail(request, DomainError("Not possible"))
-    assert [str(m) for m in request._messages] == ["Not possible"]  # type: ignore[attr-defined]
+    assert [str(m) for m in request._messages] == ["Not possible"]
 
 
 @pytest.mark.django_db

@@ -9,6 +9,7 @@ from django.db.models import Model, QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import URLPattern, path, reverse
+from django.utils.functional import Promise
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -50,7 +51,7 @@ class CatalogAdmin(admin.ModelAdmin):
     search_fields = ("key", "name_en", "name_fr")
 
     # Filled in by the subclasses.
-    kind_label = ""
+    kind_label: str | Promise = ""
     parse: Callable[[str], ParseResult[Any]]
     apply: Callable[..., ApplyResult]
     export: Callable[[QuerySet[Any]], str]
@@ -154,7 +155,7 @@ class CatalogAdmin(admin.ModelAdmin):
 
 @admin.register(Food)
 class FoodAdmin(CatalogAdmin):
-    kind_label = gettext_lazy("foods")  # type: ignore[assignment]
+    kind_label = gettext_lazy("foods")
     filename = "foods.csv"
     list_display = (
         "key",
@@ -200,7 +201,7 @@ class FoodAdmin(CatalogAdmin):
 
 @admin.register(Tool)
 class ToolAdmin(CatalogAdmin):
-    kind_label = gettext_lazy("tools")  # type: ignore[assignment]
+    kind_label = gettext_lazy("tools")
     filename = "tools.csv"
     list_display = ("key", "name_en", "name_fr")
     ordering = ("key",)

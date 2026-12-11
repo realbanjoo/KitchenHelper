@@ -42,7 +42,7 @@ def test_use_soon_leads_from_stock_to_a_prefilled_plan_form(
             (StepInput("Heat and stir."),), (),
         ),
     )  # fmt: skip
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     signed_in = Client()
     signed_in.force_login(cook)
     context = browser.new_context(viewport={"width": 320, "height": 640})

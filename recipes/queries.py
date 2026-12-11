@@ -136,7 +136,7 @@ def recipe_detail(
     household: Household, recipe_id: int, servings: str | None, *, language: str | None = None
 ) -> RecipeDetail:
     """One recipe with amounts scaled to ``servings`` (display only), steps and tool status."""
-    lang = language if language is not None else translation.get_language()
+    lang = language if language is not None else (translation.get_language() or "en")
     recipe = visible_recipe(household, recipe_id)
     base = recipe.servings
     wanted = clamp_servings(servings, default=base)

@@ -12,6 +12,7 @@ from django.utils import translation
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from core import clock
+from core.request_flags import flagged
 
 HTTP_PAYLOAD_TOO_LARGE = 413
 PURGE_ONE_IN = 50
@@ -64,8 +65,9 @@ class PrefetchMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        request.kh_prefetch = request.headers.get("X-KH-Prefetch") == "1"  # type: ignore[attr-defined]
-        request.kh_prefetch_on = bool(settings.OFFLINE_PREFETCH)  # type: ignore[attr-defined]
+        marked = flagged(request)
+        marked.kh_prefetch = request.headers.get("X-KH-Prefetch") == "1"
+        marked.kh_prefetch_on = bool(settings.OFFLINE_PREFETCH)
         return self.get_response(request)
 
 
