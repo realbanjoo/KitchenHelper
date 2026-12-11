@@ -5,6 +5,7 @@ product:
 factory:
   version: 0.2.0
   harness: claude
+  harness_files: local
 profiles: [common, python, django, ui, container]
 requirements: docs/requirements/requirements.yaml
 contracts_dir: contracts

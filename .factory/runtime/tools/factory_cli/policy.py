@@ -35,6 +35,7 @@ class Policy:
     waivers: list[dict[str, Any]] = field(default_factory=list)
     requirements_path: str = "docs/requirements/requirements.yaml"
     contracts_dir: str = "contracts"
+    harness_files: str = "committed"
 
     @property
     def digest(self) -> str:
@@ -115,6 +116,7 @@ def resolve(manifest: dict[str, Any], root: Path = FACTORY_ROOT) -> Policy:
         waivers=waivers,
         requirements_path=manifest.get("requirements", "docs/requirements/requirements.yaml"),
         contracts_dir=manifest.get("contracts_dir", "contracts"),
+        harness_files=manifest["factory"].get("harness_files", "committed"),
     )
 
 

@@ -13,7 +13,15 @@ Quick reference:
 
 ## Factory
 
-This product adopts the Factory (`factory.yaml`: profiles common, python, django, ui, container). `.claude/` and `.factory/` are vendored by `factory sync` and must not be edited by hand. Verify with `.factory/runtime/bin/factory verify --base origin/main`.
+This product adopts the Factory (`factory.yaml`: profiles common, python, django, ui, container). Skills, agents and rules are never committed here: `.claude/` is git-ignored and generated from the `realbanjoo/factory-engineering` repository. At the start of a session, if `.claude/skills` is missing, run:
+
+```bash
+git clone --depth 1 --branch v0.2.0 https://github.com/realbanjoo/factory-engineering /tmp/factory
+python3 -m pip install -r /tmp/factory/tools/requirements.txt
+/tmp/factory/bin/factory sync --product .
+```
+
+Never edit `.claude/` or `.factory/` by hand and never commit `.claude/`. Verify with `.factory/runtime/bin/factory verify --base origin/main`.
 
 ## UI and UX work
 

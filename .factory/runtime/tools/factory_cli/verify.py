@@ -71,7 +71,7 @@ def _sync_integrity(ctx: Context) -> tuple[str, str]:
     if ctx.head_policy is None:
         return "fail", f"factory.yaml of the candidate is invalid: {ctx.head_error}"
     adopted = ctx.head_policy.factory_version
-    problems = syncmod.lock_drift(ctx.product)
+    problems = syncmod.lock_drift(ctx.product, ctx.head_policy.harness_files)
     lock = syncmod.read_lock(ctx.product) if not problems else None
     if lock and lock["factory_version"] != adopted:
         problems.append(f"lock is for Factory {lock['factory_version']}, factory.yaml adopts {adopted}")

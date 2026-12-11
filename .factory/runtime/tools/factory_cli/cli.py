@@ -60,7 +60,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
     product = Path(args.product)
     if args.check:
         pol = policy.resolve(policy.load_manifest(product))
-        problems = sync.lock_drift(product) + sync.source_drift(product, pol)
+        problems = sync.lock_drift(product, pol.harness_files) + sync.source_drift(product, pol)
         for p in problems:
             print(p)
         print("in sync" if not problems else f"{len(problems)} problem(s)")
