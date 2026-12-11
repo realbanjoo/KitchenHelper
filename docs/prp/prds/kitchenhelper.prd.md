@@ -235,7 +235,6 @@ Proposed: one household can sign in on a server deployed from the packaged setup
 -->
 Plans are archived: each file named in the PRP Plan column was removed from the tree and is in git history at commit `7fce456` under `docs/prp/plans/` (and `docs/prp/plans/completed/`). Run `git show 7fce456:docs/prp/plans/<file>` to read one. Reports stay in `docs/prp/reports/`.
 
-
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Foundation and deployment | Packaged server, login/password sign-in with email reset, seeded admin, several admins, households, French/English, bilingual catalog loaded from GitHub CSV, quantity model, catalog import/export, nightly backup | complete | - | `docs/prp/reports/kitchenhelper-foundation-deployment-report.md` | `kitchenhelper-foundation-deployment.plan.md` |
