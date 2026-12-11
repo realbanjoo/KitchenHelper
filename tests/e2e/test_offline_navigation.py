@@ -72,12 +72,18 @@ def test_every_tab_and_action_page_opens_offline(
     page.reload()
     expect(page.get_by_text("You are offline. Showing the copy saved")).to_be_visible()
     tabs = page.locator("nav.tabs")
-    for tab in ("Recipes", "Plan", "Groceries", "More", "Stock"):
+    for tab in ("Plan", "Groceries", "More", "Stock"):
         tabs.get_by_role("link", name=tab, exact=True).click()
         expect(tabs.get_by_role("link", name=tab, exact=True)).to_have_attribute(
             "aria-current", "page"
         )
         expect(page.get_by_text("You are offline.")).to_be_visible()
+    tabs.get_by_role("link", name="More", exact=True).click()
+    page.locator("main").get_by_role("link", name="Recipes").click()  # Recipes live under More
+    expect(page.get_by_text("You are offline.")).to_be_visible()
+    expect(tabs.get_by_role("link", name="More", exact=True)).to_have_attribute(
+        "aria-current", "page"
+    )
     page.goto(f"{base}{home}/stock/{item.pk}/used/")
     expect(page.get_by_role("heading", name="Use Milk")).to_be_visible()
     page.goto(f"{base}/")  # the installed app opens here

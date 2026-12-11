@@ -13,3 +13,7 @@ class InvalidShoppingError(GroceryError):
 
 class StaleListError(GroceryError):
     """The list changed since the form was built: a line is no longer on it."""
+
+
+class InvalidManualItemError(GroceryError):
+    """A hand-written grocery item cannot be saved as entered."""

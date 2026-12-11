@@ -71,4 +71,52 @@
       <p class="muted" id="offline-note" role="status" data-offline-note data-text="{% trans 'You are offline. Your ticks are kept on this phone. Save when you are back online.' %}"></p>
     </form>
   {% endif %}
+
+  <section class="section" id="own-items" aria-labelledby="own-items-title">
+    <h2 id="own-items-title">{% trans "Your own items" %}</h2>
+    <p class="muted">{% trans "Things to buy that are not in a recipe. They stay here until you remove them." %}</p>
+
+    {% if manual_form.errors %}
+      <div class="form-error" role="alert" tabindex="-1" id="own-errors">
+        <ul>
+          {% for error in manual_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          {% for field in manual_form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    {% if manual_items %}
+      <ul class="own-items">
+        {% for item in manual_items %}
+          <li class="own-item{% if item.done %} is-done{% endif %}">
+            <form method="post" action="{% url 'groceries:manual_toggle' household_id=household.pk pk=item.pk %}" class="own-toggle">
+              {% csrf_token %}
+              <input type="hidden" name="done" value="{% if item.done %}0{% else %}1{% endif %}">
+              <button type="submit" class="quiet own-check" aria-pressed="{% if item.done %}true{% else %}false{% endif %}"><span aria-hidden="true">{% if item.done %}☑{% else %}☐{% endif %}</span> <span class="own-name">{{ item.name }}{% if item.amount_text %} <span class="muted">{{ item.amount_text }}</span>{% endif %}</span></button>
+            </form>
+            <form method="post" action="{% url 'groceries:manual_remove' household_id=household.pk pk=item.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="quiet">{% trans "Remove" %}<span class="visually-hidden"> {{ item.name }}</span></button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if manual_items|length > 1 %}
+        <form method="post" action="{% url 'groceries:manual_clear' household_id=household.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="quiet">{% trans "Remove ticked items" %}</button>
+        </form>
+      {% endif %}
+    {% endif %}
+
+    <form method="post" action="{% url 'groceries:manual_add' household_id=household.pk %}" class="stack own-add">
+      {% csrf_token %}
+      <div class="own-add-fields">
+        {% include "core/_field.html" with field=manual_form.name css="own-name-field" %}
+        {% include "core/_field.html" with field=manual_form.quantity %}
+        {% include "core/_field.html" with field=manual_form.unit %}
+      </div>
+      <button type="submit" class="secondary" data-online-only>{% trans "Add to the list" %}</button>
+    </form>
+  </section>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Tests for the household section tabs (Stock, Recipes, Plan, Groceries, More)."""
+"""Tests for the household section tabs (Stock, Plan, Groceries, More)."""
 
 import re
 from typing import Any
@@ -28,7 +28,7 @@ def current_tab(page: str) -> str | None:
         ("inventory:stock", "Stock"),
         ("inventory:add", "Stock"),
         ("inventory:history", "Stock"),
-        ("recipes:list", "Recipes"),
+        ("recipes:list", "More"),
         ("plans:plan", "Plan"),
         ("groceries:list", "Groceries"),
         ("households:more", "More"),
@@ -45,12 +45,21 @@ def test_household_pages_show_the_tabs_with_the_right_one_current(
     assert current_tab(page) == tab
     for target in (
         "inventory:stock",
-        "recipes:list",
         "plans:plan",
         "groceries:list",
         "households:more",
     ):
         assert f'href="{hh(target, household)}"' in page
+
+
+def test_recipes_are_reached_through_the_more_page_not_the_bar(
+    client: Client, ana: Any, household: Any
+) -> None:
+    client.force_login(ana)
+    bar = client.get(hh("inventory:stock", household)).content.decode()
+    assert f'class="tab" href="{hh("recipes:list", household)}"' not in bar
+    more = client.get(hh("households:more", household)).content.decode()
+    assert f'href="{hh("recipes:list", household)}"' in more
 
 
 def test_tools_and_members_are_reached_through_the_more_tab(
@@ -85,5 +94,5 @@ def test_the_tabs_are_named_in_french(client: Client, ana: Any, household: Any) 
     ana.save()
     client.force_login(ana)
     page = client.get(hh("inventory:stock", household)).content.decode()
-    for label in ("Recettes", "Planning", "Courses", "Plus"):
+    for label in ("Planning", "Courses", "Plus"):
         assert f">{label}<" in page

@@ -105,11 +105,12 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 ## Groceries (`groceries/`)
 
-- **The list is not stored.** `queries.grocery_list` derives it on every request from the plan (`plans.coverage`) and the stock: To buy (shortages merged across items), Running out (level lots at "out"), and Tools (required, missing). There are no manual items. Its `signature` captures what the review page was built from.
+- **The list is not stored.** `queries.grocery_list` derives it on every request from the plan (`plans.coverage`) and the stock: To buy (shortages merged across items), Running out (level lots at "out"), and Tools (required, missing). Hand-written items are separate (see below) and are not part of it. Its `signature` captures what the review page was built from.
 - **Aisles:** `Food.aisle` (`catalog.models.Aisle`, in shopping-walk order). The `aisle` column of `foods.csv` is required.
 - **`suggestions.py`** proposes what to buy: the smallest pack multiple that covers the shortage, else the shortage rounded up; level items go back to "full".
 - **`services.record_shopping` is the only writer.** The list page is the checklist form: every row is editable on the spot (amount; place and expiry in a `<details>` whose summary shows the defaults), rows start unticked, "Tick all" is a small enhancement in `ui.js`, and "Add ticked items to stock" applies only the ticked rows in one transaction. `groceries:shop` just redirects to the list. The list groups by aisle (default) or by recipe (`?group=`, remembered in the session; `queries.by_aisle` / `by_recipe`): an ingredient needed by several recipes is one row, under the first. It recomputes the list and raises `StaleListError` if a line is no longer on it, and the view also rejects a changed signature. Form field names come from line identity (`buy_f_<food pk>`, `buy_t_<tool>`), never from position, so they do not depend on the language.
-- **Navigation:** the bar is Stock, Recipes, Plan, Groceries, More. "More" holds Tools and Members (`households/more.html`).
+- **Manual items** (`models.ManualGroceryItem`, rules in `manual.py`): free-text name, optional quantity and unit, a "got it" tick and remove (one or all ticked). They are stored, belong to the household, never touch stock or the signature, and show in a "Your own items" section outside the shopping form (own POST forms: `manual_add`, `manual_toggle`, `manual_remove`, `manual_clear`). Limit 100 per household.
+- **Navigation:** the bar is Stock, Plan, Groceries, More. "More" holds Recipes, Tools and Members (`households/more.html`); recipe pages light up the More tab.
 - Matching planned cooked output against needs is Phase 6.
 
 ## Suggestions (`suggestions/`)
