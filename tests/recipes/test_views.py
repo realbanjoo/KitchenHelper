@@ -271,3 +271,16 @@ def test_the_detail_says_what_the_recipe_makes_scaled_to_the_servings(
     base = url("detail", household, recipe_id=recipe.pk)
     assert "Makes 4 portions" in client.get(base).content.decode()
     assert "Makes 8 portions" in client.get(base + "?servings=8").content.decode()
+
+
+def test_the_detail_has_a_facts_strip_for_wide_screens(
+    client: Client, ana: Any, household: Any
+) -> None:
+    recipe = make(ana, household)
+    client.force_login(ana)
+    page = client.get(url("detail", household, recipe_id=recipe.pk)).content.decode()
+    strip = page.split('<dl class="recipe-facts">')[1].split("</dl>")[0]
+    assert "<dd>10</dd><dt>min preparation</dt>" in strip
+    assert "<dd>30</dd><dt>min cooking</dt>" in strip
+    assert "<dd>2</dd><dt>days in the fridge</dt>" in strip
+    assert "<dt>foods</dt>" in strip

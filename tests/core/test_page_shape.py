@@ -184,7 +184,10 @@ def test_lists_are_grids_so_wide_screens_can_use_the_room(
 ) -> None:
     client.force_login(ana)
     assert 'class="card-grid"' in client.get(hh("recipes:list", household)).content.decode()
-    assert 'class="card-grid"' in client.get(hh("inventory:stock", household)).content.decode()
+    assert (
+        'class="card-grid split-list"'
+        in client.get(hh("inventory:stock", household)).content.decode()
+    )
 
 
 def test_the_servings_control_is_disabled_at_its_limits(

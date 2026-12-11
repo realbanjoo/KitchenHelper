@@ -4,6 +4,7 @@
 {% block content %}
   {% url 'recipes:list' household_id=household.pk as list_url %}{% trans "Recipes" as list_label %}
   {% include "core/_crumb.html" with href=back_url label=list_label %}
+  <div class="recipe-hero">
   <div class="page-head">
     <h1>{{ detail.label }}</h1>
     <span class="badge">{% if detail.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span>
@@ -34,6 +35,14 @@
   </div>
 
   <p class="muted">{% blocktrans with makes=detail.makes %}Makes {{ makes }}{% endblocktrans %}</p>
+
+  <dl class="recipe-facts">
+    {% if detail.recipe.prep_minutes is not None %}<div><dd>{{ detail.recipe.prep_minutes }}</dd><dt>{% trans "min preparation" %}</dt></div>{% endif %}
+    {% if detail.recipe.cook_minutes is not None %}<div><dd>{{ detail.recipe.cook_minutes }}</dd><dt>{% trans "min cooking" %}</dt></div>{% endif %}
+    {% if detail.recipe.keeps_days is not None %}<div><dd>{{ detail.recipe.keeps_days }}</dd><dt>{% trans "days in the fridge" %}</dt></div>{% endif %}
+    <div><dd>{{ detail.lines|length }}</dd><dt>{% trans "foods" %}</dt></div>
+  </dl>
+  </div>
 
   <div class="recipe-layout">
     <div class="recipe-aside">

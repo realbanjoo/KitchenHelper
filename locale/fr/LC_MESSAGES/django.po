@@ -2504,3 +2504,15 @@ msgstr ""
 
 msgid "dish"
 msgstr "plat"
+
+msgid "Open the recipe"
+msgstr "Ouvrir la recette"
+
+msgid "min preparation"
+msgstr "min de préparation"
+
+msgid "min cooking"
+msgstr "min de cuisson"
+
+msgid "days in the fridge"
+msgstr "jours au réfrigérateur"

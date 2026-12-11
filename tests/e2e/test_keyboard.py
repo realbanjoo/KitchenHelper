@@ -65,13 +65,13 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     # Add: Enter in the amount adds it.
     page.fill('input[name="amount"]', "750")
     enter(page, 'input[name="amount"]')
-    expect(page.get_by_text("750 g", exact=True)).to_be_visible()
+    expect(page.get_by_text("750 g", exact=True).first).to_be_visible()
 
     # Use: Enter means "Use" (the typed amount), not "Use all".
     page.get_by_role("link", name="Use Wheat flour").click()
     page.fill('input[name="amount"]', "50")
     enter(page, 'input[name="amount"]')
-    expect(page.get_by_text("700 g", exact=True)).to_be_visible()
+    expect(page.get_by_text("700 g", exact=True).first).to_be_visible()
 
     # Edit: Enter in the note saves.
     page.evaluate(
@@ -80,7 +80,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     page.get_by_role("link", name="Edit Wheat flour").click()
     page.fill('input[name="note"]', "opened")
     enter(page, 'input[name="note"]')
-    expect(page.get_by_text("700 g", exact=True)).to_be_visible()
+    expect(page.get_by_text("700 g", exact=True).first).to_be_visible()
 
     # Move: Enter in "how much to move" moves that part.
     page.evaluate(
@@ -90,8 +90,8 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     page.select_option('select[name="location"]', "freezer")
     page.fill('input[name="portions"]', "100")
     enter(page, 'input[name="portions"]')
-    expect(page.get_by_text("100 g", exact=True)).to_be_visible()
-    expect(page.get_by_text("600 g", exact=True)).to_be_visible()
+    expect(page.get_by_text("100 g", exact=True).first).to_be_visible()
+    expect(page.get_by_text("600 g", exact=True).first).to_be_visible()
 
     # A custom item: Enter in its name goes on to the add form.
     page.get_by_role("link", name="Add to stock").click()
@@ -112,7 +112,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     expect(page.get_by_role("heading", name="Add Pad thai")).to_be_visible()
     page.fill('input[name="amount"]', "2")
     enter(page, 'input[name="amount"]')
-    expect(page.get_by_text("Pad thai", exact=True)).to_be_visible()
+    expect(page.locator(".stock-name", has_text="Pad thai")).to_be_visible()
 
     # Tools: Enter adds a custom tool.
     page.get_by_role("link", name="More", exact=True).click()

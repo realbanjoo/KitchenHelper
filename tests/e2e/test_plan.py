@@ -145,4 +145,4 @@ def test_the_plan_journey_works_in_a_real_browser(browser: Browser, live_server:
     assert (dish.display_name, dish.amount, dish.location) == ("Pancakes", Decimal(6), "fridge")
 
     page.get_by_role("link", name="Stock").click()
-    expect(page.get_by_text("from Pancakes")).to_be_visible()
+    expect(page.get_by_text("from Pancakes").first).to_be_visible()

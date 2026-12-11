@@ -52,11 +52,25 @@ class PlanPageView(HouseholdPageView):
 
 
 class PlanView(PlanPageView):
+    """The plan. On a wide screen the page also shows the chosen item beside the list.
+
+    ``?item=<id>`` names the item shown in that pane (the first by default). With ``fragment=1``
+    only the pane is returned, for the small script that swaps it in place.
+    """
+
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
+        plan = queries.plan_view(self.household)
+        asked = request.GET.get("item", "")
+        selected = next((item for item in plan.planned if str(item.entry.pk) == asked), None)
+        fragment = request.GET.get("fragment") == "1"
+        if fragment and asked and selected is None:
+            raise Http404("No such item in the plan")
+        selected = selected or (plan.planned[0] if plan.planned else None)
         return self.page(
             request,
-            "plans/plan.html",
-            plan=queries.plan_view(self.household),
+            "plans/_item_pane.html" if fragment else "plans/plan.html",
+            plan=plan,
+            selected=selected,
             use_soon=suggestions.use_soon(self.household),
             show_all_url=request.path,
         )

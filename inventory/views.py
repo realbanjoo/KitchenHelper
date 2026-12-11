@@ -4,9 +4,10 @@ from decimal import Decimal
 from typing import Any
 
 from django.contrib import messages
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 
 from catalog import matching
@@ -25,19 +26,38 @@ from suggestions import queries as suggestions
 
 
 class StockListView(StockPageView):
+    """The stock list. On a wide screen the page also shows the chosen line beside the list.
+
+    ``?item=<id>`` names the line shown in that pane (the first one by default). With
+    ``fragment=1`` only the pane is returned, for the small script that swaps it in place.
+    """
+
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         wanted = request.GET.get("where", "")
         where = wanted if wanted in {place.value for place in StorageLocation} else ""
         places = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
         only = request.GET.get("use", "")
+        rows = queries.stock_for_household(self.household, location=where or None)
+        asked = request.GET.get("item", "")
+        selected = next((row for row in rows if str(row.item.pk) == asked), None)
+        fragment = request.GET.get("fragment") == "1"
+        if fragment and asked and selected is None:
+            raise Http404("No such line in this list")
+        selected = selected or (rows[0] if rows else None)
+        # The address of the page itself (never the fragment), so "back" lands on the same line.
+        keep = {"where": where, "use": only, "item": str(selected.item.pk) if selected else ""}
+        here = f"{request.path}?{urlencode({k: v for k, v in keep.items() if v})}"
+        use_soon = suggestions.use_soon(self.household, only=only or None)
         return self.page(
             request,
-            "inventory/stock.html",
+            "inventory/_stock_pane.html" if fragment else "inventory/stock.html",
             use=only,
-            rows=queries.stock_for_household(self.household, location=where or None),
+            rows=rows,
+            selected=selected,
+            here=here,
             where=where,
             places=places,
-            use_soon=suggestions.use_soon(self.household, only=only or None),
+            use_soon=use_soon,
             to_review=len(matching.suggestions(self.household)),
             show_all_url=f"{request.path}?where={where}" if where else request.path,
         )

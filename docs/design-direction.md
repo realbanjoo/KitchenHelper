@@ -88,24 +88,21 @@ Add to `:root`: a spacing scale (`--space-1: 4px`, `2: 8px`, `3: 12px`, `4: 16px
 | Recipe form | Five fields per ingredient on one tall row | Ingredient and amount side by side on one line; "More" stays collapsed |
 | Servings control | Two buttons and a text, wraps on 320 px | One pill: `− 4 servings +`, one tap target each |
 
-### 3.5 Desktop and tablet (today: a phone column in the middle of the screen)
+### 3.5 Desktop and tablet (built: the first version, see the desktop plan in git history)
 
-Cause: `.container` and `.wrap` stop at `40rem` on every screen, and the section tabs are fixed to the bottom edge. Phones stay exactly as they are; the layout only grows at two breakpoints.
+Phones and tablets are exactly as before: every wide-screen rule starts at `min-width: 64rem`, and `tests/e2e/test_layout.py` checks every page at 320 to 1920 px (the narrow sizes were compared pixel for pixel with the version before).
 
 | Screen | Layout |
 |---|---|
-| Phone, under 48 rem | Unchanged: one column, tabs at the bottom |
-| Tablet, 48 rem and up | Content width 56 rem. Section tabs move from the bottom bar to a row under the header (the same tabs, in the same order). Lists become two columns of cards |
-| Desktop, 64 rem and up | Content width 72 rem. A left side menu (household name, Stock, Recipes, Plan, Groceries, More) replaces the tabs, 14 rem wide, sticky. Content area up to 56 rem beside it |
+| Phone, under 48 rem | One column, tabs at the bottom |
+| Tablet, 48 rem and up | Content width 56 rem, tabs in a row under the header, two columns of cards |
+| Desktop, 64 rem and up | Frame up to 88 rem (header and page share it). Side menu with an icon per tab, 13 rem. Recipe cards in a denser grid |
+| Wide desktop, 80 rem and up | Stock and Plan add a right rail ("Use soon") |
 
-Per page on desktop:
-- **Recipe list and stock:** cards in a 2 to 3 column grid, search and chips in one row.
-- **Recipe page:** two columns. Left: ingredients and tools, sticky while you scroll, with the servings pill on top. Right: steps. Steps stay at most 65 characters wide so they are readable.
-- **Recipe form:** the header fields (name, servings, times) in one row. Each ingredient is one line (ingredient, amount, "More"). Forms never stretch past 40 rem; inputs on a 1,200 px wide line are hard to use.
-- **Header:** brand left, language and account right, nothing hidden in the menu any more (the "Households" link comes back out of the menu).
-- **Pointer devices:** visible hover states, and keyboard focus rings stay as they are.
-
-Implementation: three `@media (min-width: …)` blocks at the end of `app.css`, a `--content-width` token per breakpoint, and the `_tabs.html` markup unchanged (CSS moves it). No new JavaScript.
+- **Stock and Plan are master-detail from 64 rem.** The list on the left keeps what the card shows (name, amount, place, expiry badge, source, Use and Cook with this; for the plan the kind, portions, shortage and missing tool lines). The detail pane holds the actions (Move, Edit, Throw away; Cooked, Edit, Remove). The chosen row is outlined and has `aria-current`.
+- **Server first, script second.** Each row is a real link to `?item=<id>`; the server renders the whole page with that pane (the first row by default). `core/static/core/master-detail.js` (wide screens only) fetches the pane (`?item=<id>&fragment=1`), swaps it, keeps the list scroll, pushes the address so Back works, and moves focus to the pane heading. Any failure falls back to a normal navigation. The service worker saves each fetched pane, so a line looked at once opens offline.
+- **Recipe page:** a hero with the facts strip (preparation, cooking, keeps, number of foods), foods and tools left (sticky), steps right.
+- Below 64 rem the pane, the row link, the icons and the facts strip are hidden, so nothing about the phone layout changes.
 
 ## 4. Suggested order
 

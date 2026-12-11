@@ -25,7 +25,18 @@ from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
 PASSWORD = "household-cook-passphrase-52"
-SIZES = {"320": (320, 640), "390": (390, 844), "768": (768, 1024), "1280": (1280, 800)}
+SIZES = {
+    "320": (320, 640),
+    "360": (360, 740),
+    "390": (390, 844),
+    "414": (414, 896),
+    "768": (768, 1024),
+    "1023": (1023, 800),
+    "1024": (1024, 800),
+    "1280": (1280, 800),
+    "1440": (1440, 900),
+    "1920": (1920, 1080),
+}
 SHOTS = os.environ.get("KH_E2E_SHOTS")
 TABS_THAT_OVERFLOW = (
     "[...document.querySelectorAll('.tab')]"

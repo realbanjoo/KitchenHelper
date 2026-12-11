@@ -67,13 +67,18 @@ function isSavedPage(url) {
     return false;
   }
   // A page with any other query (a search, say) is not the page itself: do not save it.
-  return [...url.searchParams.keys()].every((name) => name === "group");
+  // "item" picks the line shown beside a list on a wide screen; "fragment" is that pane alone.
+  return [...url.searchParams.keys()].every((name) => ["group", "item", "fragment"].includes(name));
 }
 
 function pageKey(url) {
   // The grouping choice is part of the page; nothing else in the address matters.
   const group = url.searchParams.get("group");
   const kind = url.pathname.endsWith("/plan/add/") ? url.searchParams.get("kind") : null;
+  if (url.searchParams.get("fragment") === "1") {
+    // The pane of one line is its own saved copy, so a line seen once opens without signal.
+    return url.origin + url.pathname + "?fragment=1&item=" + encodeURIComponent(url.searchParams.get("item") || "");
+  }
   return (
     url.origin +
     url.pathname +
@@ -139,6 +144,22 @@ async function page(request, url, waitUntil) {
     return response;
   } catch (error) {
     return fallback(cache, url);
+  }
+}
+
+// The detail pane of one line, fetched by master-detail.js on a wide screen. Kept like a page, so
+// a line looked at once opens without signal; a line never seen is an error (the script then
+// does a normal navigation, which shows the saved list).
+async function paneFragment(request, url, waitUntil) {
+  const cache = await caches.open(PAGES);
+  try {
+    const response = await fetch(request);
+    if (isSavedPage(url) && keepablePage(response)) {
+      waitUntil(save(cache, url, response.clone()));
+    }
+    return response;
+  } catch (error) {
+    return (await cache.match(pageKey(url))) || Response.error();
   }
 }
 
@@ -234,6 +255,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (FOODS_LIST.test(url.pathname)) {
     event.respondWith(foodsList(request, (work) => event.waitUntil(work)));
+    return;
+  }
+  if (url.searchParams.get("fragment") === "1" && SAVED_PAGE.test(url.pathname)) {
+    event.respondWith(paneFragment(request, url, (work) => event.waitUntil(work)));
     return;
   }
   const prefetch = request.headers.get("X-KH-Prefetch") === "1";

@@ -80,6 +80,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Pure helpers** (no database): `defaults.py` (display, expiry state, suggestions, `is_default`) and `search.py` (accent-insensitive name search).
 - **Amount lines at zero are deleted; level lines stay at "out"** (the grocery list will read that as "needs buying").
 - **Pages** inherit `StockPageView` (it uses `HouseholdMemberRequiredMixin`) and every query filters by `self.household`. A line or custom item of another household is a 404.
+- **Wide screens (64 rem and up)** show Stock and Plan as list + detail pane: `StockListView` and `PlanView` take `?item=<id>` (first row by default) and `fragment=1` (the pane alone, for `master-detail.js`); a foreign or unknown id is a 404 for the fragment and ignored on the page. Rows keep a plain link as the no-script fallback. See section 3.5 of `docs/design-direction.md`.
 - **The tab bar** (`households/_tabs.html`) is added by extending `households/household_base.html` and setting `active_tab`.
 
 ## Recipes (`recipes/`)

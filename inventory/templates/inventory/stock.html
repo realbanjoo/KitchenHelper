@@ -18,11 +18,13 @@
     <p class="card">{% blocktrans count n=to_review %}{{ n }} food you added may be in the catalog.{% plural %}{{ n }} foods you added may be in the catalog.{% endblocktrans %} <a href="{% url 'inventory:food_review' household_id=household.pk %}">{% trans "Review" %}</a></p>
   {% endif %}
 
-  {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
+  <div class="split" data-master-detail data-fragment-param="item">
+  {% if use_soon %}<div class="split-rail">{% include "suggestions/_use_soon.html" %}</div>{% endif %}
 
-  <div class="card-grid" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
+  <div class="card-grid split-list" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
   {% for row in rows %}
-    <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}">
+    <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}{% if row.item == selected.item %} is-selected{% endif %}" data-item="{{ row.item.pk }}">
+      <a class="row-link" href="?{% if where %}where={{ where }}&amp;{% endif %}{% if use %}use={{ use|urlencode }}&amp;{% endif %}item={{ row.item.pk }}"{% if row.item == selected.item %} aria-current="true"{% endif %}><span class="visually-hidden">{{ row.label }}</span></a>
       <div class="stock-row-head">
         <span class="stock-name">{{ row.label }}</span>
         <span>{{ row.quantity_text }}</span>
@@ -53,5 +55,8 @@
     </div>
   {% endfor %}
   </div>
+  {% if selected %}<div class="split-pane" aria-live="polite">{% include "inventory/_stock_pane.html" %}</div>{% endif %}
+  </div>
   <script src="{% static 'core/offline-overlay.js' %}" defer></script>
+  <script src="{% static 'core/master-detail.js' %}" defer></script>
 {% endblock %}
