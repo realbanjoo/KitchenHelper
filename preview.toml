@@ -9,6 +9,13 @@ port_env = "KH_PORT"
 image_env = "KH_IMAGE"
 report_label = "catalog"
 
+# The scripts in deploy/preview/ are product-specific and run on the preview server.
+pre_start = "sh deploy/preview/prepare.sh"
+post_deploy = "python manage.py seed_admin"
+summary = "sh deploy/preview/summary.sh"
+report = "sh deploy/preview/report.sh"
+
+# Tables must come after all plain settings, or they swallow the settings below them.
 [env]
 KH_ALLOWED_HOSTS = "{ip},localhost"
 KH_ADMIN_EMAIL = "admin@preview.example.org"
@@ -18,9 +25,3 @@ KH_BIND = "0.0.0.0"
 [generate]
 KH_SECRET_KEY = 64
 KH_ADMIN_PASSWORD = 18
-
-# The scripts in deploy/preview/ are product-specific and run on the preview server.
-pre_start = "sh deploy/preview/prepare.sh"
-post_deploy = "python manage.py seed_admin"
-summary = "sh deploy/preview/summary.sh"
-report = "sh deploy/preview/report.sh"
