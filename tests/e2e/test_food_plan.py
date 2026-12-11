@@ -66,7 +66,7 @@ def test_planned_rice_feeds_the_bowl_and_buying_reaches_the_list(
         location="pantry", expiry_date=None,
     )  # fmt: skip
 
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     signed_in = Client()
     signed_in.force_login(cook)
     context = browser.new_context(viewport={"width": 390, "height": 844})

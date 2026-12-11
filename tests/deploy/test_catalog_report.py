@@ -1,7 +1,7 @@
 """Tests for turning the server's catalog log lines into a clear verdict."""
 
 import importlib.util
-import subprocess  # noqa: S404
+import subprocess
 import sys
 from pathlib import Path
 
@@ -89,7 +89,7 @@ def test_a_recipes_line_does_not_change_the_verdict() -> None:
 def test_the_script_prints_the_verdict_and_its_exit_status_is_the_verdict(
     flag: str, log: str, status: int
 ) -> None:
-    run = subprocess.run(  # noqa: S603
+    run = subprocess.run(  # noqa: S603 - fixed argument list, no user input
         [sys.executable, str(SCRIPT), flag], input=log, capture_output=True, text=True, check=False
     )
     assert run.returncode == status

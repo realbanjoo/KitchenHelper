@@ -35,12 +35,14 @@ target-version = "py313"
 extend-exclude = [".claude", ".factory", "docs/prp", "staticfiles", "data"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "N", "S", "ANN", "DJ"]
+select = ["E", "F", "I", "UP", "B", "N", "S", "ANN", "DJ", "PGH003", "RUF100"]
 # ANN401 would flag the pass-through *args/**kwargs of Django method overrides; elsewhere
 # avoid Any (see docs/development.md).
 ignore = ["ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
+# The script sets up Django before it imports project modules.
+"scripts/check_catalog.py" = ["E402"]
 "tests/**" = ["S101", "S105", "S106", "ANN"]
 "**/migrations/*" = ["ANN", "E501", "N999"]
 "manage.py" = ["S101"]

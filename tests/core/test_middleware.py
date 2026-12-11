@@ -15,7 +15,7 @@ def test_a_body_larger_than_the_limit_is_refused_before_it_is_read() -> None:
         called.append(True)
         raise AssertionError("the view must not run")
 
-    middleware = RequestSizeLimitMiddleware(view)  # type: ignore[arg-type]
+    middleware = RequestSizeLimitMiddleware(view)
     request = RequestFactory().post("/accounts/login/", CONTENT_LENGTH="99999999")
     response = middleware(request)
     assert response.status_code == HTTP_PAYLOAD_TOO_LARGE
@@ -32,7 +32,7 @@ def test_a_big_upload_gets_a_413_and_a_small_request_is_served(client: Client) -
 
 
 def test_a_missing_or_odd_content_length_is_not_refused() -> None:
-    middleware = RequestSizeLimitMiddleware(lambda request: "served")  # type: ignore[arg-type,return-value]
+    middleware = RequestSizeLimitMiddleware(lambda request: "served")
     for value in ("", "abc"):
         request = RequestFactory().get("/", CONTENT_LENGTH=value)
         assert middleware(request) == "served"

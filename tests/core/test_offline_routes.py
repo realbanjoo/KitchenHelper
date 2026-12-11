@@ -73,7 +73,7 @@ def test_every_named_route_has_a_place_in_the_offline_table() -> None:
 def test_the_browser_scripts_keep_exactly_the_pages_the_table_says() -> None:
     routes = named_routes(get_resolver().url_patterns)
     addresses = {name: sample_address(name, routes[name]) for name in ROUTES}
-    out = subprocess.run(  # noqa: S603
+    out = subprocess.run(  # noqa: S603 - fixed argument list, no user input
         [shutil.which("node") or "node", "-e", HARNESS, str(ROOT)],
         input=json.dumps(addresses),
         capture_output=True,

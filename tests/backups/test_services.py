@@ -159,10 +159,10 @@ def test_a_missing_backup_is_refused(tmp_path: Path) -> None:
 
 
 def test_backups_need_a_sqlite_file_database(settings: object) -> None:
-    settings.BACKUP_DB_PATH = ""  # type: ignore[attr-defined]
+    settings.BACKUP_DB_PATH = ""
     with pytest.raises(BackupError, match="SQLite"):
         sqlite_path_from_settings()
-    settings.BACKUP_DB_PATH = "/data/db.sqlite3"  # type: ignore[attr-defined]
+    settings.BACKUP_DB_PATH = "/data/db.sqlite3"
     assert sqlite_path_from_settings() == Path("/data/db.sqlite3")
 
 

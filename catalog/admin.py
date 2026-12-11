@@ -154,7 +154,7 @@ class CatalogAdmin(admin.ModelAdmin):
 
 @admin.register(Food)
 class FoodAdmin(CatalogAdmin):
-    kind_label = gettext_lazy("foods")  # type: ignore[assignment]
+    kind_label = gettext_lazy("foods")  # type: ignore[assignment]  # lazy string on a plain-str class attribute
     filename = "foods.csv"
     list_display = (
         "key",
@@ -200,7 +200,7 @@ class FoodAdmin(CatalogAdmin):
 
 @admin.register(Tool)
 class ToolAdmin(CatalogAdmin):
-    kind_label = gettext_lazy("tools")  # type: ignore[assignment]
+    kind_label = gettext_lazy("tools")  # type: ignore[assignment]  # lazy string on a plain-str class attribute
     filename = "tools.csv"
     list_display = ("key", "name_en", "name_fr")
     ordering = ("key",)

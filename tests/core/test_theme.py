@@ -27,7 +27,7 @@ def _theme_items(page: str) -> dict[str, str]:
 
 
 def _html_tag(page: str) -> str:
-    return re.search(r"<html[^>]*>", page).group(0)  # type: ignore[union-attr]
+    return re.search(r"<html[^>]*>", page).group(0)
 
 
 @pytest.mark.integration

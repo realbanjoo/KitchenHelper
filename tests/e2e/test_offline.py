@@ -44,7 +44,7 @@ def test_the_list_opens_offline_and_keeps_ticks(browser: Browser, live_server: o
     PlanEntry.objects.create(
         household=household, kind="cook", recipe=recipe, servings=4, title="Crepes"
     )
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     signed_in = Client()
     signed_in.force_login(cook)
     context = browser.new_context(viewport={"width": 390, "height": 844})

@@ -67,14 +67,14 @@ def test_a_level_quantity_carries_a_level_and_no_number() -> None:
 def test_invalid_combinations_are_refused(
     measure_type: MeasureType, amount: Decimal | None, level: Level | None
 ) -> None:
-    with pytest.raises(ValueError):  # noqa: PT011 - the message differs per case
+    with pytest.raises(ValueError):  # the message differs per case
         Quantity(measure_type, amount=amount, level=level)
 
 
 def test_a_quantity_cannot_be_changed_after_it_is_made() -> None:
     quantity = Quantity(MeasureType.WEIGHT, amount=Decimal("100"))
     with pytest.raises(dataclasses.FrozenInstanceError):
-        quantity.amount = Decimal("200")  # type: ignore[misc]
+        quantity.amount = Decimal("200")
 
 
 def test_levels_run_from_full_to_out() -> None:

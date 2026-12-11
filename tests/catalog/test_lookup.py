@@ -36,7 +36,7 @@ def test_the_browser_rule_gives_the_same_keys() -> None:
         source[start:end]
         + f"\nconsole.log(JSON.stringify({json.dumps(CASES)}.map(c => normalize(c.text))));"
     )
-    out = subprocess.run(  # noqa: S603
+    out = subprocess.run(  # noqa: S603 - fixed argument list, no user input
         [shutil.which("node") or "node", "-e", script], capture_output=True, text=True, check=True
     ).stdout
     assert json.loads(out) == [case["key"] for case in CASES]
@@ -60,7 +60,7 @@ def test_adding_an_own_food_refuses_an_accent_twin(ana: Any, household: Any) -> 
             actor=ana,
             household=household,
             name="CRÈME",
-            measure_type="weight",  # type: ignore[arg-type]
+            measure_type="weight",
         )
 
 

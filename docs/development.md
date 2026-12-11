@@ -235,3 +235,7 @@ overrides pass `*args, **kwargs` through). mypy runs in strict mode everywhere (
 - Mutate a shared object or module-level state.
 - Add a dependency without a reason that is written in the commit message.
 - Skip or weaken a test to get a green run.
+
+## Silencing warnings
+
+A `type: ignore[code]` or `noqa: CODE` needs the specific code and a short reason on the same line. Ruff fails on a bare `type: ignore` (`PGH003`) and on a marker that no longer silences anything (`RUF100`); mypy does the same through `warn_unused_ignores`. mypy does not check `tests/` (see `pyproject.toml`), so do not add `type: ignore` there. Prefer typing the code properly over a marker.

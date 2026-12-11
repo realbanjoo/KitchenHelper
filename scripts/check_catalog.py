@@ -17,9 +17,9 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "kitchenhelper.settings")
 django.setup()
 
-from catalog.csv_io import parse_foods, parse_tools  # noqa: E402
-from catalog.measures import MeasureType  # noqa: E402
-from recipes.csv_io import parse_recipe_files  # noqa: E402
+from catalog.csv_io import parse_foods, parse_tools
+from catalog.measures import MeasureType
+from recipes.csv_io import parse_recipe_files
 
 REQUIRED_FILES = (
     "foods.csv",

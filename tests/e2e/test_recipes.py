@@ -50,7 +50,7 @@ def test_the_recipe_journey_works_in_a_real_browser(browser: Browser, live_serve
         recipe=pancakes, position=1, food=flour, quantity=Decimal("200")
     )
 
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.goto(f"{base}/accounts/login/")
     page.fill('input[name="username"]', "ana@example.org")

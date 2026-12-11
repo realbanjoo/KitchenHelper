@@ -79,7 +79,10 @@ def test_the_scope_filter_and_the_active_language(ana: Any, household: Any) -> N
 def test_search_ignores_case_accents_and_language(household: Any, ana: Any) -> None:
     catalog_recipe()
     make(ana, household, "Lemon tart")
-    labels = lambda q: [r.label for r in queries.recipes_for_household(household, query=q)]  # noqa: E731
+
+    def labels(q: str) -> list[str]:
+        return [r.label for r in queries.recipes_for_household(household, query=q)]
+
     assert labels("CREPES") == ["Pancakes"]
     assert labels("pancak") == ["Pancakes"]
     assert labels("lemon") == ["Lemon tart"]

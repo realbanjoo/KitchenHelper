@@ -11,5 +11,5 @@ def refuse(request: HttpRequest, message: str, *, warning: bool = False) -> None
     ``ProcessedRequestMiddleware`` reads the mark and forgets the request id, so the same change
     can be sent again once the cause is fixed.
     """
-    request.kh_refused = True  # type: ignore[attr-defined]
+    request.kh_refused = True  # type: ignore[attr-defined]  # attribute added to the request by this app
     (messages.warning if warning else messages.error)(request, message)

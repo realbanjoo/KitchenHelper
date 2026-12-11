@@ -24,7 +24,7 @@ from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
-PASSWORD = "household-cook-passphrase-52"  # noqa: S105
+PASSWORD = "household-cook-passphrase-52"
 SIZES = {"320": (320, 640), "390": (390, 844), "768": (768, 1024), "1280": (1280, 800)}
 SHOTS = os.environ.get("KH_E2E_SHOTS")
 TABS_THAT_OVERFLOW = (
@@ -117,7 +117,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
         servings=8,
         title="Sunday pancakes with a rather long name to test wrapping",
     )
-    base = live_server.url  # type: ignore[attr-defined]
+    base = live_server.url
     signed_in = Client()
     signed_in.force_login(cook)  # one session for every size: sign-in attempts are rate limited
     session = signed_in.cookies[settings.SESSION_COOKIE_NAME].value

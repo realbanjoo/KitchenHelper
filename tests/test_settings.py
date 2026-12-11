@@ -36,7 +36,7 @@ def run_settings(
         "'proxy_header': s.SECURE_PROXY_SSL_HEADER,"
         "'hosts': s.ALLOWED_HOSTS, 'email': s.EMAIL_BACKEND}))"
     )
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed argument list, no user input
         [sys.executable, "-c", code],
         cwd=REPO_ROOT,
         env=environment,

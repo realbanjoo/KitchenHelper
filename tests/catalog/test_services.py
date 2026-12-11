@@ -31,7 +31,7 @@ def row(key: str = "flour", **overrides: object) -> FoodRow:
         "essential": False,
     }
     fields.update(overrides)
-    return FoodRow(**fields)  # type: ignore[arg-type]
+    return FoodRow(**fields)
 
 
 def test_new_foods_are_created() -> None:

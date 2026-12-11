@@ -1,6 +1,6 @@
 """The KitchenHelper-specific preview hooks (they run on the preview server, next to .env)."""
 
-import subprocess  # noqa: S404
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,8 +12,8 @@ HOOKS = Path(__file__).resolve().parents[2] / "deploy" / "preview"
 
 def run(script: str, env_text: str, tmp_path: Path) -> tuple[subprocess.CompletedProcess[str], str]:
     (tmp_path / ".env").write_text(env_text)
-    result = subprocess.run(  # noqa: S603
-        ["/bin/sh", str(HOOKS / script)],  # noqa: S607
+    result = subprocess.run(  # noqa: S603 - fixed argument list, no user input
+        ["/bin/sh", str(HOOKS / script)],
         cwd=tmp_path,
         capture_output=True,
         text=True,
