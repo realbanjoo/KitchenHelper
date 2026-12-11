@@ -79,3 +79,12 @@ def test_the_summary_never_prints_a_saved_password(tmp_path: Path) -> None:
     assert "saved-passphrase-12" not in saved.stdout
     temporary, _ = run("summary.sh", "KH_ADMIN_PASSWORD=random-one\n", tmp_path)
     assert "Temporary password: random-one" in temporary.stdout
+
+
+def test_preview_toml_keeps_the_hooks_as_plain_settings_not_inside_a_table() -> None:
+    import tomllib
+
+    data = tomllib.loads((HOOKS.parents[1] / "preview.toml").read_text())
+    for key in ("pre_start", "post_deploy", "summary", "report"):
+        assert isinstance(data[key], str), f"{key} must come before the [env] and [generate] tables"
+    assert all(isinstance(size, int) for size in data["generate"].values())
