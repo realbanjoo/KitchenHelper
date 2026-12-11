@@ -9,6 +9,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
+from catalog.icons import icon_for_name
 from core.errors import DomainError
 from core.feedback import refuse
 from groceries import forms, manual, queries, services
@@ -40,6 +41,13 @@ class GroceriesView(GroceryPageView):
         saved = request.session.get(SESSION_GROUP, "")
         return str(saved) if saved in forms.GROUPS else forms.DEFAULT_GROUP
 
+    def manual_items(self) -> list[ManualGroceryItem]:
+        """The household's own items, each with the icon of the food its name means."""
+        items = list(ManualGroceryItem.objects.filter(household=self.household))
+        for item in items:
+            item.icon = icon_for_name(self.household, item.name)  # type: ignore[attr-defined]
+        return items
+
     def show(
         self,
         request: HttpRequest,
@@ -54,7 +62,7 @@ class GroceriesView(GroceryPageView):
             grocery=grocery,
             form=form or forms.ShoppingForm(grocery=grocery, group=group),
             group=group,
-            manual_items=ManualGroceryItem.objects.filter(household=self.household),
+            manual_items=self.manual_items(),
             manual_form=manual_form or forms.ManualItemForm(),
         )
 

@@ -1,8 +1,8 @@
-{% load i18n %}
+{% load i18n food_icons %}
 <fieldset class="shop-row">
   <legend class="visually-hidden">{{ row.label }}</legend>
   <div class="shop-line">
-    <label class="check">{{ row.buy }} <span><strong>{{ row.label }}</strong>{% if row.hint %} <span class="muted">{{ row.hint }}</span>{% endif %}</span></label>
+    <label class="check">{{ row.buy }} {% food_icon row.icon %}<span><strong>{{ row.label }}</strong>{% if row.hint %} <span class="muted">{{ row.hint }}</span>{% endif %}</span></label>
     {% if row.amount %}
       <label class="shop-amount"><span class="visually-hidden">{{ row.amount.label }}</span>{{ row.amount }} <span class="muted">{{ row.unit }}</span></label>
     {% else %}

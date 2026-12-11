@@ -15,6 +15,7 @@ from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext, ngettext
 
+from catalog.icons import icon_for_food
 from catalog.measures import Level, MeasureType
 from catalog.models import Food
 from core.i18n import normalize
@@ -41,6 +42,7 @@ class Expiring:
     when: str
     status: str  # "unused" or "partly"
     note: str
+    icon: str = ""
 
 
 @dataclass(frozen=True)
@@ -157,7 +159,11 @@ def _classify(
             left = format_quantity(measure, found.amount - planned, None)
             note = gettext("about %(left)s would be left over") % {"left": left}
             status = "partly"
-        flagged.append(Expiring(found.key, found.label, text, when_text, status, note))
+        flagged.append(
+            Expiring(
+                found.key, found.label, text, when_text, status, note, icon_for_food(found.item)
+            )
+        )
     return flagged
 
 

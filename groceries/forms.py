@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
 
@@ -12,6 +12,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
+from catalog.icons import icon_for_food
 from catalog.measures import LOCATION_CHOICES, MeasureType
 from groceries.models import MAX_NAME_LENGTH, MAX_QUANTITY_LENGTH, MAX_UNIT_LENGTH
 from groceries.queries import GroceryLine, GroceryList, ToolLine, by_aisle, by_recipe
@@ -39,6 +40,7 @@ class Row:
     expiry: Any
     summary: str
     open: bool  # the "where and when" details have an error: show them
+    icon: str = ""
 
 
 @dataclass(frozen=True)
@@ -166,7 +168,8 @@ class ShoppingForm(forms.Form):
             needed = gettext("%(amount)s needed") % {"amount": line.text}
             hint = f"{needed} · {hint}" if hint else needed
         unit = str(_UNIT_NAMES.get(str(line.item.unit), line.item.unit))
-        return self._row(line.label, hint, key, f"amount_{key}", unit, line.suggestion)
+        row = self._row(line.label, hint, key, f"amount_{key}", unit, line.suggestion)
+        return replace(row, icon=icon_for_food(line.item))
 
     @property
     def running_out_rows(self) -> list[Row]:

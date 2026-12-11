@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import translation
 
+from catalog.icons import icon_for_food
 from catalog.measures import MeasureType
 from core.i18n import normalize, pick_name
 from households.models import Household
@@ -35,6 +36,7 @@ class LineView:
     amount_text: str
     measure_text: str
     note: str
+    icon: str = ""
 
 
 @dataclass(frozen=True)
@@ -158,7 +160,13 @@ def recipe_detail(
             line.measure_quantity, base, wanted, pick_name(line.measure_en, line.measure_fr, lang)
         )
         lines.append(
-            LineView(label, amount_text, measure_text, pick_name(line.note_en, line.note_fr, lang))
+            LineView(
+                label,
+                amount_text,
+                measure_text,
+                pick_name(line.note_en, line.note_fr, lang),
+                icon_for_food(item),
+            )
         )
 
     steps = tuple(pick_name(step.text_en, step.text_fr, lang) for step in recipe.steps.all())

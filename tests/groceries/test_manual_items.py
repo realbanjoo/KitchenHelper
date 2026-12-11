@@ -145,3 +145,25 @@ def test_manual_items_do_not_change_the_shopping_signature(
     before = queries.grocery_list(household).signature
     ManualGroceryItem.objects.create(household=household, name="Salt")
     assert queries.grocery_list(household).signature == before
+
+
+def test_an_own_item_shows_the_icon_of_the_food_its_name_means(
+    client: Client, ana: Any, household: Any
+) -> None:
+    from catalog.models import Food
+
+    Food.objects.create(
+        key="tomato",
+        name_en="Tomato",
+        name_fr="Tomate",
+        measure_type="count",
+        unit="item",
+        default_location="pantry",
+        aisle="produce",
+    )
+    manual.add_item(actor=ana, household=household, name="Tomates ")
+    manual.add_item(actor=ana, household=household, name="Candles")
+    client.force_login(ana)
+    page = client.get(url("list", household)).content.decode()
+    assert page.count("core/foods/tomato.webp") == 1
+    assert page.count("core/foods/basket.webp") == 1

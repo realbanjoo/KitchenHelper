@@ -1,6 +1,6 @@
-{% load i18n inventory_ui %}{% if selected %}{% with row=selected %}
+{% load i18n inventory_ui food_icons %}{% if selected %}{% with row=selected %}
 <section class="stock-pane" id="stock-pane" tabindex="-1" aria-labelledby="stock-pane-title" data-item="{{ row.item.pk }}">
-  <h2 id="stock-pane-title">{{ row.label }}</h2>
+  <h2 id="stock-pane-title">{% food_icon row.item.food %}{{ row.label }}</h2>
   <p class="pane-quantity">{{ row.quantity_text }}</p>
   <p class="stock-meta">
     {{ row.item.location|place_name }}

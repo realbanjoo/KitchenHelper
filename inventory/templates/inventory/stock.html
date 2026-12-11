@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n static inventory_ui %}
+{% load i18n static inventory_ui food_icons %}
 {% block title %}{% trans "Stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{{ household.name }}</h1>
@@ -26,7 +26,7 @@
     <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}{% if row.item == selected.item %} is-selected{% endif %}" data-item="{{ row.item.pk }}">
       <a class="row-link" href="?{% if where %}where={{ where }}&amp;{% endif %}{% if use %}use={{ use|urlencode }}&amp;{% endif %}item={{ row.item.pk }}"{% if row.item == selected.item %} aria-current="true"{% endif %}><span class="visually-hidden">{{ row.label }}</span></a>
       <div class="stock-row-head">
-        <span class="stock-name">{{ row.label }}</span>
+        <span class="stock-name">{% food_icon row.item.food %}{{ row.label }}</span>
         <span>{{ row.quantity_text }}</span>
       </div>
       <div class="stock-meta">
