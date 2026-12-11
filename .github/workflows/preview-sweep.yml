@@ -12,27 +12,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: kitchenhelper-preview-cleanup
-  cancel-in-progress: false
-
 jobs:
   cleanup:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - run: python -m pip install cryptography
-      - name: Remove the preview server (all previews), or only if idle when scheduled
-        env:
-          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = "schedule" ]; then
-            python -m previewctl sweep
-          else
-            python -m previewctl destroy
-          fi
+    uses: realbanjoo/preview-hetzner/.github/workflows/cleanup.yml@main
+    with:
+      kind: ${{ github.event_name == 'schedule' && 'idle' || 'all' }}
+    secrets:
+      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}

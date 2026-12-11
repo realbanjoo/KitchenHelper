@@ -1,8 +1,18 @@
 """Tests for turning the server's catalog log lines into a clear verdict."""
 
+import importlib.util
+import subprocess  # noqa: S404
+import sys
+from pathlib import Path
+
 import pytest
 
-from previewctl.catalog_report import summarize
+SCRIPT = Path(__file__).resolve().parents[2] / "deploy" / "preview" / "catalog_report.py"
+_spec = importlib.util.spec_from_file_location("catalog_report", SCRIPT)
+assert _spec and _spec.loader
+_module = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_module)
+summarize = _module.summarize
 
 pytestmark = pytest.mark.unit
 
@@ -71,3 +81,16 @@ def test_a_recipes_line_does_not_change_the_verdict() -> None:
     verdict = summarize(log, expect_github=True)
     assert verdict.ok is True
     assert verdict.text.endswith("foods 116, tools 23")
+
+
+@pytest.mark.parametrize(
+    ("flag", "log", "status"), [("--expect-github", GITHUB_OK, 0), ("--expect-github", "", 1)]
+)
+def test_the_script_prints_the_verdict_and_its_exit_status_is_the_verdict(
+    flag: str, log: str, status: int
+) -> None:
+    run = subprocess.run(  # noqa: S603
+        [sys.executable, str(SCRIPT), flag], input=log, capture_output=True, text=True, check=False
+    )
+    assert run.returncode == status
+    assert run.stdout.strip()

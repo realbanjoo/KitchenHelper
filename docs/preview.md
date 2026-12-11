@@ -92,14 +92,29 @@ had no effect on a reused server, because the app only creates the admin once.)
 
 ## How it works
 
-`previewctl/` talks to the Hetzner API. A new server gets Docker from Hetzner's `docker-ce` image
-and an SSH key worked out from the token, so there is no second secret to store. Each preview is
-copied to `/opt/kh/<name>/src` and started by `deploy/preview/remote_up.sh <name>` as its own Docker
-Compose project (`kh-<name>`, so its own volumes and database) on its own port. The script writes a
-throwaway `.env` with fresh random secrets on the first run for that name, and applies the saved
-settings (catalog repository, admin password) on every run. A preview counts as idle when its web
-log shows no requests (other than health checks and static files) for an hour and it was not
-deployed in the last hour.
+The tool is its own repository, [realbanjoo/preview-hetzner](https://github.com/realbanjoo/preview-hetzner),
+shared with any other app. This repository only holds:
+
+- `preview.toml`: name (`kitchenhelper`), compose service, health path, port and image variables,
+  and the random secrets to make. Its README lists every setting.
+- `deploy/preview/prepare.sh`, `summary.sh`, `report.sh` and `catalog_report.py`: the
+  KitchenHelper-specific parts (admin password secret, catalog source, catalog verdict). They run
+  on the preview server.
+- `.github/workflows/preview.yml` and `preview-sweep.yml`: two short callers of the tool's
+  reusable workflows.
+
+Each preview is copied to `/opt/kitchenhelper/<name>/src` and started as its own Docker Compose
+project (`kitchenhelper-<name>`, so its own volumes and database) on its own port. The tool writes
+a throwaway `.env` with fresh random secrets on the first run for that name, and applies the saved
+settings on every run. A preview counts as idle when its web log shows no requests (other than
+health checks and static files) for an hour and it was not deployed in the last hour.
+
+**Settings are passed to the tool as the `PREVIEW_ENV` block** in `preview.yml`
+(`NAME=value` lines built from your GitHub secrets). Your secrets keep their names:
+`HCLOUD_TOKEN`, `KH_CATALOG_GITHUB_TOKEN`, `PREVIEW_ADMIN_PASSWORD`.
+
+**The tool repository is private**, so it must allow this one to use it: in `preview-hetzner`,
+Settings, Actions, General, Access, choose "Accessible from repositories owned by the user".
 
 ## Checking the private catalog
 
