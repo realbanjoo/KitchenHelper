@@ -22,6 +22,9 @@ GROUPS = ("aisle", "recipe")
 DEFAULT_GROUP = "aisle"
 
 
+_UNIT_NAMES = {"item": _("pieces"), "portion": _("portions")}
+
+
 @dataclass(frozen=True)
 class Row:
     """One line of the checklist: what it is, its bound fields, and the defaults shown in words."""
@@ -125,7 +128,7 @@ class ShoppingForm(forms.Form):
             expiry = value if isinstance(value, date) else date.fromisoformat(str(value))
         except ValueError:
             return label
-        text = gettext("expires %(date)s") % {"date": date_format(expiry, "SHORT_DATE_FORMAT")}
+        text = gettext("expires %(date)s") % {"date": date_format(expiry, "j M Y")}
         return f"{label} · {text}"
 
     def _row(
@@ -161,7 +164,7 @@ class ShoppingForm(forms.Form):
         if line.text:
             needed = gettext("%(amount)s needed") % {"amount": line.text}
             hint = f"{needed} · {hint}" if hint else needed
-        unit = str(line.item.unit)
+        unit = str(_UNIT_NAMES.get(str(line.item.unit), line.item.unit))
         return self._row(line.label, hint, key, f"amount_{key}", unit, line.suggestion)
 
     @property

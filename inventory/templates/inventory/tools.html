@@ -5,11 +5,12 @@
   {% url 'households:more' household_id=household.pk as more_url %}{% trans "More" as more_label %}
   {% include "core/_crumb.html" with href=more_url label=more_label %}
   <h1>{% trans "Tools" %}</h1>
-  <p class="lead">{% blocktrans %}You own {{ owned_count }} of {{ total_count }} tools.{% endblocktrans %}</p>
+  <p class="commit-count">{% blocktrans %}You own {{ owned_count }} of {{ total_count }} tools.{% endblocktrans %}</p>
   <p class="muted">{% trans "Mark what you have in your kitchen. Recipes will warn you when a tool is missing." %}</p>
 
   <div data-overlay="tool" data-overlay-label="{% trans 'Not sent yet' %}"></div>
   <script src="{% static 'core/offline-overlay.js' %}" defer></script>
+  <div class="tool-list">
   {% for row in rows %}
     <div class="card tool-row">
       {% if row.custom %}
@@ -26,6 +27,7 @@
       {% endif %}
     </div>
   {% endfor %}
+  </div>
 
   <h2>{% trans "Add a tool that is not in the list" %}</h2>
   <form method="post" action="{% url 'inventory:tool_add' household_id=household.pk %}" class="stack" data-offline-queue data-label-from="name">
