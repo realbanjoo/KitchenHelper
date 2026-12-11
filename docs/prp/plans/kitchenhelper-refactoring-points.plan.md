@@ -18,7 +18,8 @@ Five refactoring points (the request counted six, five were listed; see Notes). 
 - Also move the two merged open plans (structure hardening, UX improvements) into the same archive.
 - VALIDATE: no dead links; checks unchanged.
 
-### R2. Move `previewctl` out of the product repo (M)
+### R2. Move `previewctl` out of the product repo (M) — DONE in this PR
+Decision (Seb): move it and make it generic now. It now lives in `realbanjoo/preview-hetzner` (per-app `preview.toml`, hooks, reusable workflows). KitchenHelper keeps `preview.toml`, `deploy/preview/{prepare,summary,report}.sh`, `catalog_report.py` and two caller workflows. The notes below are the original plan.
 - Scope to move: `previewctl/`, `tests/previewctl/`, `deploy/preview/`, `.github/workflows/preview.yml` and `preview-sweep.yml`, `docs/preview.md`, and the `pyproject.toml` entries (it references previewctl; also coverage/ruff/mypy paths).
 - Target: a new repository (needs Seb's decision: new repo name, or fold into `factory-engineering` as a tool). Recommended: new small repo `kitchenhelper-previews`, since it is Hetzner-specific and not a Factory concern; it needs a CI of its own and the Hetzner token secret moved.
 - Steps: (1) find couplings (`grep -rn previewctl`; does it import product code or only call its Docker image?); (2) create target repo with history via `git filter-repo --path` if wanted; (3) switch the workflows to check out the new repo or call it as a pinned package; (4) delete from the product repo, update `docs/development.md`, `docs/deployment.md`, `CLAUDE.md`; (5) re-run `./scripts/checks.sh` (coverage threshold may change).

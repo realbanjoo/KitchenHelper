@@ -1,6 +1,11 @@
-"""Turn the preview server's catalog log lines into a short, honest verdict."""
+"""Turn the preview server's catalog log lines into a short, honest verdict.
+
+Run on the preview server by the ``report`` hook in preview.toml (standard library only):
+``catalog_report.py --expect-github|--no-github < log``. Exit status 0 means the catalog loaded.
+"""
 
 import re
+import sys
 from dataclasses import dataclass
 
 _SOURCE = re.compile(r"^Catalog source: (.+)$", re.MULTILINE)
@@ -43,3 +48,14 @@ def summarize(log: str, *, expect_github: bool) -> Verdict:
         return Verdict(False, f"Catalog loaded, but not from GitHub (used {where}): {loaded}")
     origin = f" from {source}" if source else ""
     return Verdict(True, f"Catalog loaded{origin}: {loaded}")
+
+
+def main(argv: list[str]) -> int:
+    log = sys.stdin.read()
+    verdict = summarize(log, expect_github="--expect-github" in argv)
+    print(verdict.text)
+    return 0 if verdict.ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
