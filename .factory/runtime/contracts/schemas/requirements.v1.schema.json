@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factory.requirements/v1",
+  "title": "Product requirements",
+  "description": "Canonical product requirements file (owned by the product repository). Statements should follow EARS patterns.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "product", "requirements"],
+  "properties": {
+    "schema": {"const": "factory.requirements/v1"},
+    "product": {"type": "string"},
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "title", "type", "statement", "priority", "status", "acceptance_criteria"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^REQ-[0-9]{3,}$"},
+          "title": {"type": "string"},
+          "type": {"enum": ["functional", "non-functional", "constraint"]},
+          "statement": {"type": "string", "minLength": 10},
+          "rationale": {"type": "string"},
+          "priority": {"enum": ["must", "should", "could", "wont"]},
+          "status": {"enum": ["proposed", "approved", "implemented", "verified", "retired"]},
+          "source": {"description": "Issue, discussion or decision reference.", "type": "string"},
+          "acceptance_criteria": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "criterion"],
+              "properties": {
+                "id": {"type": "string", "pattern": "^AC[0-9]+$"},
+                "criterion": {"type": "string"},
+                "verification": {"description": "How it is verified (test path, check id, manual).", "type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

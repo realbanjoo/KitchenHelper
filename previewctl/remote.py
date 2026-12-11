@@ -15,6 +15,7 @@ SYNC_EXCLUDES = (
     ".venv",
     "/data",
     ".claude",
+    ".factory",
     "__pycache__",
     ".mypy_cache",
     ".ruff_cache",

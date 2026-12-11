@@ -1,0 +1,12 @@
+schema: factory.profile/v1
+id: ui
+version: 1
+description: UI/UX overlay for products with a user interface - design direction, design system, polish, accessibility and click-path audit. Stack-neutral; combine with any technology profile.
+requires: [common]
+capabilities:
+  - ecc.skill.frontend-design-direction
+  - ecc.skill.design-system
+  - ecc.skill.make-interfaces-feel-better
+  - ecc.skill.accessibility
+  - ecc.skill.click-path-audit
+  - ecc.agent.a11y-architect

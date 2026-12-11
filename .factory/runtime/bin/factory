@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Factory CLI wrapper. Works from a Factory checkout and from a product's vendored
+# runtime (.factory/runtime/bin/factory), which share the same layout.
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1  # keep vendored runtimes clean
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PYTHONPATH="$ROOT/tools${PYTHONPATH:+:$PYTHONPATH}" exec "${PYTHON:-python3}" -m factory_cli "$@"

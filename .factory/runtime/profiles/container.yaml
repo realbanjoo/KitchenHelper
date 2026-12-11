@@ -1,0 +1,8 @@
+schema: factory.profile/v1
+id: container
+version: 1
+description: Container and deployment overlay for products shipped as Docker images - Docker and deployment patterns. Stack-neutral; combine with any technology profile.
+requires: [common]
+capabilities:
+  - ecc.skill.docker-patterns
+  - ecc.skill.deployment-patterns
