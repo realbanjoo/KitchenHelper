@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factory.release-decision/v1",
+  "title": "Release authorization decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "decision", "commit", "reasons", "evidence_digest"],
+  "properties": {
+    "schema": {"const": "factory.release-decision/v1"},
+    "decision": {"enum": ["authorized", "refused"]},
+    "commit": {"type": "string"},
+    "reasons": {"type": "array", "items": {"type": "string"}},
+    "evidence_digest": {"type": "string"},
+    "contract": {"type": ["string", "null"]},
+    "artifacts": {"type": "object", "additionalProperties": {"type": "string"}}
+  }
+}

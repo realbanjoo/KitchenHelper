@@ -1,0 +1,3 @@
+# Runtime dependencies of the Factory CLI (installed by actions/verify and product sessions).
+PyYAML==6.0.3
+jsonschema==4.26.0

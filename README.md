@@ -36,7 +36,7 @@ Step-by-step instructions, HTTPS, email and updates are in [docs/deployment.md](
 | [docs/deployment.md](docs/deployment.md) | Installing and updating the server |
 | [docs/operations.md](docs/operations.md) | The catalog repository, backups and restore, running the instance |
 | [docs/development.md](docs/development.md) | Working on the code (conventions, commands) |
-| `.claude/PRPs/prds/kitchenhelper.prd.md` | What is being built and why |
+| `docs/prp/prds/kitchenhelper.prd.md` | What is being built and why |
 | `starter-catalog/` | The starter ingredient, tool and recipe files |
 
 ## Privacy
@@ -50,9 +50,3 @@ every household. Tell the people who use your instance.
 uv sync
 ./scripts/checks.sh           # lint, types, security scan, tests (80% coverage required)
 ```
-
-## About the `.claude/` folder
-
-The repository also holds [ECC](https://github.com/affaan-m/ECC) (Everything Claude Code, v2.2.3, MIT,
-full profile) installed for this project under `.claude/`: agents, skills, commands, rules and hooks. They
-load in Claude Code sessions on this repository, including cloud sessions started from the Claude app.

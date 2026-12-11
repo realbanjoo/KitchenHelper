@@ -1,0 +1,20 @@
+schema: factory.profile/v1
+id: high-risk
+version: 1
+description: Risk overlay for products handling personal data, money or production infrastructure - stricter gates and security capabilities.
+requires: [common]
+capabilities:
+  - ecc.skill.security-review
+  - ecc.agent.security-reviewer
+  - ecc.agent.architect
+checks:
+  - id: governance.contract-valid
+    description: Every change carries a valid, authorized execution contract
+    category: governance
+    builtin: contract-valid
+    blocking: true
+  - id: governance.contract-scope
+    description: Changed files stay within the contract scope
+    category: governance
+    builtin: contract-scope
+    blocking: true

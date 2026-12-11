@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factory.capability-catalog/v1",
+  "title": "Capability catalog",
+  "description": "Every capability a product can select, with its source inside the Factory repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "capabilities"],
+  "properties": {
+    "schema": {"const": "factory.capability-catalog/v1"},
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "kind", "source", "description"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^(ecc|factory)\\.(skill|agent|rule|runtime)\\.[a-z0-9-]+$"},
+          "kind": {"enum": ["skill", "agent", "rule", "runtime"]},
+          "source": {"description": "Path relative to the Factory root (directory for skills/runtime, file for agents/rules).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}]},
+          "description": {"type": "string"},
+          "upstream": {"description": "Attribution for third-party capabilities.", "type": "string"}
+        }
+      }
+    }
+  }
+}

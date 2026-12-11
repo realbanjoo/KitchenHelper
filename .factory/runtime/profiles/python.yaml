@@ -1,0 +1,27 @@
+schema: factory.profile/v1
+id: python
+version: 1
+description: Python language profile - ruff, pytest and Python-specific review capabilities. Tools come from the product's dev dependencies.
+requires: [common]
+capabilities:
+  - ecc.skill.python-testing
+  - ecc.agent.python-reviewer
+  - ecc.agent.tdd-guide
+checks:
+  - id: python.format
+    description: Code is formatted (ruff format)
+    category: format
+    run: ruff format --check .
+    requires: [ruff]
+    blocking: true
+  - id: python.lint
+    description: Lint clean (ruff check)
+    category: lint
+    run: ruff check .
+    requires: [ruff]
+    blocking: true
+  - id: python.tests
+    description: Test suite passes (pytest)
+    category: test
+    run: python -m pytest -q
+    blocking: true

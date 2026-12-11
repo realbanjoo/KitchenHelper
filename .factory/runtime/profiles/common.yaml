@@ -1,0 +1,47 @@
+schema: factory.profile/v1
+id: common
+version: 1
+description: Baseline for every product - governance checks, secret scanning and core AI engineering capabilities.
+capabilities:
+  - factory.rule.factory-engineering
+  - factory.skill.execution-contract
+  - factory.agent.contract-verifier
+  - ecc.skill.search-first
+  - ecc.skill.intent-driven-development
+  - ecc.skill.architecture-decision-records
+  - ecc.skill.verification-loop
+  - ecc.agent.planner
+  - ecc.agent.code-reviewer
+governance:
+  protected_paths:
+    - .factory/**
+    - .claude/settings.json
+    - .github/workflows/**
+    - factory.yaml
+checks:
+  - id: governance.sync-integrity
+    description: Vendored Factory files match the lock and the adopted Factory version
+    category: governance
+    builtin: sync-integrity
+    blocking: true
+  - id: governance.protected-paths
+    description: Protected paths change only under an authorizing contract
+    category: governance
+    builtin: protected-paths
+    blocking: true
+  - id: governance.contract-valid
+    description: The change carries a valid, authorized execution contract
+    category: governance
+    builtin: contract-valid
+    blocking: false
+  - id: governance.contract-scope
+    description: Changed files stay within the contract scope
+    category: governance
+    builtin: contract-scope
+    blocking: false
+  - id: security.secrets
+    description: No secrets in the working tree (gitleaks)
+    category: security
+    run: gitleaks dir . --no-banner --redact --exit-code 1
+    requires: [gitleaks]
+    blocking: true

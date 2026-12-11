@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factory.evidence/v1",
+  "title": "Verification evidence",
+  "description": "Tool-produced record of a verification run, bound to an exact commit and policy digest. Contains no agent claims.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated_at", "factory", "subject", "policy", "checks", "verdict"],
+  "properties": {
+    "schema": {"const": "factory.evidence/v1"},
+    "generated_at": {"type": "string"},
+    "factory": {
+      "type": "object", "additionalProperties": false, "required": ["version"],
+      "properties": {"version": {"type": "string"}, "ref": {"type": "string"}}
+    },
+    "subject": {
+      "type": "object", "additionalProperties": false, "required": ["product", "commit", "dirty"],
+      "properties": {
+        "product": {"type": "string"},
+        "commit": {"type": ["string", "null"]},
+        "dirty": {"type": "boolean"},
+        "base": {"type": ["string", "null"]},
+        "changed_files": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "policy": {
+      "type": "object", "additionalProperties": false, "required": ["digest", "source", "profiles"],
+      "properties": {
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "source": {"description": "Where the manifest was read from, e.g. 'base:<sha>' or 'worktree'.", "type": "string"},
+        "profiles": {"type": "array", "items": {"type": "string"}},
+        "waivers": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "contract": {
+      "type": ["object", "null"],
+      "properties": {
+        "path": {"type": "string"},
+        "id": {"type": "string"},
+        "status": {"type": "string"},
+        "risk": {"type": "string"},
+        "digest": {"type": "string"}
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "status", "blocking"],
+        "properties": {
+          "id": {"type": "string"},
+          "description": {"type": "string"},
+          "category": {"type": "string"},
+          "status": {"enum": ["pass", "fail", "error", "unavailable", "skipped"]},
+          "blocking": {"type": "boolean"},
+          "command": {"type": "string"},
+          "exit_code": {"type": ["integer", "null"]},
+          "duration_seconds": {"type": "number"},
+          "detail": {"type": "string"},
+          "output_digest": {"type": "string"},
+          "output_tail": {"type": "string"}
+        }
+      }
+    },
+    "verdict": {
+      "description": "pass: every blocking check passed. fail: a blocking check failed or errored. incomplete: a blocking check could not run.",
+      "enum": ["pass", "fail", "incomplete"]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+schema: factory.profile/v1
+id: django
+version: 1
+description: Django framework overlay - Django patterns, security, TDD, migrations, i18n and e2e capabilities. Use after python; commands run only where the product provides manage.py.
+requires: [common, python]
+capabilities:
+  - ecc.skill.django-patterns
+  - ecc.skill.django-security
+  - ecc.skill.django-tdd
+  - ecc.skill.django-verification
+  - ecc.skill.database-migrations
+  - ecc.skill.i18n-sync
+  - ecc.skill.e2e-testing
+  - ecc.agent.django-reviewer
+  - ecc.agent.e2e-runner
+checks:
+  - id: django.check
+    description: Django system checks pass (manage.py check)
+    category: lint
+    run: python manage.py check
+    requires: [python]
+    blocking: false
+  - id: django.migrations
+    description: No model changes without a migration
+    category: lint
+    run: python manage.py makemigrations --check --dry-run
+    requires: [python]
+    blocking: false
