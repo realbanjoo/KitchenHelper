@@ -1,7 +1,9 @@
 """Helpers shared by test modules."""
 
 import itertools
-from collections.abc import Callable
+import subprocess
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 from django.urls import reverse
@@ -58,3 +60,17 @@ def planned_cook(household: Any, name: str = "Gratin", **fields: Any) -> Any:
     }
     values.update(fields)
     return PlanEntry.objects.create(**values)
+
+
+def run_command(
+    args: Sequence[str],
+    *,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    input_text: str | None = None,
+    check: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """Run a command the test itself builds (never user input) and capture its text output."""
+    return subprocess.run(  # noqa: S603 - the tests pass a fixed argument list
+        list(args), cwd=cwd, env=env, input=input_text, capture_output=True, text=True, check=check
+    )

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers import run_command
+
 pytestmark = pytest.mark.integration
 
 HOOKS = Path(__file__).resolve().parents[2] / "deploy" / "preview"
@@ -12,13 +14,7 @@ HOOKS = Path(__file__).resolve().parents[2] / "deploy" / "preview"
 
 def run(script: str, env_text: str, tmp_path: Path) -> tuple[subprocess.CompletedProcess[str], str]:
     (tmp_path / ".env").write_text(env_text)
-    result = subprocess.run(  # noqa: S603 - fixed argument list, no user input
-        ["/bin/sh", str(HOOKS / script)],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = run_command(["/bin/sh", str(HOOKS / script)], cwd=tmp_path)
     return result, (tmp_path / ".env").read_text()
 
 

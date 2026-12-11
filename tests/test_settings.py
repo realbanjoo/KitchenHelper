@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from kitchenhelper import env
+from tests.helpers import run_command
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BASE_ENV = {
@@ -36,14 +37,7 @@ def run_settings(
         "'proxy_header': s.SECURE_PROXY_SSL_HEADER,"
         "'hosts': s.ALLOWED_HOSTS, 'email': s.EMAIL_BACKEND}))"
     )
-    return subprocess.run(  # noqa: S603 - fixed argument list, no user input
-        [sys.executable, "-c", code],
-        cwd=REPO_ROOT,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    return run_command([sys.executable, "-c", code], cwd=REPO_ROOT, env=environment)
 
 
 @pytest.mark.unit

@@ -120,7 +120,7 @@ def merge_food(request: HttpRequest, pk: int) -> HttpResponse:
     food = _food(pk)
     form = MergeFoodForm(request.POST or None)
     same = Food.objects.filter(household__isnull=False, name_key=food.name_key).exclude(pk=food.pk)
-    form.fields["also"].queryset = same  # type: ignore[attr-defined]  # the field is a ModelMultipleChoiceField
+    form.limit_also_to(same)
 
     def sources(data: dict[str, Any]) -> list[Food]:
         return [food, *data["also"]]

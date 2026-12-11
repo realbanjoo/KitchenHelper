@@ -2,7 +2,6 @@
 
 import json
 import shutil
-import subprocess
 import uuid
 from pathlib import Path
 from typing import Any
@@ -11,6 +10,7 @@ import pytest
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 
 from core.offline import ROUTES
+from tests.helpers import run_command
 
 pytestmark = pytest.mark.unit
 
@@ -73,11 +73,9 @@ def test_every_named_route_has_a_place_in_the_offline_table() -> None:
 def test_the_browser_scripts_keep_exactly_the_pages_the_table_says() -> None:
     routes = named_routes(get_resolver().url_patterns)
     addresses = {name: sample_address(name, routes[name]) for name in ROUTES}
-    out = subprocess.run(  # noqa: S603 - fixed argument list, no user input
+    out = run_command(
         [shutil.which("node") or "node", "-e", HARNESS, str(ROOT)],
-        input=json.dumps(addresses),
-        capture_output=True,
-        text=True,
+        input_text=json.dumps(addresses),
         check=True,
     ).stdout
     verdicts = json.loads(out)

@@ -3,15 +3,17 @@
 from typing import Any
 
 from django.contrib.auth.views import redirect_to_login
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest
+from django.http.response import HttpResponseBase
 from django.shortcuts import get_object_or_404
+from django.views import View
 
 from accounts.models import User
 from households import services
 from households.models import Household, Membership
 
 
-class HouseholdMemberRequiredMixin:
+class HouseholdMemberRequiredMixin(View):
     """Let a view serve a household only to its members and to admins.
 
     The household comes from ``<uuid:household_id>`` in the URL. Anyone else, including
@@ -26,7 +28,7 @@ class HouseholdMemberRequiredMixin:
     can_moderate: bool
     user: User
 
-    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
         user = request.user
         if not user.is_authenticated or not isinstance(user, User):
             return redirect_to_login(request.get_full_path())
@@ -36,5 +38,4 @@ class HouseholdMemberRequiredMixin:
         if self.membership is None and not user.is_admin:
             raise Http404("No household found")
         self.can_moderate = services.can_manage(actor=user, household=self.household)
-        response: HttpResponse = super().dispatch(request, *args, **kwargs)  # type: ignore[misc]  # the mixin sits in front of a Django view
-        return response
+        return super().dispatch(request, *args, **kwargs)

@@ -1,11 +1,12 @@
 """Tests for turning the server's catalog log lines into a clear verdict."""
 
 import importlib.util
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+from tests.helpers import run_command
 
 SCRIPT = Path(__file__).resolve().parents[2] / "deploy" / "preview" / "catalog_report.py"
 _spec = importlib.util.spec_from_file_location("catalog_report", SCRIPT)
@@ -89,8 +90,6 @@ def test_a_recipes_line_does_not_change_the_verdict() -> None:
 def test_the_script_prints_the_verdict_and_its_exit_status_is_the_verdict(
     flag: str, log: str, status: int
 ) -> None:
-    run = subprocess.run(  # noqa: S603 - fixed argument list, no user input
-        [sys.executable, str(SCRIPT), flag], input=log, capture_output=True, text=True, check=False
-    )
+    run = run_command([sys.executable, str(SCRIPT), flag], input_text=log)
     assert run.returncode == status
     assert run.stdout.strip()
