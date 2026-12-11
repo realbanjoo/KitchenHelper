@@ -124,6 +124,13 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 
 Colours are tokens in `core/static/core/app.css`. The dark set exists twice (phone setting and menu choice); edit both, a test compares them. How the choice is stored and applied: `docs/design-direction.md`, section 3.2b.
 
+## Food icons (`catalog/icons.py`)
+
+- A food's picture comes from its stable `key` (`ICON_BY_KEY`), so French and English show the same icon. A food without an icon (a household food, or a catalog food with no good match) shows its **aisle** icon; a free-text grocery item is matched by name (either language, simple plurals) and falls back to a **basket**.
+- Pictures are Microsoft Fluent UI Emoji 3D (MIT; licence beside them), 96 px WebP in `core/static/core/foods/<slug>.webp`. To add one: put the file there, add the key to `ICON_BY_KEY`; `tests/catalog/test_icons.py` fails when a file is missing or unused.
+- In templates: `{% load food_icons %}` then `{% food_icon food_or_slug %}`. Always decorative; the name must be printed beside it. Query dataclasses carry an `icon` slug (`LineView`, `Expiring`, grocery `Row`); stock rows use `row.item.food`.
+- Icons are cached by the service worker like any static file (the first time a page showing them is opened online), so offline pages that were visited keep their icons.
+
 ## Offline (`core/static/core/sw.js`)
 
 The service worker saves household pages (`SAVED_PAGE`: `/households/` and `/h/<id>/` stock,

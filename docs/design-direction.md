@@ -127,3 +127,13 @@ Decisions from the review, so the next change follows them:
 - Every page below a tab or a list starts with a back link, including New household and Reset your password.
 - Field errors are linked to their input with `aria-describedby` (Django adds it, and the error list carries the matching id). A test covers the recipe form. The shared "expires …: …" line is one translatable string, so French can put a space before the colon.
 
+
+## 4. Frosted Clay (current look)
+
+Chosen from the round 2 exploration (Frosted Clay, with Dark Clay Night as its dark theme). It replaces the warm paper and green of sections 1 to 3.
+
+- **Light:** lilac to sky gradient page, translucent white cards, violet primary `#5b3df5` (white on it about 6:1), terracotta `#b33b0a` for "needs you". **Dark:** navy `#131938`, solid-looking cards, amber primary `#ffb86b` with dark text `#2b1600`. System, Light and Dark still work as in 3.2b, and both dark copies in `app.css` plus the stand-alone `offline.html` and `500.html` carry the same values.
+- **Clay:** large radii (`--radius` 24px) and a two-sided shadow token. **Glass:** the `--surface-glass` colour and `backdrop-filter` are used only inside `@supports`, so a browser without blur shows the solid `--surface`. Glass colours are at least 70% opaque, and text always sits on them.
+- **Motion:** cards rise in with a small spring, hover lifts. All of it is inside `prefers-reduced-motion: no-preference`.
+- **Type:** the heading font is the system rounded face (`ui-rounded`), so there is still no external font.
+- **Food icons:** every food has a picture on Stock, Use soon, Groceries (including your own items) and recipe ingredients. See "Food icons" in `docs/development.md`. Icons are decorative (`alt=""`): the name is always printed next to them.
