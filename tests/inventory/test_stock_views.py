@@ -479,6 +479,6 @@ def test_the_view_passes_the_filter_groups_and_counts_and_ignores_unknown_values
     assert [r.label for r in context["rows"]] == ["Milk"]
     assert context["panel"].places == {"fridge"}
     assert context["counts"].total == 2 and context["counts"].shown == 1
-    assert [r.label for r in context["grouped"].pinned] == ["Milk"]
+    assert [g.key for g in context["grouped"].groups] == ["other"]
     old_link = client.get(url("stock", household) + "?where=pantry")
     assert [r.label for r in old_link.context["rows"]] == ["Wheat flour"]

@@ -105,17 +105,23 @@ def test_counts_apply_the_other_filters_but_not_their_own(stocked: list[Any]) ->
 
 
 @pytest.mark.django_db
-def test_use_soon_rows_are_pinned_then_groups_follow_the_chosen_order(stocked: list[Any]) -> None:
-    grouped = group_rows(stocked, params("group=place"))
-    assert labels(grouped.pinned) == ["Milk", "Onion"]  # expired and soon, soonest first
-    assert [(g.key, labels(g.rows)) for g in grouped.groups] == [
+def test_nothing_is_pinned_and_groups_follow_the_chosen_order(stocked: list[Any]) -> None:
+    by_place = group_rows(stocked, params("group=place"))
+    assert [(g.key, labels(g.rows)) for g in by_place.groups] == [
+        ("fridge", ["Milk"]),
+        ("cellar", ["Onion"]),
         ("pantry", ["Wheat flour", "Salt"]),
+    ]
+    by_expiry = group_rows(stocked, params("group=expiry"))
+    assert [(g.key, g.label, labels(g.rows)) for g in by_expiry.groups] == [
+        ("expired", "Expired", ["Milk"]),
+        ("soon", "Use soon", ["Onion"]),
+        ("later", "Later", ["Wheat flour"]),
+        ("none", "No date", ["Salt"]),
     ]
     flat = group_rows(stocked, params("group=none&sort=name"))
     assert [g.key for g in flat.groups] == [""]
-    assert labels(flat.groups[0].rows) == ["Salt", "Wheat flour"]
-    by_place = group_rows(stocked, params("group=place&sort=place"))
-    assert [g.key for g in by_place.groups] == ["pantry"]
+    assert labels(flat.groups[0].rows) == ["Milk", "Onion", "Salt", "Wheat flour"]
 
 
 @pytest.mark.django_db
@@ -126,7 +132,7 @@ def test_groups_by_aisle_follow_the_shopping_order_and_skip_empty_ones(
     keys = [g.key for g in grouped.groups]
     assert keys == sorted(keys, key=list(AISLE_ORDER).index)
     assert all(g.rows for g in grouped.groups)
-    assert sum(len(g.rows) for g in grouped.groups) + len(grouped.pinned) == 4
+    assert sum(len(g.rows) for g in grouped.groups) == 4
 
 
 @pytest.mark.django_db

@@ -3,8 +3,10 @@
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
+from typing import TYPE_CHECKING
 
 from django.http import QueryDict
+from django.utils.translation import gettext_lazy as _
 
 from catalog.measures import LOCATION_LABELS, StorageLocation
 from catalog.models import AISLE_ORDER, Aisle
@@ -12,11 +14,21 @@ from core.i18n import normalize
 from inventory.defaults import ExpiryStatus
 from inventory.queries import StockRow
 
+if TYPE_CHECKING:
+    from django_stubs_ext import StrOrPromise
+
 PLACES = tuple(place.value for place in StorageLocation)
 EXPIRY_BUCKETS = ("expired", "soon", "fortnight", "later", "none")
-GROUPS = ("aisle", "place", "none")
+GROUPS = ("aisle", "place", "expiry", "none")
 SORTS = ("expiry", "name", "place")
 FORTNIGHT_DAYS = 14
+EXPIRY_LABELS: "Mapping[str, StrOrPromise]" = {
+    "expired": _("Expired"),
+    "soon": _("Use soon"),
+    "fortnight": _("Next 2 weeks"),
+    "later": _("Later"),
+    "none": _("No date"),
+}
 
 
 def expiry_bucket(status: ExpiryStatus) -> str:
@@ -116,9 +128,8 @@ class StockGroup:
 
 @dataclass(frozen=True)
 class GroupedStock:
-    """Lines to use first, then the rest in groups."""
+    """The lines in groups (by aisle, place or expiry, or one flat group), each sorted."""
 
-    pinned: list[StockRow]
     groups: list[StockGroup]
 
 
@@ -144,6 +155,8 @@ _SORT_KEYS: Mapping[str, Callable[[StockRow], tuple[object, ...]]] = {
 def _group_of(row: StockRow, by: str) -> str:
     if by == "place":
         return str(row.item.location)
+    if by == "expiry":
+        return expiry_bucket(row.expiry)
     if by == "aisle":
         return row.aisle if row.aisle in AISLE_ORDER else Aisle.OTHER.value
     return ""
@@ -152,21 +165,20 @@ def _group_of(row: StockRow, by: str) -> str:
 def _group_label(key: str, by: str) -> str:
     if by == "place":
         return str(LOCATION_LABELS[StorageLocation(key)])
+    if by == "expiry":
+        return str(EXPIRY_LABELS[key])
     return str(Aisle(key).label) if by == "aisle" else ""
 
 
 def group_rows(rows: list[StockRow], f: StockFilter) -> GroupedStock:
-    """Expired and soon lines pinned on top (soonest first); the rest grouped and sorted."""
-    pinned = sorted(
-        (row for row in rows if row.expiry.state in ("expired", "soon")), key=_by_expiry
-    )
-    pinned_ids = {row.item.pk for row in pinned}
-    rest = sorted((row for row in rows if row.item.pk not in pinned_ids), key=_SORT_KEYS[f.sort])
+    """Group and sort the lines. Expired and soon lines get a badge, they are not pinned."""
+    ordered = sorted(rows, key=_SORT_KEYS[f.sort])
     if f.group == "none":
-        return GroupedStock(pinned, [StockGroup("", "", rest)] if rest else [])
-    order = AISLE_ORDER if f.group == "aisle" else PLACES
+        return GroupedStock([StockGroup("", "", ordered)] if ordered else [])
+    order = {"aisle": AISLE_ORDER, "place": PLACES, "expiry": EXPIRY_BUCKETS}[f.group]
     buckets: dict[str, list[StockRow]] = {key: [] for key in order}
-    for row in rest:
+    for row in ordered:
         buckets[_group_of(row, f.group)].append(row)
-    groups = [StockGroup(key, _group_label(key, f.group), r) for key, r in buckets.items() if r]
-    return GroupedStock(pinned, groups)
+    return GroupedStock(
+        [StockGroup(key, _group_label(key, f.group), r) for key, r in buckets.items() if r]
+    )

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 09:59+0000\n"
+"POT-Creation-Date: 2026-12-12 14:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1598,6 +1598,18 @@ msgstr "%(name)s ne se mesure pas comme ce que vous avez indiqué."
 msgid "That item is no longer in your stock."
 msgstr "Cet article n'est plus dans votre stock."
 
+msgid "Use soon"
+msgstr "À utiliser bientôt"
+
+msgid "Next 2 weeks"
+msgstr "Dans les 2 semaines"
+
+msgid "Later"
+msgstr "Plus tard"
+
+msgid "No date"
+msgstr "Sans date"
+
 msgid ""
 "You are offline, so the catalog cannot be searched. Foods you have used are "
 "listed. You can add this as your own food; it will be matched with the "
@@ -2554,9 +2566,6 @@ msgstr "il en resterait environ %(left)s"
 #, python-format
 msgid "Ideas for %(name)s"
 msgstr "Idées pour %(name)s"
-
-msgid "Use soon"
-msgstr "À utiliser bientôt"
 
 msgid "Show all"
 msgstr "Tout afficher"
