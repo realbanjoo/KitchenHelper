@@ -67,6 +67,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 ## Food (`catalog.Food`)
 
 - **One type for everything that is eaten, bought, kept or cooked**: flour, cooked rice, a lasagne. A `Food` is either in the shared catalog (no household, a unique `key`, both names) or a household's own (a household, no key, one name kept in `name_en`). The database enforces this with check constraints, and household food names are unique per household, ignoring case.
+- **Icon**: `Food.icon` names a picture in `core/static/core/foods/` (Fluent UI Emoji 3D, MIT; slugs in `catalog.icons.ICON_SLUGS`). It is data: an optional `icon` column in the catalog CSV (older files without it still load, export always writes it) and a field in the catalog admin. Empty means "use the aisle icon" (`catalog.icons.icon_for_food`). Migration `0003` fills it for foods seeded before the column existed.
 - **Measure types**: weight (g), volume (ml), count (item), portions (portion, for cooked dishes) and level (by feel). A food has exactly one, and so one unit, everywhere it is used.
 - **Dishes are foods counted in portions** (cooking and leftovers, or "Add food that is not in the list" with Portions; there is no separate dish screen). `inventory.services.dish_food` finds or creates the household's food of a name; `add_dish` and `consume.add_prepared` store portions of it. There is no separate dish or custom ingredient model.
 - **Catalog recipes use catalog foods only** (checked when they are loaded); household recipes can also use the household's own foods.
@@ -123,6 +124,13 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 ## Themes
 
 Colours are tokens in `core/static/core/app.css`. The dark set exists twice (phone setting and menu choice); edit both, a test compares them. How the choice is stored and applied: `docs/design-direction.md`, section 3.2b.
+
+## Food icons (`catalog/icons.py`)
+
+- A food's picture is data on the food: the `icon` column of `starter-catalog/foods.csv` (`Food.icon`, validated against `ICON_SLUGS`), so French and English show the same icon. The column is optional in a file (older files without it still load) and always exported. A food without an icon (a household food, or a catalog food with no good match) shows its **aisle** icon; a free-text grocery item is matched by name (either language, simple plurals) and falls back to a **basket**.
+- Pictures are Microsoft Fluent UI Emoji 3D (MIT; licence beside them), 96 px WebP in `core/static/core/foods/<slug>.webp`. To add a picture: put the file there and add its slug to `ICON_SLUGS`; to give a food an icon set its `icon` (CSV or the catalog admin). `tests/catalog/test_icons.py` fails when a file and `ICON_SLUGS` disagree or a picture is used by nothing.
+- In templates: `{% load food_icons %}` then `{% food_icon food_or_slug %}`. Always decorative; the name must be printed beside it. Query dataclasses carry an `icon` slug (`LineView`, `Expiring`, grocery `Row`); stock rows use `row.item.food`.
+- Icons are cached by the service worker like any static file (the first time a page showing them is opened online), so offline pages that were visited keep their icons.
 
 ## Offline (`core/static/core/sw.js`)
 

@@ -12,8 +12,8 @@ pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 MENU_BUTTON = "details.menu > summary"
 THEME_SUMMARY = "details.submenu:has(.theme-form) > summary"
 LANGUAGE_SUMMARY = "details.submenu:has(.lang-form) > summary"
-PAPER_LIGHT = "rgb(251, 246, 236)"  # --paper, light
-PAPER_DARK = "rgb(22, 18, 14)"  # --paper, dark
+PAPER_LIGHT = "rgb(241, 236, 255)"  # --paper, light
+PAPER_DARK = "rgb(19, 25, 56)"  # --paper, dark
 
 
 def open_login(browser: Browser, live_server: Any, scheme: str) -> Page:
@@ -64,7 +64,7 @@ def test_dark_beats_a_light_phone_and_system_goes_back(browser: Browser, live_se
     expect(page.locator("[data-theme-status]")).to_have_text("Theme: Dark")
     assert theme_button(page, "Dark").inner_text().strip() == "Dark"
     bar = page.locator('meta[name="theme-color"]').first
-    assert bar.get_attribute("content") == "#16120e"
+    assert bar.get_attribute("content") == "#131938"
     choose(page, "System")
     assert paper(page) == PAPER_LIGHT
     assert page.evaluate("document.documentElement.hasAttribute('data-theme')") is False

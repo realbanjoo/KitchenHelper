@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n %}
+{% load i18n food_icons %}
 {% block title %}{% trans "Groceries" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{% trans "Groceries" %}</h1>
@@ -92,7 +92,7 @@
             <form method="post" action="{% url 'groceries:manual_toggle' household_id=household.pk pk=item.pk %}" class="own-toggle">
               {% csrf_token %}
               <input type="hidden" name="done" value="{% if item.done %}0{% else %}1{% endif %}">
-              <button type="submit" class="quiet own-check" aria-pressed="{% if item.done %}true{% else %}false{% endif %}"><span aria-hidden="true">{% if item.done %}☑{% else %}☐{% endif %}</span> <span class="own-name">{{ item.name }}{% if item.amount_text %} <span class="muted">{{ item.amount_text }}</span>{% endif %}</span></button>
+              <button type="submit" class="quiet own-check" aria-pressed="{% if item.done %}true{% else %}false{% endif %}"><span aria-hidden="true">{% if item.done %}☑{% else %}☐{% endif %}</span> {% food_icon item.icon %}<span class="own-name">{{ item.name }}{% if item.amount_text %} <span class="muted">{{ item.amount_text }}</span>{% endif %}</span></button>
             </form>
             <form method="post" action="{% url 'groceries:manual_remove' household_id=household.pk pk=item.pk %}">
               {% csrf_token %}

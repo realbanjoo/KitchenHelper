@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 20:38+0000\n"
+"POT-Creation-Date: 2026-12-12 09:59+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -262,6 +262,9 @@ msgstr "L’unité de ce type de mesure est %(unit)s."
 msgid "Unknown storage place."
 msgstr "Lieu de rangement inconnu."
 
+msgid "Unknown icon."
+msgstr "Icône inconnue."
+
 msgid "An always-available food cannot be essential."
 msgstr "Un aliment toujours disponible ne peut pas être essentiel."
 
@@ -404,6 +407,14 @@ msgstr ""
 
 msgid "aisle"
 msgstr "rayon"
+
+msgid "icon"
+msgstr "icône"
+
+msgid ""
+"Name of a picture in core/static/core/foods; empty shows the aisle icon."
+msgstr ""
+"Nom d’une image de core/static/core/foods ; vide, l’icône du rayon s’affiche."
 
 msgid "essential"
 msgstr "essentiel"
@@ -958,14 +969,14 @@ msgstr "Cochez ce que vous avez acheté."
 msgid "What do you need?"
 msgstr "De quoi avez-vous besoin ?"
 
+msgid "Enter what you need."
+msgstr "Indiquez ce dont vous avez besoin."
+
 msgid "Quantity (optional)"
 msgstr "Quantité (facultatif)"
 
 msgid "Unit (optional)"
 msgstr "Unité (facultatif)"
-
-msgid "Enter what you need."
-msgstr "Indiquez ce dont vous avez besoin."
 
 #, python-format
 msgid "The name is too long (%(max)d characters)."
@@ -981,7 +992,9 @@ msgstr "L’unité est trop longue (%(max)d caractères)."
 
 #, python-format
 msgid "Your own list is full (the limit is %(max)d items). Remove some first."
-msgstr "Votre liste personnelle est pleine (limite : %(max)d articles). Retirez-en d’abord."
+msgstr ""
+"Votre liste personnelle est pleine (limite : %(max)d articles). Retirez-en "
+"d’abord."
 
 msgid "name"
 msgstr "nom"
@@ -1065,7 +1078,9 @@ msgstr "Vos propres articles"
 
 msgid ""
 "Things to buy that are not in a recipe. They stay here until you remove them."
-msgstr "Des choses à acheter qui ne sont pas dans une recette. Elles restent ici jusqu’à ce que vous les retiriez."
+msgstr ""
+"Des choses à acheter qui ne sont pas dans une recette. Elles restent ici "
+"jusqu’à ce que vous les retiriez."
 
 msgid "Remove"
 msgstr "Retirer"
