@@ -23,7 +23,7 @@ you get a fresh one.
    The run summary has a "Catalog loading" section showing what happened.
 
 5. **Optional, recommended: choose an admin password once.** Add a third repository secret named
-   `PREVIEW_ADMIN_PASSWORD` (at least 12 characters; letters, digits and `_ . / : @ + = ! % ^ * ( ) ~ -`
+   `PREVIEW_ADMIN_PASSWORD` (any length; letters, digits and `_ . / : @ + = ! % ^ * ( ) ~ -`
    only). Previews then always use it, and the forced password change is switched off for them.
    Use a password you use nowhere else: previews are plain HTTP on an IP address. Without this
    secret a random temporary password is made for each new server.

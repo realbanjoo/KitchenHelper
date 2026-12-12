@@ -10,10 +10,6 @@ drop() { sed -i "/^$1=/d" .env; }
 # set the admin's password from it, even on a server whose database already has the admin.
 if has PREVIEW_ADMIN_PASSWORD; then
   PASSWORD=$(grep '^PREVIEW_ADMIN_PASSWORD=' .env | tail -n 1 | cut -d= -f2-)
-  if [ "${#PASSWORD}" -lt 12 ]; then
-    echo "PREVIEW_ADMIN_PASSWORD must be at least 12 characters." >&2
-    exit 1
-  fi
   drop KH_ADMIN_PASSWORD; drop KH_ADMIN_MUST_CHANGE_PASSWORD; drop KH_ADMIN_SYNC_PASSWORD
   {
     printf 'KH_ADMIN_PASSWORD=%s\n' "$PASSWORD"
