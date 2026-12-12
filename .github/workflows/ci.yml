@@ -1,8 +1,15 @@
 name: CI
 
+# Runs on pull requests only (not on every push to a branch) to save Actions minutes.
+# Run by hand from the Actions page when a branch has no pull request yet.
 on:
-  push:
   pull_request:
+  workflow_dispatch:
+
+# A new push to the same pull request cancels the run it supersedes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 # The workflow only reads the repository and uses no secrets.
 permissions:
