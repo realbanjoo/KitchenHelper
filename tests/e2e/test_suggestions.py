@@ -1,5 +1,6 @@
 """Browser test of Use soon: expiring stock, ideas, and the link into the plan form."""
 
+import re
 from datetime import timedelta
 from decimal import Decimal
 
@@ -64,7 +65,7 @@ def test_use_soon_leads_from_stock_to_a_prefilled_plan_form(
     )
     assert widths[0] <= widths[1]
 
-    page.get_by_role("link", name="Cook with this").click()
+    page.get_by_role("link", name=re.compile(r"^Cook\b")).first.click()
     expect(page.get_by_role("heading", name="Ideas for Milk")).to_be_visible()
     page.get_by_role("link", name="Add to the plan").click()
     assert page.locator('input[name="recipe_name"]').input_value() == "Custard"

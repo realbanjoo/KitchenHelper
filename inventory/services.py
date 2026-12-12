@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 
 from accounts.models import User
 from catalog import lookup
-from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation
+from catalog.measures import UNIT_FOR, Level, MeasureType, Quantity, StorageLocation, step_up
 from catalog.models import Aisle, Food
 from core import clock
 from households.models import Household
@@ -278,6 +278,38 @@ def edit_stock(
     current.expiry_date = expiry_date
     current.note = note.strip()
     current.save()
+    log_event(
+        actor=actor,
+        household=household,
+        kind=EventKind.EDITED,
+        item=current,
+        item_name=current.display_name,
+        unit=unit_of(current),
+        amount=current.amount,
+        level=current.level,
+    )
+    return current
+
+
+@transaction.atomic
+def adjust_amount(
+    *, actor: User, household: Household, item: StockItem, amount: Decimal | None
+) -> StockItem:
+    """Add ``amount`` to the same line (+ on the stock table); a level line goes one level up.
+
+    Place and expiry never change. Logged as an edit.
+    """
+    require_member_or_admin(actor=actor, household=household)
+    current = locked_item(household=household, item=item)
+    if current.measure_type is MeasureType.LEVEL:
+        higher = step_up(Level(current.level))
+        if higher == current.level:
+            raise InvalidQuantityError(_("It is already full."))
+        current.level = higher.value
+    else:
+        extra = validated_quantity(MeasureType.COUNT, amount, None).amount
+        current.amount = (current.amount or Decimal(0)) + (extra or Decimal(0))
+    current.save(update_fields=["amount", "level", "updated_at"])
     log_event(
         actor=actor,
         household=household,

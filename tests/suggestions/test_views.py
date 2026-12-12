@@ -56,18 +56,17 @@ def test_there_is_no_card_when_nothing_expires(
     stock(ana, household, milk, "800", expiry_date=TODAY + timedelta(days=30))
     client.force_login(ana)
     assert "Use soon" not in client.get(plans("plan", household)).content.decode()
-    assert "Use soon" not in client.get(inventory("stock", household)).content.decode()
+    assert 'id="use-soon"' not in client.get(inventory("stock", household)).content.decode()
 
 
-def test_the_stock_page_shows_the_same_card_and_a_cook_with_this_link_on_soon_lines_only(
+def test_the_stock_page_shows_the_same_card_and_a_cook_link_on_soon_lines_only(
     client: Client, ana: Any, household: Any, expiring: dict[str, Any]
 ) -> None:
     client.force_login(ana)
     page = client.get(inventory("stock", household)).content.decode()
     assert "Use soon" in page and "Custard" in page
-    # milk only (the onion expires in 20 days): on its line, and again in the detail pane that
-    # shows the first line on a wide screen
-    assert page.count("Cook with this") == 2
+    # milk only (the onion expires in 20 days)
+    assert page.count(">Cook<") == 1
     assert f"?use=f:{expiring['milk'].pk}#use-soon" in page
 
 

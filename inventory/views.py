@@ -11,7 +11,7 @@ from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 
 from catalog import matching
-from catalog.measures import LOCATION_LABELS, MeasureType, StorageLocation
+from catalog.measures import MeasureType, step_amount
 from core.errors import DomainError
 from inventory import queries, removal, services
 from inventory.defaults import (
@@ -20,46 +20,55 @@ from inventory.defaults import (
 from inventory.forms import DiscardForm, MoveForm, StockEntryForm, UseForm
 from inventory.models import DiscardReason, StockItem
 from inventory.pages import StockPageView
+from inventory.stock_filter import (
+    StockFilter,
+    facet_counts,
+    filter_stock,
+    group_rows,
+    panel_facets,
+)
 from suggestions import queries as suggestions
 
 # --- The list --------------------------------------------------------------------------------
 
 
 class StockListView(StockPageView):
-    """The stock list. On a wide screen the page also shows the chosen line beside the list.
+    """The stock table with its filter panel.
 
-    ``?item=<id>`` names the line shown in that pane (the first one by default). With
-    ``fragment=1`` only the pane is returned, for the small script that swaps it in place.
+    Filters, grouping, sort and density are plain GET parameters (see ``StockFilter``), so the
+    page works without JavaScript.
     """
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
-        wanted = request.GET.get("where", "")
-        where = wanted if wanted in {place.value for place in StorageLocation} else ""
-        places = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
         only = request.GET.get("use", "")
-        rows = queries.stock_for_household(self.household, location=where or None)
-        asked = request.GET.get("item", "")
-        selected = next((row for row in rows if str(row.item.pk) == asked), None)
-        fragment = request.GET.get("fragment") == "1"
-        if fragment and asked and selected is None:
-            raise Http404("No such line in this list")
-        selected = selected or (rows[0] if rows else None)
-        # The address of the page itself (never the fragment), so "back" lands on the same line.
-        keep = {"where": where, "use": only, "item": str(selected.item.pk) if selected else ""}
-        here = f"{request.path}?{urlencode({k: v for k, v in keep.items() if v})}"
+        everything = queries.stock_for_household(self.household)
+        panel = StockFilter.from_params(request.GET)
+        rows = filter_stock(everything, panel)
+        counts = facet_counts(everything, panel)
         use_soon = suggestions.use_soon(self.household, only=only or None)
+        keep = [(k, v) for k, v in request.GET.lists() if k != "use"]
+        base = urlencode([(k, item) for k, values in keep for item in values])
         return self.page(
             request,
-            "inventory/_stock_pane.html" if fragment else "inventory/stock.html",
+            "inventory/stock.html",
             use=only,
             rows=rows,
-            selected=selected,
-            here=here,
-            where=where,
-            places=places,
+            panel=panel,
+            facets=panel_facets(panel, counts),
+            grouped=group_rows(rows, panel),
+            counts=counts,
+            group_choices=[
+                ("aisle", _("Category")),
+                ("place", _("Place")),
+                ("expiry", _("Expiry")),
+                ("none", _("None")),
+            ],
+            sort_choices=[("expiry", _("Expiry")), ("name", _("Name")), ("place", _("Place"))],
+            here=request.get_full_path(),
+            use_url=f"{request.path}?{base + '&' if base else ''}use=",
             use_soon=use_soon,
             to_review=len(matching.suggestions(self.household)),
-            show_all_url=f"{request.path}?where={where}" if where else request.path,
+            show_all_url=f"{request.path}?{base}" if base else request.path,
         )
 
 
@@ -197,6 +206,36 @@ class StockUseView(ItemView):
             self.fail(request, error)
             return self._page(request, item, form)
         messages.success(request, _("Updated your stock."))
+        return self.to_stock()
+
+
+class StockStepView(ItemView):
+    """The − and + buttons of a stock row: use a little, or add a little to the same line."""
+
+    offline_queue = True
+
+    def post(self, request: HttpRequest, household_id: Any, item_id: int) -> HttpResponse:
+        item = self.get_item()
+        direction = request.POST.get("direction", "")
+        if direction not in {"down", "up"}:
+            raise Http404("Unknown direction")
+        level = item.measure_type is MeasureType.LEVEL
+        current = item.amount or Decimal(0)
+        step = None if level else step_amount(item.measure_type, current)
+        try:
+            if direction == "down":
+                removal.use_stock(
+                    actor=self.user,
+                    household=self.household,
+                    item=item,
+                    amount=None if level or step is None else min(step, current),
+                )
+            else:
+                services.adjust_amount(
+                    actor=self.user, household=self.household, item=item, amount=step
+                )
+        except DomainError as error:
+            self.fail(request, error)
         return self.to_stock()
 
 

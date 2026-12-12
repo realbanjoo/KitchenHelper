@@ -65,8 +65,7 @@ def test_expired_and_expiring_lines_stand_out_with_words_not_only_colour(
     page = client.get(url("stock", household)).content.decode()
     assert "expiry-expired" in page and "expired 2 days ago" in page
     assert "expiry-soon" in page and "expires in 2 days" in page
-    # Once on the line and once in the detail pane that shows the first line on a wide screen.
-    assert page.count('class="expiry expiry-expired"') == 2 and "is-expired" in page
+    assert page.count('class="expiry expiry-expired"') == 1 and "is-expired" in page
 
 
 def test_another_households_stock_is_never_shown_and_outsiders_get_a_404(
@@ -401,67 +400,120 @@ def test_history_shows_no_reason_when_none_was_given(
     assert "Discarded" in page and "Spoiled" not in page and "Expired" not in page
 
 
-def test_the_place_chips_keep_the_use_soon_filter(
+def test_the_panel_keeps_the_use_soon_filter_and_the_old_item_links_are_gone(
     client: Client, ana: Any, household: Any, flour: Any
 ) -> None:
+    put(ana, household, flour, 20)
     client.force_login(ana)
-    page = client.get(url("stock", household) + "?use=1").content.decode()
-    assert "?where=pantry&amp;use=1" in page
-    plain = client.get(url("stock", household)).content.decode()
-    assert "?where=pantry&amp;use" not in plain and '?where=pantry"' in plain
+    page = client.get(url("stock", household) + "?use=1&item=1&fragment=1").content.decode()
+    assert '<input type="hidden" name="use" value="1">' in page
+    assert 'id="stock-pane"' not in page and "row-link" not in page and "<html" in page
 
 
-# --- The detail pane beside the list (wide screens) ------------------------------------------
-
-
-def test_the_pane_shows_the_first_line_unless_item_names_another(
-    client: Client, ana: Any, household: Any, flour: Any, milk: Any
+def test_the_view_passes_the_filter_groups_and_counts_and_ignores_unknown_values(
+    client: Client, ana: Any, household: Any, flour: Any, milk: Any, other_household: Any, marc: Any
 ) -> None:
-    soon = put(ana, household, milk, 1, location="fridge")
-    later = put(ana, household, flour, 300)
+    put(ana, household, flour, 20)
+    put(ana, household, milk, 2, location="fridge")
+    put(marc, other_household, flour, 2, location="fridge")
     client.force_login(ana)
-    first = client.get(url("stock", household)).content.decode()
-    assert f'data-item="{soon.pk}"' in first and 'id="stock-pane"' in first
-    assert first.split('id="stock-pane"')[1].split("</section>")[0].count("Milk") == 1
-    other = client.get(url("stock", household) + f"?item={later.pk}").content.decode()
-    pane = other.split('id="stock-pane"')[1].split("</section>")[0]
-    assert "Wheat flour" in pane and "Milk" not in pane
-    assert f'class="card stock-row is-selected" data-item="{later.pk}"' in other.replace(
-        " is-expired", ""
-    ).replace(" is-soon", "")
-    # an unknown or foreign line is ignored on the page: the first line is shown
-    unknown = client.get(url("stock", household) + "?item=99999").content.decode()
-    assert f'data-item="{soon.pk}"' in unknown.split('id="stock-pane"')[1][:200]
+    response = client.get(url("stock", household) + "?place=fridge&place=moon&sort=zzz&where=x")
+    context = response.context
+    assert [r.label for r in context["rows"]] == ["Milk"]
+    assert context["panel"].places == {"fridge"}
+    assert context["counts"].total == 2 and context["counts"].shown == 1
+    assert [g.key for g in context["grouped"].groups] == ["other"]
+    old_link = client.get(url("stock", household) + "?where=pantry")
+    assert [r.label for r in old_link.context["rows"]] == ["Wheat flour"]
 
 
-def test_the_fragment_is_the_pane_alone_and_matches_the_page(
-    client: Client, ana: Any, household: Any, flour: Any, milk: Any
+# --- The − and + buttons ---------------------------------------------------------------------
+
+
+def step(client: Client, household: Any, item: StockItem, direction: str, **extra: Any) -> Any:
+    return client.post(url("step", household, item_id=item.pk), {"direction": direction}, **extra)
+
+
+@pytest.mark.parametrize(
+    ("food", "start", "down", "up"),
+    [
+        ("flour", "500", "450", "550"),
+        ("flour", "1500", "1250", "1750"),
+        ("milk", "1000", "750", "950"),
+        ("onion", "3", "2", "4"),
+    ],
+)
+def test_the_stepper_uses_or_adds_one_step_per_unit(
+    client: Client,
+    ana: Any,
+    household: Any,
+    request: pytest.FixtureRequest,
+    food: str,
+    start: str,
+    down: str,
+    up: str,
 ) -> None:
-    put(ana, household, milk, 1, location="fridge")
-    later = put(ana, household, flour, 300)
+    ingredient = request.getfixturevalue(food)
+    item = put(ana, household, ingredient, 5, amount=Decimal(start), location="fridge")
     client.force_login(ana)
-    fragment = client.get(url("stock", household) + f"?item={later.pk}&fragment=1")
-    body = fragment.content.decode()
-    assert fragment.status_code == 200 and "<html" not in body and "Wheat flour" in body
-    page = client.get(url("stock", household) + f"?item={later.pk}").content.decode()
-    pane = page[
-        page.index('<section class="stock-pane"') : page.index(
-            "</section>", page.index('<section class="stock-pane"')
-        )
-        + len("</section>")
-    ]
-    assert pane.strip() == body.strip()
-    # "back" from the pane's actions returns to the page, never to the fragment
-    assert "fragment" not in body and f"item%3D{later.pk}" in body
+    assert step(client, household, item, "down").status_code == 302
+    item.refresh_from_db()
+    assert item.amount == Decimal(down)
+    step(client, household, item, "up")
+    step(client, household, item, "up")
+    item.refresh_from_db()
+    assert item.amount == Decimal(up)
+    assert item.location == "fridge" and item.expiry_date is not None
+    kinds = list(StockEvent.objects.filter(item=item).values_list("kind", flat=True))
+    assert EventKind.USED in kinds and EventKind.EDITED in kinds
 
 
-def test_the_fragment_never_shows_another_households_line(
+def test_stepping_down_to_zero_removes_the_line_like_use(
+    client: Client, ana: Any, household: Any, onion: Any
+) -> None:
+    item = put(ana, household, onion, 5, amount=Decimal("0.5"))
+    client.force_login(ana)
+    step(client, household, item, "down")
+    assert not StockItem.objects.filter(pk=item.pk).exists()
+    assert StockEvent.objects.filter(household=household, kind=EventKind.USED).exists()
+
+
+def test_level_lines_step_down_and_up_one_level(
+    client: Client, ana: Any, household: Any, salt: Any
+) -> None:
+    item = put(ana, household, salt, None)
+    client.force_login(ana)
+    step(client, household, item, "down")
+    item.refresh_from_db()
+    assert item.level == "a_lot"
+    step(client, household, item, "up")
+    step(client, household, item, "up")  # already full: refused with a message, no error page
+    item.refresh_from_db()
+    assert item.level == "full"
+
+
+def test_the_stepper_returns_to_the_list_with_its_filters(
+    client: Client, ana: Any, household: Any, flour: Any
+) -> None:
+    item = put(ana, household, flour, 5)
+    client.force_login(ana)
+    back = url("stock", household) + "?place=pantry&group=expiry"
+    response = client.post(
+        url("step", household, item_id=item.pk)
+        + "?back="
+        + back.replace("?", "%3F").replace("&", "%26"),
+        {"direction": "up"},
+    )
+    assert response["Location"] == back
+
+
+def test_the_stepper_rejects_bad_directions_outsiders_and_other_households(
     client: Client, ana: Any, marc: Any, household: Any, other_household: Any, flour: Any
 ) -> None:
-    foreign = put(marc, other_household, flour, 300)
+    mine = put(ana, household, flour, 5)
+    theirs = put(marc, other_household, flour, 5)
     client.force_login(ana)
-    assert client.get(url("stock", household) + f"?item={foreign.pk}&fragment=1").status_code == 404
-    page = client.get(url("stock", household) + f"?item={foreign.pk}").content.decode()
-    assert f'data-item="{foreign.pk}"' not in page
-    client.force_login(marc)
-    assert client.get(url("stock", household) + "?fragment=1").status_code == 404
+    assert step(client, household, mine, "sideways").status_code == 404
+    assert step(client, household, theirs, "up").status_code == 404
+    assert step(client, other_household, theirs, "up").status_code == 404
+    assert client.get(url("step", household, item_id=mine.pk)).status_code == 405

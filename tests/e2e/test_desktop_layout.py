@@ -85,21 +85,16 @@ def box(page: Page, selector: str) -> dict[str, float]:
     return found
 
 
-def test_the_frame_rail_and_pane_follow_the_screen_width(
+def test_the_frame_and_the_panel_follow_the_screen_width(
     browser: Browser, live_server: Any, settings: Any
 ) -> None:
     household, session, base = make_household(live_server, settings)
     stock = f"{base}/h/{household.pk}/stock/"
-    for width in (1920, 1440, 1280):
+    for width in (1920, 1440, 1280, 1100, 1024):
         page = open_page(browser, settings, session, base, width)
         page.goto(stock)
-        listing, pane, rail = (
-            box(page, ".split-list"),
-            box(page, ".split-pane"),
-            box(page, ".split-rail"),
-        )
-        assert listing["x"] + listing["width"] <= pane["x"] + 1, width
-        assert pane["x"] + pane["width"] <= rail["x"] + 1, width  # the rail is on the right
+        panel, table = box(page, ".stock-panel"), box(page, ".stock-table")
+        assert panel["x"] + panel["width"] <= table["x"] + 1, width  # the panel is on the left
         layout = box(page, ".layout")
         # no side margins: the page and the header reach the screen edges (only the gutter is left)
         assert layout["x"] <= 32 and layout["x"] + layout["width"] >= width - 32, width
@@ -107,20 +102,19 @@ def test_the_frame_rail_and_pane_follow_the_screen_width(
         assert header["x"] <= 1 and header["width"] >= width - 1, width
         assert page.evaluate(
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
-        )
-    for width in (1100, 1024):  # between 64 and 80 rem: no third column, "Use soon" above the list
-        page = open_page(browser, settings, session, base, width)
-        page.goto(stock)
-        rail, listing, pane = (
-            box(page, ".split-rail"),
-            box(page, ".split-list"),
-            box(page, ".split-pane"),
-        )
-        assert rail["y"] + rail["height"] <= listing["y"] + 1, width
-        assert listing["x"] + listing["width"] <= pane["x"] + 1, width
+        ), width
+    page = open_page(browser, settings, session, base, 1440)
+    page.goto(f"{base}/h/{household.pk}/plan/")
+    listing, pane, rail = (
+        box(page, ".split-list"),
+        box(page, ".split-pane"),
+        box(page, ".split-rail"),
+    )
+    assert listing["x"] + listing["width"] <= pane["x"] + 1
+    assert pane["x"] + pane["width"] <= rail["x"] + 1
 
 
-def test_phones_and_tablets_keep_one_column_and_no_pane(
+def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
     browser: Browser, live_server: Any, settings: Any
 ) -> None:
     household, session, base = make_household(live_server, settings)
@@ -128,64 +122,74 @@ def test_phones_and_tablets_keep_one_column_and_no_pane(
         page = open_page(browser, settings, session, base, width)
         for path in ("stock", "plan"):
             page.goto(f"{base}/h/{household.pk}/{path}/")
-            expect(page.locator(".split-pane")).to_be_hidden()
-            expect(page.locator(".row-link").first).to_be_hidden()
             expect(page.locator(".tab-icon").first).to_be_hidden()
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
             ), (width, path)
-            assert box(page, ".split-list .card")["width"] > width * 0.4 or width >= 768
+            if path == "plan":
+                expect(page.locator(".split-pane")).to_be_hidden()
+                expect(page.locator(".row-link").first).to_be_hidden()
+            else:
+                expect(page.locator("#stock-panel")).to_be_hidden()  # a sheet, opened by a button
+                expect(page.get_by_role("button", name="Filters")).to_be_visible()
         # a tap on a card's own button still goes to the usual page, not to a pane
         page.goto(f"{base}/h/{household.pk}/stock/")
         page.get_by_role("link", name="Use Milk").first.click()
         assert "/used/" in page.url
 
 
-def test_choosing_a_row_swaps_the_pane_without_a_page_load(
+def names(page: Page) -> list[str]:
+    return [t.strip() for t in page.locator(".stock-table .stock-name").all_inner_texts()]
+
+
+def test_the_stepper_changes_the_quantity_without_a_page_load(
     browser: Browser, live_server: Any, settings: Any
 ) -> None:
     household, session, base = make_household(live_server, settings)
     page = open_page(browser, settings, session, base, 1440)
     page.goto(f"{base}/h/{household.pk}/stock/")
     page.evaluate("window.sameDocument = true")
-    pane = page.locator("#stock-pane")
-    expect(pane.get_by_role("heading", name="Milk")).to_be_visible()  # soonest expiry first
-    rows = page.locator(".stock-row")
-    rows.nth(1).locator("a.row-link").click()
-    expect(page.locator("#stock-pane").get_by_role("heading", name="Wheat flour")).to_be_visible()
-    assert page.evaluate("window.sameDocument") is True  # no new page was loaded
-    assert "item=" in page.url and "fragment" not in page.url
-    expect(rows.nth(1)).to_have_class(re.compile(r"is-selected"))
-    expect(rows.nth(1).locator("a.row-link")).to_have_attribute("aria-current", "true")
-    expect(rows.nth(0).locator("a.row-link")).not_to_have_attribute("aria-current", "true")
-    assert page.evaluate("document.activeElement.id") == "stock-pane"  # focus moves to the pane
-    page.go_back()
-    expect(page.locator("#stock-pane").get_by_role("heading", name="Milk")).to_be_visible()
-    page.go_forward()
-    expect(page.locator("#stock-pane").get_by_role("heading", name="Wheat flour")).to_be_visible()
+    milk = page.locator(".stock-tr", has_text="Milk")
+    expect(milk.locator(".qty-text")).to_have_text("500 g")
+    milk.get_by_role("button", name="Add more: Milk").click()
+    expect(milk.locator(".qty-text")).to_have_text("550 g")
+    milk.get_by_role("button", name="Use less: Milk").click()
+    milk.get_by_role("button", name="Use less: Milk").click()
+    expect(milk.locator(".qty-text")).to_have_text("450 g")
     assert page.evaluate("window.sameDocument") is True
-    # the pane's actions return to this very line
-    page.get_by_role("link", name="Edit").click()
-    page.get_by_role("link", name="Cancel").click()
-    expect(page.locator("#stock-pane").get_by_role("heading", name="Wheat flour")).to_be_visible()
+    box_ = milk.get_by_role("button", name="Add more: Milk").bounding_box()
+    assert box_ is not None and box_["width"] >= 44 and box_["height"] >= 44
 
 
-def test_the_list_keeps_its_scroll_position_when_a_row_is_chosen(
+def test_the_panel_filters_groups_and_clears_without_a_page_load(
     browser: Browser, live_server: Any, settings: Any
 ) -> None:
     household, session, base = make_household(live_server, settings)
     page = open_page(browser, settings, session, base, 1440)
-    page.set_viewport_size({"width": 1440, "height": 700})
     page.goto(f"{base}/h/{household.pk}/stock/")
-    page.evaluate("window.scrollTo(0, 60)")
-    before = page.evaluate("window.scrollY")
-    assert before > 0
-    page.locator(".stock-row").nth(2).locator("a.row-link").click(position={"x": 30, "y": 30})
-    expect(page.locator("#stock-pane").get_by_role("heading", name="Rice")).to_be_visible()
-    assert abs(page.evaluate("window.scrollY") - before) < 5
+    page.evaluate("window.sameDocument = true")
+    assert names(page) == ["Milk", "Wheat flour", "Rice"]
+    page.locator(
+        'input[name="expiry"][value="expired"]'
+    ).check()  # nothing is expired: the table empties
+    expect(page.get_by_text("Nothing matches these filters.")).to_be_visible()
+    page.get_by_role("link", name="Clear filters").click()
+    page.locator('input[name="expiry"][value="soon"]').check()
+    expect(page.locator(".table-count")).to_have_text("2 of 3 items")
+    assert names(page) == ["Milk", "Wheat flour"]
+    page.locator('input[name="group"][value="expiry"]').check()
+    expect(page.locator(".group-row th").first).to_contain_text("Use soon")
+    page.locator('input[name="density"][value="compact"]').check()
+    expect(page.locator(".stock-table")).to_have_attribute("data-density", "compact")
+    page.reload()
+    expect(page.locator(".stock-table")).to_have_attribute("data-density", "compact")
+    page.get_by_role("link", name="Clear filters").click()
+    page.get_by_role("searchbox").fill("rice")
+    expect(page.locator(".stock-name")).to_have_count(1)
+    assert names(page) == ["Rice"]
 
 
-def test_without_the_script_a_row_is_a_plain_link_to_the_whole_page(
+def test_without_the_script_the_panel_is_a_plain_get_form(
     browser: Browser, live_server: Any, settings: Any
 ) -> None:
     household, session, base = make_household(live_server, settings)
@@ -195,9 +199,29 @@ def test_without_the_script_a_row_is_a_plain_link_to_the_whole_page(
     context.add_cookies([{"name": settings.SESSION_COOKIE_NAME, "value": session, "url": base}])
     page = context.new_page()
     page.goto(f"{base}/h/{household.pk}/stock/")
-    page.locator(".stock-row").nth(1).locator("a.row-link").click()
-    assert "item=" in page.url
-    expect(page.locator("#stock-pane").get_by_role("heading", name="Wheat flour")).to_be_visible()
+    page.locator('input[name="expiry"][value="soon"]').check()
+    page.get_by_role("button", name=re.compile(r"Show \d+ items")).click()
+    assert "expiry=soon" in page.url
+    assert names(page) == ["Milk", "Wheat flour"]
+
+
+def test_the_phone_gets_a_filters_sheet(browser: Browser, live_server: Any, settings: Any) -> None:
+    household, session, base = make_household(live_server, settings)
+    page = open_page(browser, settings, session, base, 390)
+    page.goto(f"{base}/h/{household.pk}/stock/")
+    page.get_by_role("button", name="Filters").click()
+    expect(page.locator("#stock-panel")).to_be_visible()
+    page.locator('input[name="expiry"][value="soon"]').check()
+    page.get_by_role("button", name=re.compile("Show 2 items")).click()
+    expect(page.locator(".table-count")).to_have_text("2 of 3 items")
+    page.get_by_role("button", name="Filters").click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#stock-panel")).to_be_hidden()
+    assert page.evaluate(
+        "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+    )
+    step = page.get_by_role("button", name="Add more: Milk").bounding_box()
+    assert step is not None and step["width"] >= 44 and step["height"] >= 44
 
 
 def test_the_plan_pane_swaps_and_a_seen_line_opens_offline(

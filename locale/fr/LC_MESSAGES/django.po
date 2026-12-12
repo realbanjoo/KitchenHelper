@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 09:59+0000\n"
+"POT-Creation-Date: 2026-12-12 14:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1582,6 +1582,9 @@ msgstr "plat"
 msgid "You already have something with this name."
 msgstr "Vous avez déjà quelque chose avec ce nom."
 
+msgid "It is already full."
+msgstr "Il est déjà plein."
+
 msgid "Give it a name."
 msgstr "Donnez-lui un nom."
 
@@ -1597,6 +1600,27 @@ msgstr "%(name)s ne se mesure pas comme ce que vous avez indiqué."
 
 msgid "That item is no longer in your stock."
 msgstr "Cet article n'est plus dans votre stock."
+
+msgid "Use soon"
+msgstr "À utiliser bientôt"
+
+msgid "Next 2 weeks"
+msgstr "Dans les 2 semaines"
+
+msgid "Later"
+msgstr "Plus tard"
+
+msgid "No date"
+msgstr "Sans date"
+
+msgid "Place"
+msgstr "Lieu"
+
+msgid "Expiry"
+msgstr "Péremption"
+
+msgid "Category"
+msgstr "Catégorie"
 
 msgid ""
 "You are offline, so the catalog cannot be searched. Foods you have used are "
@@ -1619,15 +1643,46 @@ msgstr "Ajouter comme mon aliment"
 msgid "How is it measured?"
 msgstr "Comment se mesure-t-il ?"
 
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Rows"
+msgstr "Lignes"
+
+msgid "Comfortable"
+msgstr "Confortable"
+
+msgid "Compact"
+msgstr "Compact"
+
+#, python-format
+msgid "Show %(n)s items"
+msgstr "Afficher %(n)s articles"
+
+msgid "Clear filters"
+msgstr "Effacer les filtres"
+
 #, python-format
 msgid "from %(name)s"
 msgstr "de %(name)s"
 
+msgid "Use less"
+msgstr "En utiliser moins"
+
+msgid "Add more"
+msgstr "En ajouter"
+
 msgid "Use"
 msgstr "Utiliser"
 
-msgid "Cook with this"
-msgstr "Cuisiner avec ça"
+msgid "Cook"
+msgstr "Cuisiner"
 
 msgid "Move"
 msgstr "Déplacer"
@@ -1638,11 +1693,27 @@ msgstr "Modifier"
 msgid "Throw away"
 msgstr "Jeter"
 
+#, python-format
+msgid "%(shown)s of %(total)s items"
+msgstr "%(shown)s articles sur %(total)s"
+
+msgid "Sort"
+msgstr "Trier"
+
+msgid "Nothing matches these filters."
+msgstr "Rien ne correspond à ces filtres."
+
+msgid "Item"
+msgstr "Article"
+
+msgid "Quantity"
+msgstr "Quantité"
+
+msgid "Actions"
+msgstr "Actions"
+
 msgid "Which food did you buy?"
 msgstr "Quel aliment avez-vous acheté ?"
-
-msgid "Search"
-msgstr "Rechercher"
 
 msgid "Recently added"
 msgstr "Ajoutés récemment"
@@ -1695,12 +1766,6 @@ msgstr ""
 "Les ajouts, utilisations, déplacements et mises à la poubelle apparaîtront "
 "ici."
 
-msgid "Filter by place"
-msgstr "Filtrer par lieu"
-
-msgid "All"
-msgstr "Tout"
-
 #, python-format
 msgid "%(n)s food you added may be in the catalog."
 msgid_plural "%(n)s foods you added may be in the catalog."
@@ -1710,9 +1775,6 @@ msgstr[1] ""
 
 msgid "Review"
 msgstr "Vérifier"
-
-msgid "Not sent yet"
-msgstr "Pas encore envoyé"
 
 msgid "Nothing in stock yet"
 msgstr "Rien en stock pour l'instant"
@@ -1724,6 +1786,9 @@ msgstr ""
 
 msgid "Add your first item"
 msgstr "Ajouter votre premier article"
+
+msgid "Not sent yet"
+msgstr "Pas encore envoyé"
 
 #, python-format
 msgid "You own %(owned_count)s of %(total_count)s tools."
@@ -1794,6 +1859,9 @@ msgstr "Cet outil est déjà dans la liste : cochez-le là."
 
 msgid "That tool is not in your list."
 msgstr "Cet outil n'est pas dans votre liste."
+
+msgid "None"
+msgstr "Aucun"
 
 #, python-format
 msgid "Edit %(name)s"
@@ -1931,9 +1999,6 @@ msgstr "un niveau en dessous"
 
 msgid "Portions"
 msgstr "Portions"
-
-msgid "Cook"
-msgstr "Cuisiner"
 
 msgid "Meal prep"
 msgstr "Batch cooking"
@@ -2513,6 +2578,9 @@ msgstr "%(name)s ne peut pas être produit par une recette."
 msgid "Give the amount made, above zero."
 msgstr "Indiquez la quantité produite, supérieure à zéro."
 
+msgid "All"
+msgstr "Tout"
+
 msgid "Copied to your recipes. You can change it now."
 msgstr "Copiée dans vos recettes. Vous pouvez la modifier maintenant."
 
@@ -2554,9 +2622,6 @@ msgstr "il en resterait environ %(left)s"
 #, python-format
 msgid "Ideas for %(name)s"
 msgstr "Idées pour %(name)s"
-
-msgid "Use soon"
-msgstr "À utiliser bientôt"
 
 msgid "Show all"
 msgstr "Tout afficher"
