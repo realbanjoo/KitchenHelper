@@ -48,6 +48,9 @@ ROUTES: dict[str, Kept] = {
     "inventory:add_food": NEITHER,
     "inventory:edit": BOTH,
     "inventory:used": BOTH,
+    "inventory:step": Kept(
+        saved=True, prefetch=False
+    ),  # POST only; the queue rule in sw.js saves it
     "inventory:move": BOTH,
     "inventory:discard": BOTH,
     "inventory:food_new": BOTH,

@@ -26,8 +26,8 @@ def test_a_stock_card_shows_use_and_keeps_the_rest_under_more(
     add_stock(ana, household, flour)
     client.force_login(ana)
     page = client.get(inventory_url("stock", household)).content.decode()
-    card = page[page.index('class="card stock-row') :]
-    outside, _, inside = card.partition('<details class="more-actions">')
+    card = page[page.index('class="stock-tr') :]
+    outside, _, inside = card.partition('<details class="more-actions row-menu">')
     assert ">Use<" in outside or "Use<span" in outside
     for name in ("Move", "Edit", "Throw away"):
         assert name not in outside.split("</div>")[0]  # the visible action row

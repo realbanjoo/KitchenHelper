@@ -15,6 +15,7 @@ urlpatterns = [
     path(f"{_H}/stock/add/f/<int:food_id>/", entry_views.AddStockView.as_view(), name="add_food"),
     path(f"{_H}/stock/<int:item_id>/edit/", views.StockEditView.as_view(), name="edit"),
     path(f"{_H}/stock/<int:item_id>/used/", views.StockUseView.as_view(), name="used"),
+    path(f"{_H}/stock/<int:item_id>/step/", views.StockStepView.as_view(), name="step"),
     path(f"{_H}/stock/<int:item_id>/move/", views.StockMoveView.as_view(), name="move"),
     path(f"{_H}/stock/<int:item_id>/discard/", views.StockDiscardView.as_view(), name="discard"),
     path(

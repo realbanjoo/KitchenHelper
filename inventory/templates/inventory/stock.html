@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n static inventory_ui food_icons %}
+{% load i18n static %}
 {% block title %}{% trans "Stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{{ household.name }}</h1>
@@ -7,56 +7,30 @@
     <a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add to stock" %}</a>
     <a class="button secondary" href="{% url 'inventory:history' household_id=household.pk %}">{% trans "History" %}</a>
   </div>
-  <nav class="chips" aria-label="{% trans 'Filter by place' %}">
-    <a class="chip" href="{% url 'inventory:stock' household_id=household.pk %}{% if use %}?use={{ use|urlencode }}{% endif %}"{% if not where %} aria-current="true"{% endif %}>{% trans "All" %}</a>
-    {% for value, label in places %}
-      <a class="chip" href="?where={{ value }}{% if use %}&amp;use={{ use|urlencode }}{% endif %}"{% if where == value %} aria-current="true"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
 
   {% if to_review %}
     <p class="card">{% blocktrans count n=to_review %}{{ n }} food you added may be in the catalog.{% plural %}{{ n }} foods you added may be in the catalog.{% endblocktrans %} <a href="{% url 'inventory:food_review' household_id=household.pk %}">{% trans "Review" %}</a></p>
   {% endif %}
 
-  <div class="split" data-master-detail data-fragment-param="item">
-  {% if use_soon %}<div class="split-rail">{% include "suggestions/_use_soon.html" %}</div>{% endif %}
+  {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
 
-  <div class="card-grid split-list" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
-  {% for row in rows %}
-    <div class="card stock-row{% if row.expiry.state == 'expired' %} is-expired{% elif row.expiry.state == 'soon' %} is-soon{% endif %}{% if row.item == selected.item %} is-selected{% endif %}" data-item="{{ row.item.pk }}">
-      <a class="row-link" href="?{% if where %}where={{ where }}&amp;{% endif %}{% if use %}use={{ use|urlencode }}&amp;{% endif %}item={{ row.item.pk }}"{% if row.item == selected.item %} aria-current="true"{% endif %}><span class="visually-hidden">{{ row.label }}</span></a>
-      <div class="stock-row-head">
-        <span class="stock-name">{% food_icon row.item.food %}{{ row.label }}</span>
-        <span>{{ row.quantity_text }}</span>
-      </div>
-      <div class="stock-meta">
-        {{ row.item.location|place_name }}
-        {% if row.expiry.state != 'none' %} · <span class="expiry expiry-{{ row.expiry.state }}">{{ row.expiry|expiry_text }}</span>{% endif %}
-        {% if row.source %} · {% blocktrans with name=row.source %}from {{ name }}{% endblocktrans %}{% endif %}
-      </div>
-      <div class="stock-actions">
-        {% trans "Use" as use_label %}<a class="button secondary" href="{% url 'inventory:used' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ use_label }} {{ row.label }}">{{ use_label }}</a>
-        {% if row.use_key and row.use_key in use_soon.keys %}<a class="button quiet" href="?{% if where %}where={{ where }}&amp;{% endif %}use={{ row.use_key }}#use-soon">{% trans "Cook with this" %}<span class="visually-hidden"> {{ row.label }}</span></a>{% endif %}
-      </div>
-      <details class="more-actions">
-        {% trans "More" as more_label %}<summary aria-label="{{ more_label }} {{ row.label }}">{{ more_label }}</summary>
-        <div class="stock-actions">
-          {% trans "Move" as act_label %}<a class="button quiet" href="{% url 'inventory:move' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ act_label }} {{ row.label }}">{{ act_label }}</a>
-          {% trans "Edit" as act_label %}<a class="button quiet" href="{% url 'inventory:edit' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ act_label }} {{ row.label }}">{{ act_label }}</a>
-          {% trans "Throw away" as act_label %}<a class="button quiet danger-text" href="{% url 'inventory:discard' household_id=household.pk item_id=row.item.pk %}?back={{ request.get_full_path|urlencode:'' }}" aria-label="{{ act_label }} {{ row.label }}">{{ act_label }}</a>
-        </div>
-      </details>
-    </div>
-  {% empty %}
+  {% if not counts.total %}
     <div class="empty-state">
       <h2>{% trans "Nothing in stock yet" %}</h2>
       <p>{% trans "Add what you have, and see at a glance what needs eating soon." %}</p>
       <p><a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add your first item" %}</a></p>
     </div>
-  {% endfor %}
+  {% else %}
+  <div class="stock-layout" data-stock-table>
+    <div class="stock-toolbar">
+      <button type="button" class="button secondary stock-filters-button" data-open-filters hidden aria-controls="stock-panel">{% trans "Filters" %}</button>
+    </div>
+    {% include "inventory/_stock_filters.html" %}
+    <div class="stock-main" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
+      {% include "inventory/_stock_table.html" %}
+    </div>
   </div>
-  {% if selected %}<div class="split-pane" aria-live="polite">{% include "inventory/_stock_pane.html" %}</div>{% endif %}
-  </div>
+  {% endif %}
   <script src="{% static 'core/offline-overlay.js' %}" defer></script>
-  <script src="{% static 'core/master-detail.js' %}" defer></script>
+  <script src="{% static 'core/stock-table.js' %}" defer></script>
 {% endblock %}

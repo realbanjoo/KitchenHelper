@@ -182,3 +182,40 @@ def group_rows(rows: list[StockRow], f: StockFilter) -> GroupedStock:
     return GroupedStock(
         [StockGroup(key, _group_label(key, f.group), r) for key, r in buckets.items() if r]
     )
+
+
+@dataclass(frozen=True)
+class FacetOption:
+    value: str
+    label: str
+    count: int
+    checked: bool
+
+
+@dataclass(frozen=True)
+class Facet:
+    """One block of checkboxes in the panel."""
+
+    name: str  # the GET parameter
+    title: str
+    options: list[FacetOption]
+
+
+def panel_facets(f: StockFilter, counts: FacetCounts) -> list[Facet]:
+    """The three checkbox blocks of the panel (Place, Expiry, Category), ready to draw."""
+    place_labels = {place.value: str(LOCATION_LABELS[place]) for place in StorageLocation}
+    aisle_labels = {aisle.value: str(aisle.label) for aisle in Aisle}
+    expiry_labels = {key: str(label) for key, label in EXPIRY_LABELS.items()}
+    blocks = [
+        ("place", _("Place"), PLACES, place_labels, counts.place, f.places),
+        ("expiry", _("Expiry"), EXPIRY_BUCKETS, expiry_labels, counts.expiry, f.expiry),
+        ("aisle", _("Category"), AISLE_ORDER, aisle_labels, counts.aisle, f.aisles),
+    ]
+    return [
+        Facet(
+            name,
+            str(title),
+            [FacetOption(v, labels[v], numbers[v], v in chosen) for v in order],
+        )
+        for name, title, order, labels, numbers, chosen in blocks
+    ]

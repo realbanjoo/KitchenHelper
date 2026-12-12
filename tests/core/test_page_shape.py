@@ -179,15 +179,12 @@ def test_the_section_tabs_come_before_the_page_content_and_name_the_household(
     )
 
 
-def test_lists_are_grids_so_wide_screens_can_use_the_room(
+def test_lists_are_grids_or_a_table_so_wide_screens_can_use_the_room(
     client: Client, ana: Any, household: Any, recipe: Any, stock_line: StockItem
 ) -> None:
     client.force_login(ana)
     assert 'class="card-grid"' in client.get(hh("recipes:list", household)).content.decode()
-    assert (
-        'class="card-grid split-list"'
-        in client.get(hh("inventory:stock", household)).content.decode()
-    )
+    assert 'class="stock-table"' in client.get(hh("inventory:stock", household)).content.decode()
 
 
 def test_the_servings_control_is_disabled_at_its_limits(

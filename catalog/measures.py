@@ -95,6 +95,30 @@ def step_down(level: Level) -> Level:
     return LEVELS[min(position + 1, len(LEVELS) - 1)]
 
 
+def step_up(level: Level) -> Level:
+    """Return the next higher level; "full" stays "full"."""
+    return LEVELS[max(LEVELS.index(level) - 1, 0)]
+
+
+# What one tap on − or + changes, per measure type (stored units: g, ml, pieces, portions).
+# Weights and volumes use a bigger step from 1 kg or 1 l up. A proposal: it lives only here.
+_SMALL_STEP = {
+    "weight": Decimal(50),
+    "volume": Decimal(100),
+    "count": Decimal(1),
+    "portions": Decimal(1),
+}
+_BIG_STEP = Decimal(250)
+_BIG_FROM = Decimal(1000)
+
+
+def step_amount(measure_type: MeasureType, current: Decimal) -> Decimal:
+    """The amount one tap on − or + moves, for a line currently holding ``current``."""
+    if measure_type in (MeasureType.WEIGHT, MeasureType.VOLUME) and current >= _BIG_FROM:
+        return _BIG_STEP
+    return _SMALL_STEP[measure_type.value]
+
+
 @dataclass(frozen=True)
 class Quantity:
     """An amount of one food: a number for weight, volume, count and portions, a level otherwise."""
