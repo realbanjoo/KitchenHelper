@@ -8,6 +8,7 @@ import pytest
 from catalog.csv_io import (
     FOOD_COLUMNS,
     MAX_CSV_BYTES,
+    REQUIRED_FOOD_COLUMNS,
     TOOL_COLUMNS,
     CatalogFileError,
     FoodRow,
@@ -24,7 +25,7 @@ from catalog.csv_io import (
 pytestmark = pytest.mark.unit
 
 STARTER = Path(__file__).resolve().parents[2] / "starter-catalog"
-HEADER = ",".join(FOOD_COLUMNS)
+HEADER = ",".join(REQUIRED_FOOD_COLUMNS)
 GOOD = "flour,Wheat flour,Farine de blé,weight,g,pantry,365,1000,false,pantry,false"
 
 
@@ -64,7 +65,7 @@ def test_a_good_row_becomes_a_typed_row() -> None:
 
 
 def test_empty_optional_cells_become_none_and_always_available_defaults_to_false() -> None:
-    text = f"{','.join(FOOD_COLUMNS)}\nsalt,Salt,Sel,level,level,pantry,,,,other,\n"
+    text = f"{','.join(REQUIRED_FOOD_COLUMNS)}\nsalt,Salt,Sel,level,level,pantry,,,,other,\n"
     row = parse_foods(text).rows[0]
     assert (row.default_shelf_life_days, row.default_pack_size, row.always_available) == (
         None,
@@ -218,7 +219,7 @@ def test_an_aisle_is_read_and_exported_again() -> None:
     assert row.aisle == "pantry"
     exported = export_foods([row])
     assert exported.splitlines()[0] == ",".join(FOOD_COLUMNS)
-    assert exported.splitlines()[1].endswith(",pantry,false")
+    assert exported.splitlines()[1].endswith(",pantry,false,")
     assert parse_foods(exported).rows == (row,)
 
 
@@ -233,3 +234,16 @@ def test_every_starter_food_has_an_aisle_but_water_cooked_staples_and_dishes() -
     result = parse_foods((STARTER / "foods.csv").read_text(encoding="utf-8"))
     unplaced = {row.key for row in result.rows if row.aisle == "other" and row.unit != "portion"}
     assert unplaced == {"water", "cooked_rice", "cooked_pasta"}
+
+
+def test_the_icon_column_is_optional_validated_and_exported() -> None:
+    (plain,) = parse_foods(foods(GOOD)).rows
+    assert plain.icon == ""
+    with_icon = "\n".join([",".join(FOOD_COLUMNS), GOOD + ",sheaf-of-rice"]) + "\n"
+    (row,) = parse_foods(with_icon).rows
+    assert row.icon == "sheaf-of-rice"
+    assert export_foods([row]).splitlines()[1].endswith(",sheaf-of-rice")
+    bad = "\n".join([",".join(FOOD_COLUMNS), GOOD + ",not-a-picture"]) + "\n"
+    result = parse_foods(bad)
+    assert result.rows == ()
+    assert [(error.line, error.field) for error in result.errors] == [(2, "icon")]

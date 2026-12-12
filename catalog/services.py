@@ -30,6 +30,7 @@ def _food_fields(row: FoodRow) -> dict[str, object]:
         "always_available": row.always_available,
         "aisle": row.aisle,
         "essential": row.essential,
+        "icon": row.icon,
     }
     return fields
 
@@ -48,6 +49,7 @@ def food_to_row(food: Food) -> FoodRow:
         always_available=food.always_available,
         aisle=food.aisle,
         essential=food.essential,
+        icon=food.icon,
     )
 
 

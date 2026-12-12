@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.utils.translation import gettext as _
 
+from catalog.icons import ICON_SLUGS
 from catalog.measures import UNIT_FOR, MeasureType, StorageLocation
 from catalog.models import Aisle
 from core.errors import DomainError
@@ -35,7 +36,10 @@ FOOD_COLUMNS = (
     "always_available",
     "aisle",
     "essential",
+    "icon",
 )
+# Files made before icons existed have no icon column: it is the only optional one.
+REQUIRED_FOOD_COLUMNS = FOOD_COLUMNS[:-1]
 TOOL_COLUMNS = ("key", "name_en", "name_fr")
 # Every column is required: the catalog is complete (an old-format file is rejected, not read).
 
@@ -68,6 +72,7 @@ class FoodRow:
     always_available: bool
     aisle: str
     essential: bool
+    icon: str = ""
 
 
 @dataclass(frozen=True)
@@ -223,6 +228,9 @@ def _food(line: int, row: dict[str, str], seen: set[str]) -> tuple[FoodRow | Non
     always_available = _flag(row["always_available"], line, errors)
     aisle = _aisle(row["aisle"], line, errors)
     essential = _flag(row["essential"], line, errors, "essential")
+    icon = row.get("icon", "")
+    if icon and icon not in ICON_SLUGS:
+        errors.append(RowError(line, "icon", _("Unknown icon.")))
     if essential and always_available:
         errors.append(
             RowError(line, "essential", _("An always-available food cannot be essential."))
@@ -245,6 +253,7 @@ def _food(line: int, row: dict[str, str], seen: set[str]) -> tuple[FoodRow | Non
             always_available=always_available,
             aisle=aisle,
             essential=essential,
+            icon=icon,
         ),
         [],
     )
@@ -255,7 +264,7 @@ def parse_foods(text: str) -> ParseResult[FoodRow]:
     rows: list[FoodRow] = []
     errors: list[RowError] = []
     seen: set[str] = set()
-    for line, record in read_records(text, FOOD_COLUMNS):
+    for line, record in read_records(text, REQUIRED_FOOD_COLUMNS):
         if record is None:
             errors.append(RowError(line, "row", _("This row has the wrong number of fields.")))
             continue
@@ -315,6 +324,7 @@ def export_foods(rows: Iterable[FoodRow]) -> str:
                 "true" if row.always_available else "false",
                 row.aisle,
                 "true" if row.essential else "false",
+                row.icon,
             )
             for row in rows
         ),
