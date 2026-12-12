@@ -9,7 +9,7 @@ Quick reference:
 - Write the test first, keep files under 800 lines, annotate every function signature.
 - Never put secrets in code or logs. Configuration comes from `KH_*` environment variables.
 - Every user-facing string is translated (English and French).
-- Requirements live in `docs/prp/prds/kitchenhelper.prd.md`; the current plan is in `docs/prp/plans/`.
+- Requirements live in `docs/prp/prds/kitchenhelper.prd.md`; open plans live in `docs/prp/plans/` and are deleted once merged (none open now).
 
 ## Factory
 

@@ -1,0 +1,21 @@
+{% load i18n %}{# One table of checklist rows. Give it section (rows and tools of one section), or running, or tools. #}
+<div class="table-scroll">
+<table class="stock-table shop-table" data-density="{{ panel.density }}">
+  <caption class="visually-hidden">{% if section %}{{ section.title }}{% else %}{% trans "Groceries" %}{% endif %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% trans "Item" %}</th>
+      <th scope="col">{% trans "Amount" %}</th>
+      <th scope="col">{% trans "Where and when" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% if section %}
+      {% for row in section.rows %}{% include "groceries/_row.html" %}{% endfor %}
+      {% for row in section.tools %}{% include "groceries/_tool_row.html" %}{% endfor %}
+    {% endif %}
+    {% for row in running %}{% include "groceries/_row.html" %}{% endfor %}
+    {% for row in tools %}{% include "groceries/_tool_row.html" %}{% endfor %}
+  </tbody>
+</table>
+</div>

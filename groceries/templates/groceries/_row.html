@@ -1,20 +1,23 @@
 {% load i18n food_icons %}
-<fieldset class="shop-row">
-  <legend class="visually-hidden">{{ row.label }}</legend>
-  <div class="shop-line">
+<tr class="stock-tr shop-tr">
+  <th scope="row" class="cell-name">
     <label class="check">{{ row.buy }} {% food_icon row.icon %}<span><strong>{{ row.label }}</strong>{% if row.hint %} <span class="muted">{{ row.hint }}</span>{% endif %}</span></label>
+  </th>
+  <td class="cell-amount">
     {% if row.amount %}
       <label class="shop-amount"><span class="visually-hidden">{{ row.amount.label }}</span>{{ row.amount }} <span class="muted">{{ row.unit }}</span></label>
+      {{ row.amount.errors }}
     {% else %}
       <span class="badge">{% trans "out" %}</span>
     {% endif %}
-  </div>
-  {% if row.amount %}{{ row.amount.errors }}{% endif %}
-  <details class="shop-more"{% if row.open %} open{% endif %}>
-    <summary><span class="visually-hidden">{% blocktrans with name=row.label %}Storage and expiry for {{ name }}:{% endblocktrans %}</span> {{ row.summary }}</summary>
-    <div class="shop-more-fields">
-      {% include "core/_field.html" with field=row.place %}
-      {% include "core/_field.html" with field=row.expiry %}
-    </div>
-  </details>
-</fieldset>
+  </td>
+  <td class="cell-where">
+    <details class="shop-more"{% if row.open %} open{% endif %}>
+      <summary><span class="visually-hidden">{% blocktrans with name=row.label %}Storage and expiry for {{ name }}:{% endblocktrans %}</span> {{ row.summary }}</summary>
+      <div class="shop-more-fields">
+        {% include "core/_field.html" with field=row.place %}
+        {% include "core/_field.html" with field=row.expiry %}
+      </div>
+    </details>
+  </td>
+</tr>

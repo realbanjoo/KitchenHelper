@@ -435,7 +435,10 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   body:has(.tabs) .layout {
     max-width: 72rem; display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--space-8);
   }
-  .tabs { position: sticky; top: var(--space-4); align-self: start; margin-top: var(--space-6); border: 0; padding: 0; }
+  .tabs {
+    position: sticky; top: var(--space-4); align-self: start; margin-top: var(--space-6); border: 0;
+    padding: var(--space-4) var(--space-2); border-radius: var(--radius);
+  }
   .tabs-title { display: block; margin: 0 0 var(--space-3); padding: 0 var(--space-3); font: 700 var(--text-l)/1.3 var(--heading-font); overflow-wrap: anywhere; }
   .tabs-inner { grid-template-columns: 1fr; gap: var(--space-1); padding: 0; }
   .tab { justify-content: flex-start; padding: 0 var(--space-4); }
@@ -489,7 +492,7 @@ fieldset.cook-line { border: 0; margin: 0; min-width: 0; }
 .more-actions[open] > summary { margin-bottom: var(--space-1); }
 
 /* ---- Groceries: one compact checklist ---- */
-.shop-form { max-width: 48rem; }
+.shop-form { max-width: none; }
 .grocery-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .grocery-bar .chips { margin: 0; }
 .grocery-bar { margin-bottom: var(--space-3); }
@@ -584,7 +587,7 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
 
 
 /* ---- Wide screens: the layout below 64rem is untouched; everything here starts at 64rem ---- */
-.tab-icon, .row-link, .split-pane, .recipe-facts { display: none; }
+.tab-icon, .recipe-facts { display: none; }
 @media (min-width: 64rem) {
   /* From here on the app fills the screen: no centred column, only the normal gutter */
   .wrap, body:has(.tabs) .layout { max-width: none; }
@@ -611,45 +614,11 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
   /* Recipes: more cards per row */
   .container > .card-grid { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 
-  /* Master-detail (Stock, Plan): list, detail, and "Use soon" in a rail */
-  .split {
-    display: grid; grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); column-gap: var(--space-6);
-    grid-template-areas: "rail rail" "list pane"; align-items: start;
-  }
-  .split-rail { grid-area: rail; }
-  .split-list { grid-area: list; }
-  .split-list.card-grid, .split-list .card-grid { grid-template-columns: 1fr; }
-  .split-pane {
-    display: block; grid-area: pane; position: sticky; top: var(--space-4);
-    padding: var(--space-6); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  }
-  .split-pane h2 { margin-top: 0; }
-  .split-pane > * { max-width: 60rem; }
-  .pane-quantity { margin: 0 0 var(--space-2); font: 600 var(--text-l)/1.3 var(--heading-font); }
-  .split-pane:empty { display: none; }
-  .split > .empty-state, .split > [data-overlay]:not(.split-list) { grid-column: 1 / -1; }
-  .split > [data-overlay]:empty { display: none; }
-
-  .split-list .card { position: relative; }
-  .row-link { display: block; position: absolute; inset: 0; border-radius: var(--radius); z-index: 0; }
-  .row-link:focus-visible { outline-offset: -3px; }
-  .split-list .stock-actions, .split-list .plan-item .item-head { position: relative; z-index: 1; }
-  .split-list .more-actions, .split-list .row-actions, .split-list .plan-source, .split-list .plan-note { display: none; }
-  .split-list .card:hover { border-color: var(--primary); }
-  .split-list .card.is-selected { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
-  .split-pane .stock-actions { margin-top: var(--space-2); }
-
   /* Single-column forms sit in a card, so a wide screen does not look half empty */
   .container > form.stack:not(.search-form):not(.recipe-form):not(.shop-form):not(.cook-form) {
     padding: var(--space-6); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   }
 }
-@media (min-width: 80rem) {
-  .split { grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr) 20rem; grid-template-areas: "list pane rail"; }
-  .split:not(:has(.split-rail)) { grid-template-columns: minmax(20rem, 28rem) minmax(0, 1fr); grid-template-areas: "list pane"; }
-  .split-rail { position: sticky; top: var(--space-4); }
-}
-
 /* History and stock rows: a little air between the badge and the name */
 .stock-row-head .badge, .day-heading + .card .badge { margin-right: var(--space-1); }
 
@@ -775,3 +744,29 @@ dialog.stock-panel {
   .stock-table .group-row th { padding-left: var(--space-3); }
 }
 @media (prefers-reduced-motion: reduce) { .stock-table * { transition: none; } }
+
+/* ---- Plan and Groceries use the stock table ---- */
+.plan-table .badge { white-space: nowrap; }
+.plan-table .notice, .plan-table .muted { margin: var(--space-1) 0 0; font-size: var(--text-s); font-weight: 400; }
+.cell-portions { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shop-table .check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 400; }
+.shop-table .check input { flex: none; width: 24px; height: 24px; }
+.shop-table .shop-amount { display: flex; align-items: center; gap: var(--space-1); margin: 0; }
+.shop-table .shop-amount input { width: 6rem; text-align: right; font-variant-numeric: tabular-nums; }
+.shop-table .shop-more { margin: 0; }
+.shop-table .stock-name { font-weight: 400; }
+.shop-main-note { margin: 0 0 var(--space-2); }
+/* The grocery panel applies on its button (unsaved ticks), so the button stays on wide screens too. */
+@media (min-width: 64rem) {
+  .has-sheet[data-manual-apply] .stock-panel .panel-actions .button:not(.quiet) { display: inline-flex; }
+}
+@media (max-width: 47.99rem) {
+  .plan-table .stock-tr { grid-template-areas: "name kind" "qty qty" "actions actions"; }
+  .stock-tr .cell-kind { grid-area: kind; text-align: right; }
+  .stock-tr .cell-portions { grid-area: qty; color: var(--muted); }
+  .shop-table .stock-tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "amount" "where"; }
+  .stock-tr .cell-amount { grid-area: amount; }
+  .stock-tr .cell-where { grid-area: where; }
+  .shop-table .stock-tr .cell-name[colspan] { grid-column: 1 / -1; }
+}
+.plan-table .notice { padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); }

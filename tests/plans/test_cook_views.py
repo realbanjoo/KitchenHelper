@@ -525,13 +525,13 @@ def test_the_add_form_names_the_kind_that_was_chosen(
     assert f"<h1>{heading}</h1>" in page
 
 
-def test_plan_cards_have_headings_and_buttons_that_name_their_item(
+def test_plan_rows_have_row_headers_and_buttons_that_name_their_item(
     client: Client, ana: Any, household: Any, pancakes: Recipe
 ) -> None:
     entry = planned(household, pancakes)
     client.force_login(ana)
     page = client.get(plan_url(household)).content.decode()
-    assert '<h2 class="card-title">Pancakes</h2>' in page
+    assert '<th scope="row" class="cell-name">' in page and "Pancakes</span>" in page
     assert 'aria-label="Edit Pancakes"' in page and 'aria-label="Remove Pancakes"' in page
     assert url("cook", household, entry) in page
 

@@ -1,7 +1,6 @@
 {% load i18n %}
-<fieldset class="shop-row">
-  <legend class="visually-hidden">{{ row.tool.label }}</legend>
-  <div class="shop-line">
+<tr class="stock-tr shop-tr">
+  <th scope="row" class="cell-name" colspan="3">
     <label class="check">{{ row.buy }} <span><strong>{{ row.tool.label }}</strong>{% if show_hint %} <span class="muted">{% blocktrans with names=row.tool.needed_for|join:", " %}for {{ names }}{% endblocktrans %}</span>{% endif %} <span class="muted">· {{ row.buy.label }}</span></span></label>
-  </div>
-</fieldset>
+  </th>
+</tr>

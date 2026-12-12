@@ -370,31 +370,44 @@ def test_removing_a_planned_recipe_says_what_changes_and_offers_to_add_it_back(
     assert f"recipe={bread.pk}" in done and ">Add it back<" in done
 
 
-# --- The detail pane beside the list (wide screens) ------------------------------------------
+# --- The table and its filter panel ----------------------------------------------------------
 
 
-def test_the_plan_pane_shows_the_first_item_unless_item_names_another(
+def titles(page: str) -> list[str]:
+    return re.findall(r'<span class="stock-name">([^<]*)</span>', page)
+
+
+def test_the_plan_is_a_table_grouped_by_kind_with_a_filter_panel(
     client: Client, ana: Any, household: Any, bread: Recipe
 ) -> None:
-    first = planned(household, bread)
-    second = planned(household, None, title="Pizza")
+    planned(household, bread)
+    planned(household, bread, kind=Kind.PREP, title="Batch rice")
     client.force_login(ana)
     page = client.get(url("plan", household)).content.decode()
-    assert f'data-item="{first.pk}"' in page.split('id="plan-pane"')[1][:200]
-    chosen = client.get(url("plan", household) + f"?item={second.pk}").content.decode()
-    pane = chosen.split('id="plan-pane"')[1].split("</section>")[0]
-    assert "Pizza" in pane and "Pain de campagne" not in pane
+    assert '<table class="stock-table plan-table"' in page and 'id="stock-filters"' in page
+    assert titles(page) == ["Pain de campagne", "Batch rice"]
+    assert "2 of 2 items" in page and "?item=" not in page and 'id="plan-pane"' not in page
 
 
-def test_the_plan_fragment_is_the_pane_alone_and_stays_in_the_household(
-    client: Client, ana: Any, marc: Any, household: Any, other_household: Any, bread: Recipe
+def test_plan_filters_search_and_sort_come_from_the_address(
+    client: Client, ana: Any, household: Any, bread: Recipe
 ) -> None:
-    mine = planned(household, bread)
-    foreign = planned(other_household, None, title="Foreign dish")
+    planned(household, bread, title="Zucchini bake")
+    planned(household, bread, kind=Kind.PREP, title="Apple prep")
     client.force_login(ana)
-    fragment = client.get(url("plan", household) + f"?item={mine.pk}&fragment=1")
-    assert fragment.status_code == 200 and "<html" not in fragment.content.decode()
-    assert "Cooked" in fragment.content.decode() and "Remove" in fragment.content.decode()
-    assert client.get(url("plan", household) + f"?item={foreign.pk}&fragment=1").status_code == 404
-    page = client.get(url("plan", household) + f"?item={foreign.pk}").content.decode()
-    assert "Foreign dish" not in page
+    base = url("plan", household)
+    only_prep = client.get(base + "?kind=prep").content.decode()
+    assert titles(only_prep) == ["Apple prep"] and "1 of 2 items" in only_prep
+    by_name = client.get(base + "?group=none&sort=name").content.decode()
+    assert titles(by_name) == ["Apple prep", "Zucchini bake"]
+    assert titles(client.get(base + "?q=zucc").content.decode()) == ["Zucchini bake"]
+    nothing = client.get(base + "?q=nothing").content.decode()
+    assert "Nothing matches these filters." in nothing and "Clear filters" in nothing
+
+
+def test_the_plan_table_never_shows_another_households_items(
+    client: Client, ana: Any, household: Any, other_household: Any, bread: Recipe
+) -> None:
+    planned(other_household, None, title="Foreign dish")
+    client.force_login(ana)
+    assert "Foreign dish" not in client.get(url("plan", household)).content.decode()

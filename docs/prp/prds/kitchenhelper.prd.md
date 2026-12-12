@@ -233,7 +233,7 @@ Proposed: one household can sign in on a server deployed from the packaged setup
   DEPENDS: phases that must complete first (e.g., "1, 2" or "-")
   PRP: link to generated plan file once created
 -->
-Plans are archived: each file named in the PRP Plan column was removed from the tree and is in git history at commit `7fce456` under `docs/prp/plans/` (and `docs/prp/plans/completed/`). Run `git show 7fce456:docs/prp/plans/<file>` to read one. Reports stay in `docs/prp/reports/`.
+Plans are archived: each file named in the PRP Plan column was removed from the tree and is in git history at commit `7fce456` under `docs/prp/plans/` (and `docs/prp/plans/completed/`). Later plans (desktop layout, stock table, refactoring points) were removed the same way: `git log --diff-filter=D --name-only -- docs/prp/plans/` finds the commit. Run `git show <commit>^:docs/prp/plans/<file>` to read one. Reports stay in `docs/prp/reports/`.
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|

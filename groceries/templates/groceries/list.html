@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n food_icons %}
+{% load i18n static food_icons %}
 {% block title %}{% trans "Groceries" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
   <h1>{% trans "Groceries" %}</h1>
@@ -12,6 +12,14 @@
     </div>
   {% else %}
     <p class="muted">{% trans "Worked out from your plan and your stock, so it is always up to date. Tick what you bought, change it if needed, then save." %}</p>
+
+    <div class="stock-layout" data-stock-table data-manual-apply>
+      <div class="stock-toolbar">
+        <button type="button" class="button secondary stock-filters-button" data-open-filters hidden aria-controls="stock-panel">{% trans "Filters" %}</button>
+      </div>
+      {% include "core/_table_panel.html" %}
+      <div class="stock-main">
+      <p class="table-count" role="status">{% blocktrans with shown=counts.shown total=counts.total %}{{ shown }} of {{ total }} items{% endblocktrans %}{% if panel.is_active %} · <a href="{{ panel_action }}">{% trans "Clear filters" %}</a>{% endif %}</p>
 
     <form method="post" class="stack shop-form" data-offline-form data-offline-queue>
       {% csrf_token %}
@@ -28,24 +36,22 @@
       {% endif %}
 
       <div class="grocery-bar">
-        <span class="muted" aria-hidden="true">{% trans "Group by" %}</span>
-        <nav class="chips" aria-label="{% trans 'Group by' %}">
-          <a class="chip" href="?group=aisle"{% if group == "aisle" %} aria-current="true"{% endif %}>{% trans "Aisle" %}</a>
-          <a class="chip" href="?group=recipe"{% if group == "recipe" %} aria-current="true"{% endif %}>{% trans "Recipe" %}</a>
-        </nav>
         <div class="tick-buttons">
           <button type="button" class="quiet" data-tick-all hidden>{% trans "Tick all" %}</button>
           <button type="button" class="quiet" data-untick-all hidden>{% trans "Untick all" %}</button>
         </div>
       </div>
 
+      {% if not counts.shown %}
+        <p class="card">{% trans "Nothing matches these filters." %}</p>
+      {% endif %}
+
       {% if form.sections %}
         <section class="section">
           <h2>{% trans "To buy" %}</h2>
           {% for section in form.sections %}
             <h3>{{ section.title }}</h3>
-            {% for row in section.rows %}{% include "groceries/_row.html" %}{% endfor %}
-            {% for row in section.tools %}{% include "groceries/_tool_row.html" %}{% endfor %}
+            {% include "groceries/_table.html" %}
           {% endfor %}
         </section>
       {% endif %}
@@ -53,14 +59,14 @@
       {% if form.running_out_rows %}
         <section class="section">
           <h2>{% trans "Running out" %}</h2>
-          {% for row in form.running_out_rows %}{% include "groceries/_row.html" %}{% endfor %}
+          {% include "groceries/_table.html" with section=None running=form.running_out_rows %}
         </section>
       {% endif %}
 
       {% if group != "recipe" and form.tool_rows %}
         <section class="section">
           <h2>{% trans "Tools" %}</h2>
-          {% for row in form.tool_rows %}{% include "groceries/_tool_row.html" with show_hint=True %}{% endfor %}
+          {% include "groceries/_table.html" with section=None tools=form.tool_rows show_hint=True %}
         </section>
       {% endif %}
 
@@ -70,6 +76,9 @@
       </div>
       <p class="muted" id="offline-note" role="status" data-offline-note data-text="{% trans 'You are offline. Your ticks are kept on this phone. Save when you are back online.' %}"></p>
     </form>
+      </div>
+    </div>
+    <script src="{% static 'core/stock-table.js' %}" defer></script>
   {% endif %}
 
   <section class="section" id="own-items" aria-labelledby="own-items-title">
