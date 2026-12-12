@@ -160,6 +160,7 @@ def test_an_own_item_shows_the_icon_of_the_food_its_name_means(
         unit="item",
         default_location="pantry",
         aisle="produce",
+        icon="tomato",
     )
     manual.add_item(actor=ana, household=household, name="Tomates ")
     manual.add_item(actor=ana, household=household, name="Candles")

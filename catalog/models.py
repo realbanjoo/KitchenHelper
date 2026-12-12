@@ -86,6 +86,13 @@ class Food(models.Model):
         help_text=_("Always at hand (like water): never on a grocery list or in stock."),
     )
     aisle = models.CharField(_("aisle"), max_length=12, choices=Aisle.choices, default=Aisle.OTHER)
+    icon = models.CharField(
+        _("icon"),
+        max_length=40,
+        blank=True,
+        default="",
+        help_text=_("Name of a picture in core/static/core/foods; empty shows the aisle icon."),
+    )
     essential = models.BooleanField(
         _("essential"),
         default=False,

@@ -86,7 +86,7 @@ def test_a_new_row_in_the_source_is_added_on_the_next_run(tmp_path: Path) -> Non
 
 
 def test_invalid_rows_are_reported_and_valid_rows_are_still_added(tmp_path: Path) -> None:
-    header = ",".join(FOOD_COLUMNS)
+    header = ",".join(FOOD_COLUMNS[:-1])  # an older file without the optional icon column
     (tmp_path / "foods.csv").write_text(
         f"{header}\nflour,Flour,Farine,weight,g,pantry,365,1000,false,pantry,false\n"
         "bad,Bad,Mauvais,weight,g,attic,1,1,false,pantry,false\n",

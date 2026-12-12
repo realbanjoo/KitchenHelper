@@ -118,13 +118,13 @@ def test_the_order_is_stable_and_the_digest_changes_with_content(household: Any)
 def test_the_essential_flag_round_trips_through_the_catalog_file() -> None:
     food = _food("flour", essential=True)
     rows = food_rows_from_db([food])
-    assert export_foods(rows).splitlines()[1].endswith(",true")
+    assert export_foods(rows).splitlines()[1].endswith(",true,")
     assert rows[0].essential is True
-    assert FOOD_COLUMNS[-1] == "essential"
+    assert FOOD_COLUMNS[-2] == "essential"
 
 
 def test_a_file_without_the_essential_column_is_rejected() -> None:
-    header = ",".join(FOOD_COLUMNS[:-1])
+    header = ",".join(FOOD_COLUMNS[:-2])
     with pytest.raises(CatalogFileError, match="essential"):
         parse_foods(f"{header}\nflour,Flour,Farine,weight,g,pantry,,,false,pantry\n")
 

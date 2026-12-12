@@ -168,6 +168,7 @@ class FoodAdmin(CatalogAdmin):
         "always_available",
         "aisle",
         "essential",
+        "icon",
     )
     list_filter = ("measure_type", "default_location", "always_available", "aisle", "essential")
     ordering = ("key",)

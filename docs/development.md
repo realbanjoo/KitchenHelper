@@ -126,8 +126,8 @@ Colours are tokens in `core/static/core/app.css`. The dark set exists twice (pho
 
 ## Food icons (`catalog/icons.py`)
 
-- A food's picture comes from its stable `key` (`ICON_BY_KEY`), so French and English show the same icon. A food without an icon (a household food, or a catalog food with no good match) shows its **aisle** icon; a free-text grocery item is matched by name (either language, simple plurals) and falls back to a **basket**.
-- Pictures are Microsoft Fluent UI Emoji 3D (MIT; licence beside them), 96 px WebP in `core/static/core/foods/<slug>.webp`. To add one: put the file there, add the key to `ICON_BY_KEY`; `tests/catalog/test_icons.py` fails when a file is missing or unused.
+- A food's picture is data on the food: the `icon` column of `starter-catalog/foods.csv` (`Food.icon`, validated against `ICON_SLUGS`), so French and English show the same icon. The column is optional in a file (older files without it still load) and always exported. A food without an icon (a household food, or a catalog food with no good match) shows its **aisle** icon; a free-text grocery item is matched by name (either language, simple plurals) and falls back to a **basket**.
+- Pictures are Microsoft Fluent UI Emoji 3D (MIT; licence beside them), 96 px WebP in `core/static/core/foods/<slug>.webp`. To add a picture: put the file there and add its slug to `ICON_SLUGS`; to give a food an icon set its `icon` (CSV or the catalog admin). `tests/catalog/test_icons.py` fails when a file and `ICON_SLUGS` disagree or a picture is used by nothing.
 - In templates: `{% load food_icons %}` then `{% food_icon food_or_slug %}`. Always decorative; the name must be printed beside it. Query dataclasses carry an `icon` slug (`LineView`, `Expiring`, grocery `Row`); stock rows use `row.item.food`.
 - Icons are cached by the service worker like any static file (the first time a page showing them is opened online), so offline pages that were visited keep their icons.
 

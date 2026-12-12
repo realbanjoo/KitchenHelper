@@ -1,122 +1,87 @@
-"""Which picture a food gets: one 3D icon per catalog food key, else its aisle's icon.
+"""Which picture a food gets: its own icon (``Food.icon``, set in ``foods.csv``), else its aisle's.
 
 The pictures are Microsoft Fluent UI Emoji 3D (MIT, licence in
 ``core/static/core/foods/LICENSE-fluentui-emoji.txt``), resized to 96 px WebP in
-``core/static/core/foods/<slug>.webp``. Icons follow the food's stable ``key``, so English and
-French show the same picture. A food without an icon of its own (a household food, or a catalog
-food with no good match) shows its aisle icon, and a free-text grocery item that matches no food
-shows a basket. Nothing here touches the database except ``icon_for_name``.
+``core/static/core/foods/<slug>.webp``. The icon is data on the food, so English and French show
+the same picture. A food without one (a household food, or a catalog food with no good match)
+shows its aisle icon, and a free-text grocery item that matches no food shows a basket. Nothing
+here touches the database except ``icon_for_name``.
 """
 
 from typing import Any
 
 BASKET = "basket"
 
-ICON_BY_KEY: dict[str, str] = {
-    "almonds": "peanuts",
-    "apple": "red-apple",
-    "avocado": "avocado",
-    "bacon_lardons": "bacon",
-    "baguette": "baguette-bread",
-    "banana": "banana",
-    "basil_fresh": "herb",
-    "bay_leaves": "herb",
-    "bell_pepper": "bell-pepper",
-    "bread_sliced": "bread",
-    "broccoli": "broccoli",
-    "butter": "butter",
-    "cabbage": "leafy-green",
-    "carrot": "carrot",
-    "cauliflower": "broccoli",
-    "celery": "leafy-green",
-    "cheese_grated": "cheese-wedge",
-    "cheese_hard": "cheese-wedge",
-    "cheese_omelette": "egg",
-    "chicken_breast": "poultry-leg",
-    "chicken_curry": "curry-rice",
-    "chickpeas_canned": "canned-food",
-    "chili_con_carne": "pot-of-food",
-    "chili_flakes": "hot-pepper",
-    "chili_pepper": "hot-pepper",
-    "cocoa_powder": "chocolate-bar",
-    "coconut_milk": "coconut",
-    "cod_fillet": "fish",
-    "coffee": "hot-beverage",
-    "cooked_pasta": "spaghetti",
-    "cooked_rice": "cooked-rice",
-    "coriander_fresh": "herb",
-    "corn_canned": "ear-of-corn",
-    "couscous": "steaming-bowl",
-    "creme_fraiche": "bowl-with-spoon",
-    "crepes": "pancakes",
-    "cucumber": "cucumber",
-    "dark_chocolate": "chocolate-bar",
-    "eggplant": "eggplant",
-    "eggs": "egg",
-    "fennel": "herb",
-    "flour": "sheaf-of-rice",
-    "frozen_berries": "blueberries",
-    "frozen_shrimp": "shrimp",
-    "garlic": "garlic",
-    "ginger": "ginger-root",
-    "green_beans": "beans",
-    "ground_beef": "cut-of-meat",
-    "ham": "cut-of-meat",
-    "herbes_de_provence": "herb",
-    "honey": "honey-pot",
-    "jam": "jar",
-    "kidney_beans_canned": "canned-food",
-    "leek": "leafy-green",
-    "leek_potato_soup": "bowl-with-spoon",
-    "lemon": "lemon",
-    "lentil_soup": "bowl-with-spoon",
-    "lentils": "beans",
-    "lettuce": "leafy-green",
-    "milk": "glass-of-milk",
-    "milk_uht": "glass-of-milk",
-    "mozzarella": "cheese-wedge",
-    "mushroom": "brown-mushroom",
-    "olive_oil": "olive",
-    "onion": "onion",
-    "orange": "tangerine",
-    "oregano": "herb",
-    "paprika": "hot-pepper",
-    "parmesan": "cheese-wedge",
-    "parsley_fresh": "herb",
-    "pasta": "spaghetti",
-    "pear": "pear",
-    "potato": "potato",
-    "potato_gratin": "pot-of-food",
-    "puff_pastry": "croissant",
-    "quiche_lorraine": "pie",
-    "raisins": "grapes",
-    "ratatouille": "pot-of-food",
-    "rice": "sheaf-of-rice",
-    "rolled_oats": "bowl-with-spoon",
-    "salmon_fillet": "fish",
-    "salt": "salt",
-    "sausage": "hot-dog",
-    "shallot": "onion",
-    "shortcrust_pastry": "pie",
-    "spaghetti_bolognese": "spaghetti",
-    "spinach": "leafy-green",
-    "strawberry": "strawberry",
-    "sweet_potato": "roasted-sweet-potato",
-    "tea_bags": "teacup-without-handle",
-    "thyme_dried": "herb",
-    "tomato": "tomato",
-    "tomato_mozzarella_salad": "green-salad",
-    "tomato_passata": "tomato",
-    "tomato_paste": "tomato",
-    "tomatoes_canned": "canned-food",
-    "tortilla_wraps": "flatbread",
-    "tuna_canned": "canned-food",
-    "walnuts": "chestnut",
-    "water": "potable-water",
-    "yogurt_cake": "shortcake",
-    "yogurt_plain": "bowl-with-spoon",
-    "zucchini": "cucumber",
-}
+ICON_SLUGS: frozenset[str] = frozenset(
+    {
+        "avocado",
+        "bacon",
+        "baguette-bread",
+        "banana",
+        "basket",
+        "beans",
+        "bell-pepper",
+        "blueberries",
+        "bowl-with-spoon",
+        "bread",
+        "broccoli",
+        "brown-mushroom",
+        "butter",
+        "canned-food",
+        "carrot",
+        "cheese-wedge",
+        "chestnut",
+        "chocolate-bar",
+        "coconut",
+        "cooked-rice",
+        "croissant",
+        "cucumber",
+        "curry-rice",
+        "cut-of-meat",
+        "ear-of-corn",
+        "egg",
+        "eggplant",
+        "fish",
+        "flatbread",
+        "fork-and-knife-with-plate",
+        "garlic",
+        "ginger-root",
+        "glass-of-milk",
+        "grapes",
+        "green-salad",
+        "herb",
+        "honey-pot",
+        "hot-beverage",
+        "hot-dog",
+        "hot-pepper",
+        "ice",
+        "jar",
+        "leafy-green",
+        "lemon",
+        "olive",
+        "onion",
+        "pancakes",
+        "peanuts",
+        "pear",
+        "pie",
+        "pot-of-food",
+        "potable-water",
+        "potato",
+        "poultry-leg",
+        "red-apple",
+        "roasted-sweet-potato",
+        "salt",
+        "sheaf-of-rice",
+        "shortcake",
+        "shrimp",
+        "spaghetti",
+        "steaming-bowl",
+        "strawberry",
+        "tangerine",
+        "teacup-without-handle",
+        "tomato",
+    }
+)
 
 AISLE_ICON: dict[str, str] = {
     "produce": "leafy-green",
@@ -130,16 +95,16 @@ AISLE_ICON: dict[str, str] = {
 }
 
 
-def icon_slug(key: str | None, aisle: str | None) -> str:
-    """The icon file name (without extension) for a food key and aisle."""
-    if key and key in ICON_BY_KEY:
-        return ICON_BY_KEY[key]
+def icon_slug(icon: str | None, aisle: str | None) -> str:
+    """The icon file name (without extension): the food's own icon, else its aisle's."""
+    if icon and icon in ICON_SLUGS:
+        return icon
     return AISLE_ICON.get(aisle or "", AISLE_ICON["other"])
 
 
 def icon_for_food(food: Any) -> str:
-    """The icon slug of a ``catalog.Food`` (or anything with ``key`` and ``aisle``)."""
-    return icon_slug(getattr(food, "key", None), getattr(food, "aisle", None))
+    """The icon slug of a ``catalog.Food`` (or anything with ``icon`` and ``aisle``)."""
+    return icon_slug(getattr(food, "icon", None), getattr(food, "aisle", None))
 
 
 def _singulars(name: str) -> list[str]:
