@@ -180,7 +180,7 @@ def test_the_list_keeps_its_scroll_position_when_a_row_is_chosen(
     page.evaluate("window.scrollTo(0, 60)")
     before = page.evaluate("window.scrollY")
     assert before > 0
-    page.locator(".stock-row").nth(2).locator("a.row-link").click(position={"x": 5, "y": 5})
+    page.locator(".stock-row").nth(2).locator("a.row-link").click(position={"x": 30, "y": 30})
     expect(page.locator("#stock-pane").get_by_role("heading", name="Rice")).to_be_visible()
     assert abs(page.evaluate("window.scrollY") - before) < 5
 

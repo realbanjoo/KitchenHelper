@@ -1,5 +1,5 @@
 {% extends "households/household_base.html" %}
-{% load i18n %}
+{% load i18n food_icons %}
 {% block title %}{{ detail.label }} · KitchenHelper{% endblock %}
 {% block content %}
   {% url 'recipes:list' household_id=household.pk as list_url %}{% trans "Recipes" as list_label %}
@@ -63,7 +63,7 @@
             {% for line in detail.lines %}
               <li>
                 {% if line.amount_text %}<span class="amount">{{ line.amount_text }}</span>{% endif %}
-                <span>{{ line.label }}</span>
+                {% food_icon line.icon %}<span>{{ line.label }}</span>
                 {% if line.measure_text %}<span class="muted">({{ line.measure_text }})</span>{% endif %}
                 {% if line.note %}<span class="muted">— {{ line.note }}</span>{% endif %}
               </li>

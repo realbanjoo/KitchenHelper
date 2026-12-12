@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 import pytest
+from django.template import Context, Template
 
 from catalog.icons import (
     AISLE_ICON,
@@ -64,6 +65,15 @@ def test_a_typed_name_matches_a_catalog_food_in_english_or_french() -> None:
     for name in ("Tomato", "tomate", "TOMATE"):
         assert icon_for_name(household, name) == "tomato"
     assert icon_for_name(household, "unicorn tears") == BASKET
+
+
+def test_the_tag_renders_a_decorative_image() -> None:
+    html = Template("{% load food_icons %}{% food_icon 'tomato' %}{% food_icon %}").render(
+        Context()
+    )
+    assert 'alt=""' in html
+    assert "core/foods/tomato.webp" in html
+    assert f"core/foods/{BASKET}.webp" in html
 
 
 @pytest.mark.django_db
