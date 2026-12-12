@@ -105,13 +105,8 @@ def test_the_frame_and_the_panel_follow_the_screen_width(
         ), width
     page = open_page(browser, settings, session, base, 1440)
     page.goto(f"{base}/h/{household.pk}/plan/")
-    listing, pane, rail = (
-        box(page, ".split-list"),
-        box(page, ".split-pane"),
-        box(page, ".split-rail"),
-    )
-    assert listing["x"] + listing["width"] <= pane["x"] + 1
-    assert pane["x"] + pane["width"] <= rail["x"] + 1
+    panel, table = box(page, ".stock-panel"), box(page, ".plan-table")
+    assert panel["x"] + panel["width"] <= table["x"] + 1  # the plan has the same left panel
 
 
 def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
@@ -126,12 +121,8 @@ def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
             ), (width, path)
-            if path == "plan":
-                expect(page.locator(".split-pane")).to_be_hidden()
-                expect(page.locator(".row-link").first).to_be_hidden()
-            else:
-                expect(page.locator("#stock-panel")).to_be_hidden()  # a sheet, opened by a button
-                expect(page.get_by_role("button", name="Filters")).to_be_visible()
+            expect(page.locator("#stock-panel")).to_be_hidden()  # a sheet, opened by a button
+            expect(page.get_by_role("button", name="Filters")).to_be_visible()
         # a tap on a card's own button still goes to the usual page, not to a pane
         page.goto(f"{base}/h/{household.pk}/stock/")
         page.get_by_role("link", name="Use Milk").first.click()
@@ -224,33 +215,18 @@ def test_the_phone_gets_a_filters_sheet(browser: Browser, live_server: Any, sett
     assert step is not None and step["width"] >= 44 and step["height"] >= 44
 
 
-def test_the_plan_pane_swaps_and_a_seen_line_opens_offline(
+def test_the_plan_table_filters_in_place_without_reloading_the_page(
     browser: Browser, live_server: Any, settings: Any
 ) -> None:
     household, session, base = make_household(live_server, settings)
-    context = browser.new_context(viewport={"width": 1440, "height": 900})
-    context.add_cookies([{"name": settings.SESSION_COOKIE_NAME, "value": session, "url": base}])
-    page = context.new_page()
-    page.goto(f"{base}/households/")
-    page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    page = open_page(browser, settings, session, base, 1440)
     page.goto(f"{base}/h/{household.pk}/plan/")
     page.evaluate("window.sameDocument = true")
-    rows = page.locator(".plan-item")
-    expect(
-        page.locator("#plan-pane").get_by_role("heading", name="Pancakes", exact=True)
-    ).to_be_visible()
-    rows.nth(1).locator("a.row-link").click()
-    expect(page.locator("#plan-pane").get_by_role("heading", name="Pancakes again")).to_be_visible()
-    rows.nth(0).locator("a.row-link").click()
-    expect(
-        page.locator("#plan-pane").get_by_role("heading", name="Pancakes", exact=True)
-    ).to_be_visible()
-    page.reload()  # the worker now controls the page, so the next fetches are saved
-    rows.nth(1).locator("a.row-link").click()
-    expect(page.locator("#plan-pane").get_by_role("heading", name="Pancakes again")).to_be_visible()
-    page.wait_for_timeout(500)
-    context.set_offline(True)
-    page.evaluate("window.sameDocument = true")
-    rows.nth(1).locator("a.row-link").click()  # seen before: opens from the saved copy
-    expect(page.locator("#plan-pane").get_by_role("heading", name="Pancakes again")).to_be_visible()
-    assert page.evaluate("window.sameDocument") is True
+    expect(page.locator(".table-count")).to_have_text("2 of 2 items")
+    expect(page.locator(".plan-table .stock-name")).to_have_text(["Pancakes", "Pancakes again"])
+    page.locator("#stock-q").fill("again")
+    expect(page.locator(".table-count")).to_have_text("1 of 2 items")
+    expect(page.locator(".plan-table .stock-name")).to_have_text(["Pancakes again"])
+    assert page.evaluate("window.sameDocument") is True  # swapped in place, no page load
+    page.get_by_role("link", name="Clear filters").click()
+    expect(page.locator(".table-count")).to_have_text("2 of 2 items")

@@ -7,7 +7,10 @@
   var panel = root.querySelector('#stock-panel');
   var form = root.querySelector('#stock-filters');
   var wide = window.matchMedia('(min-width: 64rem)');
-  var canFetch = !!(window.fetch && window.DOMParser && window.URLSearchParams);
+  // data-manual-apply: the panel only applies on its "Show N items" button (a plain page load),
+  // because the page holds a form with unsaved ticks that a live swap would wipe.
+  var manual = root.hasAttribute('data-manual-apply');
+  var canFetch = !manual && !!(window.fetch && window.DOMParser && window.URLSearchParams);
   var DENSITY_KEY = 'kh-stock-density';
   var timer = null;
   var seq = 0;

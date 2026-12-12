@@ -25,7 +25,7 @@
     <div class="stock-toolbar">
       <button type="button" class="button secondary stock-filters-button" data-open-filters hidden aria-controls="stock-panel">{% trans "Filters" %}</button>
     </div>
-    {% include "inventory/_stock_filters.html" %}
+    {% url 'inventory:stock' household_id=household.pk as panel_action %}{% include "core/_table_panel.html" %}
     <div class="stock-main" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
       {% include "inventory/_stock_table.html" %}
     </div>

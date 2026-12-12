@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 14:34+0000\n"
+"POT-Creation-Date: 2026-12-12 18:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -622,6 +622,34 @@ msgstr ""
 msgid "Please fix the errors below."
 msgstr "Corrigez les erreurs ci-dessous."
 
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Group by"
+msgstr "Grouper par"
+
+msgid "Rows"
+msgstr "Lignes"
+
+msgid "Comfortable"
+msgstr "Confortable"
+
+msgid "Compact"
+msgstr "Compact"
+
+#, python-format
+msgid "Show %(n)s items"
+msgstr "Afficher %(n)s articles"
+
+msgid "Clear filters"
+msgstr "Effacer les filtres"
+
 msgid "Back"
 msgstr "Retour"
 
@@ -978,6 +1006,12 @@ msgstr "Quantité (facultatif)"
 msgid "Unit (optional)"
 msgstr "Unité (facultatif)"
 
+msgid "To buy"
+msgstr "À acheter"
+
+msgid "Running out"
+msgstr "Bientôt épuisé"
+
 #, python-format
 msgid "The name is too long (%(max)d characters)."
 msgstr "Le nom est trop long (%(max)d caractères)."
@@ -1025,6 +1059,12 @@ msgstr "Rangement et péremption pour %(name)s :"
 msgid "Groceries"
 msgstr "Courses"
 
+msgid "Item"
+msgstr "Article"
+
+msgid "Where and when"
+msgstr "Où et quand"
+
 msgid "Nothing to buy"
 msgstr "Rien à acheter"
 
@@ -1042,11 +1082,12 @@ msgstr ""
 "toujours à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
 "enregistrez."
 
+#, python-format
+msgid "%(shown)s of %(total)s items"
+msgstr "%(shown)s articles sur %(total)s"
+
 msgid "Shopping"
 msgstr "Courses"
-
-msgid "Group by"
-msgstr "Grouper par"
 
 msgid "Tick all"
 msgstr "Tout cocher"
@@ -1054,11 +1095,8 @@ msgstr "Tout cocher"
 msgid "Untick all"
 msgstr "Tout décocher"
 
-msgid "To buy"
-msgstr "À acheter"
-
-msgid "Running out"
-msgstr "Bientôt épuisé"
+msgid "Nothing matches these filters."
+msgstr "Rien ne correspond à ces filtres."
 
 msgid "@n@ of @total@ ticked"
 msgstr "@n@ sur @total@ cochés"
@@ -1643,31 +1681,6 @@ msgstr "Ajouter comme mon aliment"
 msgid "How is it measured?"
 msgstr "Comment se mesure-t-il ?"
 
-msgid "Filters"
-msgstr "Filtres"
-
-msgid "Close"
-msgstr "Fermer"
-
-msgid "Search"
-msgstr "Rechercher"
-
-msgid "Rows"
-msgstr "Lignes"
-
-msgid "Comfortable"
-msgstr "Confortable"
-
-msgid "Compact"
-msgstr "Compact"
-
-#, python-format
-msgid "Show %(n)s items"
-msgstr "Afficher %(n)s articles"
-
-msgid "Clear filters"
-msgstr "Effacer les filtres"
-
 #, python-format
 msgid "from %(name)s"
 msgstr "de %(name)s"
@@ -1693,18 +1706,8 @@ msgstr "Modifier"
 msgid "Throw away"
 msgstr "Jeter"
 
-#, python-format
-msgid "%(shown)s of %(total)s items"
-msgstr "%(shown)s articles sur %(total)s"
-
 msgid "Sort"
 msgstr "Trier"
-
-msgid "Nothing matches these filters."
-msgstr "Rien ne correspond à ces filtres."
-
-msgid "Item"
-msgstr "Article"
 
 msgid "Quantity"
 msgstr "Quantité"
@@ -2009,6 +2012,24 @@ msgstr "Prévu"
 msgid "Done"
 msgstr "Fait"
 
+msgid "Short of food"
+msgstr "Il manque des aliments"
+
+msgid "Missing a tool"
+msgstr "Ustensile manquant"
+
+msgid "Ready to cook"
+msgstr "Prêt à cuisiner"
+
+msgid "Recipe removed"
+msgstr "Recette supprimée"
+
+msgid "Kind"
+msgstr "Type"
+
+msgid "Status"
+msgstr "État"
+
 #, python-format
 msgid "“%(name)s” is not one of your recipes. Pick one from the suggestions."
 msgstr ""
@@ -2031,16 +2052,6 @@ msgstr "Cet élément est déjà fait."
 msgid "Your plan is full: cook or remove something first."
 msgstr "Votre planning est plein : cuisinez ou retirez d'abord quelque chose."
 
-msgid "Cooked"
-msgstr "Cuisiné"
-
-#, python-format
-msgid "%(food)s: %(text)s from your plan (%(maker)s)"
-msgstr "%(food)s : %(text)s prévus dans votre plan (%(maker)s)"
-
-msgid "Open the recipe"
-msgstr "Ouvrir la recette"
-
 msgid "The recipe was removed, so this cannot be cooked."
 msgstr "La recette a été supprimée, cet élément ne peut donc pas être cuisiné."
 
@@ -2054,8 +2065,15 @@ msgid "and your plan"
 msgstr "et votre plan"
 
 #, python-format
+msgid "%(food)s: %(text)s from your plan (%(maker)s)"
+msgstr "%(food)s : %(text)s prévus dans votre plan (%(maker)s)"
+
+#, python-format
 msgid "Missing tool: %(names)s"
 msgstr "Ustensile manquant : %(names)s"
+
+msgid "Cooked"
+msgstr "Cuisiné"
 
 msgid "Add to the plan"
 msgstr "Ajouter au planning"
@@ -2154,6 +2172,9 @@ msgstr "Cuisiner une recette"
 
 msgid "Meal prep session"
 msgstr "Séance de batch cooking"
+
+msgid "Order added"
+msgstr "Ordre d'ajout"
 
 msgid "Saved to your plan."
 msgstr "Enregistré dans votre planning."

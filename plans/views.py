@@ -17,6 +17,7 @@ from households.pages import HouseholdPageView
 from plans import forms, queries, services
 from plans.errors import AlreadyDoneError
 from plans.models import Kind, PlanEntry, Status
+from plans.plan_filter import PlanFilter, facet_counts, filter_items, group_items, panel_facets
 from recipes import queries as recipe_queries
 from recipes.errors import RecipeNotFoundError
 from recipes.scaling import clamp_servings
@@ -52,25 +53,27 @@ class PlanPageView(HouseholdPageView):
 
 
 class PlanView(PlanPageView):
-    """The plan. On a wide screen the page also shows the chosen item beside the list.
+    """The plan as a table with a filter panel.
 
-    ``?item=<id>`` names the item shown in that pane (the first by default). With ``fragment=1``
-    only the pane is returned, for the small script that swaps it in place.
+    Filters, grouping, sort and density are plain GET parameters (see ``PlanFilter``), so the
+    page works without JavaScript.
     """
 
     def get(self, request: HttpRequest, household_id: Any) -> HttpResponse:
         plan = queries.plan_view(self.household)
-        asked = request.GET.get("item", "")
-        selected = next((item for item in plan.planned if str(item.entry.pk) == asked), None)
-        fragment = request.GET.get("fragment") == "1"
-        if fragment and asked and selected is None:
-            raise Http404("No such item in the plan")
-        selected = selected or (plan.planned[0] if plan.planned else None)
+        panel = PlanFilter.from_params(request.GET)
+        items = filter_items(plan.planned, panel)
+        counts = facet_counts(list(plan.planned), panel)
         return self.page(
             request,
-            "plans/_item_pane.html" if fragment else "plans/plan.html",
+            "plans/plan.html",
             plan=plan,
-            selected=selected,
+            panel=panel,
+            facets=panel_facets(panel, counts),
+            grouped=group_items(items, panel),
+            counts=counts,
+            group_choices=[("kind", _("Kind")), ("status", _("Status")), ("none", _("None"))],
+            sort_choices=[("added", _("Order added")), ("name", _("Name"))],
             use_soon=suggestions.use_soon(self.household),
             show_all_url=request.path,
         )

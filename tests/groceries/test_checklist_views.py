@@ -86,7 +86,7 @@ def test_the_list_is_the_form_with_every_row_unticked_and_the_defaults_in_words(
     assert f'name="amount_{trip["flour"]}" value="1000"' in page and 'value="2027-12-01"' in page
     assert f'name="amount_{trip["salt"]}"' not in page  # salt is by level: no amount
     assert f'name="amount_{trip["meal"]}"' in page and f'name="buy_{trip["tool"]}"' in page
-    assert "checked" not in page.split("<form", 1)[1]  # nothing is ticked yet
+    assert "checked" not in page.split('<form method="post"', 1)[1]  # nothing is ticked yet
     assert f'name="lines" value="{queries.grocery_list(household).signature}"' in page
     assert page.count('class="button"') == 0 and "Add ticked items to stock" in page
     assert "Pantry · expires" in page and "300 g needed · for Bread" in page
@@ -127,9 +127,9 @@ def test_the_grouping_is_remembered_and_both_groupings_are_one_form(
 ) -> None:
     client.force_login(ana)
     aisle = client.get(url("list", household)).content.decode()
-    assert '<a class="chip" href="?group=aisle" aria-current="true">' in aisle
+    assert 'name="group" value="aisle" checked' in aisle
     recipe_view = client.get(url("list", household) + "?group=recipe").content.decode()
-    assert "<h3>Bread</h3>" in recipe_view and 'aria-current="true">Recipe' in recipe_view
+    assert "<h3>Bread</h3>" in recipe_view and 'name="group" value="recipe" checked' in recipe_view
     again = client.get(url("list", household)).content.decode()
     assert "<h3>Bread</h3>" in again  # remembered in the session
     fields = re.findall(r'name="((?:buy|amount|place|expiry|portions)_[a-z0-9_]+)"', recipe_view)
@@ -349,4 +349,49 @@ def test_a_typo_in_a_row_that_is_not_ticked_does_not_block_the_save(
     data = posted(household, trip, **{f"amount_{trip['flour']}": "abc"})
     del data[f"buy_{trip['flour']}"]  # the flour row is not ticked: its typo is ignored
     client.post(url("list", household), data)
+    assert StockItem.objects.filter(household=household, food=salt).count() == 1
+
+
+# --- The table and its filter panel ----------------------------------------------------------
+
+
+def test_the_list_is_a_table_with_a_filter_panel_outside_the_form(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    page = client.get(url("list", household)).content.decode()
+    assert '<table class="stock-table shop-table"' in page and 'id="stock-filters"' in page
+    assert "4 of 4 items" in page
+    panel, shop = page.index('id="stock-filters"'), page.index('<form method="post"')
+    assert page.index("</dialog>", panel) < shop  # a form is never inside a form
+
+
+def test_the_panel_shows_only_the_chosen_parts_and_searches_by_name(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any]
+) -> None:
+    client.force_login(ana)
+    base = url("list", household)
+    tools_only = client.get(base + "?part=tools").content.decode()
+    assert (
+        f'name="buy_{trip["tool"]}"' in tools_only
+        and f'name="amount_{trip["flour"]}"' not in tools_only
+    )
+    assert "1 of 4 items" in tools_only and "Clear filters" in tools_only
+    found = client.get(base + "?q=flou").content.decode()
+    assert (
+        f'name="amount_{trip["flour"]}"' in found and f'name="amount_{trip["meal"]}"' not in found
+    )
+    nothing = client.get(base + "?q=zzz").content.decode()
+    assert "Nothing matches these filters." in nothing
+
+
+def test_saving_works_while_a_filter_hides_some_rows(
+    client: Client, ana: Any, household: Any, trip: dict[str, Any], salt: Any
+) -> None:
+    client.force_login(ana)
+    data = posted(household, trip)
+    for name in ("flour", "meal", "tool"):
+        del data[f"buy_{trip[name]}"]
+    response = client.post(url("list", household) + "?q=salt", data)
+    assert response.status_code == 302 and "q=salt" in response["Location"]
     assert StockItem.objects.filter(household=household, food=salt).count() == 1

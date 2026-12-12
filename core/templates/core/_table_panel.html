@@ -1,6 +1,6 @@
-{% load i18n %}
+{% load i18n %}{# The filter panel of a table page (Stock, Plan, Groceries): a GET form, a bottom sheet on phones. Needs panel_action, panel, facets, group_choices and counts.shown. #}
 <dialog class="stock-panel" id="stock-panel" aria-labelledby="stock-panel-title">
-  <form method="get" id="stock-filters" action="{% url 'inventory:stock' household_id=household.pk %}">
+  <form method="get" id="stock-filters" action="{{ panel_action }}">
     <div class="panel-head">
       <h2 id="stock-panel-title">{% trans "Filters" %}</h2>
       <button type="button" class="button quiet" data-close-filters hidden>{% trans "Close" %}</button>
@@ -32,10 +32,10 @@
       <label class="facet-option"><input type="radio" name="density" value="comfortable"{% if panel.density == 'comfortable' %} checked{% endif %}><span>{% trans "Comfortable" %}</span></label>
       <label class="facet-option"><input type="radio" name="density" value="compact"{% if panel.density == 'compact' %} checked{% endif %}><span>{% trans "Compact" %}</span></label>
     </fieldset>
-    <input type="hidden" name="sort" value="{{ panel.sort }}">
+    {% if panel.sort %}<input type="hidden" name="sort" value="{{ panel.sort }}">{% endif %}
     <div class="panel-actions">
       <button type="submit" class="button secondary">{% blocktrans with n=counts.shown %}Show {{ n }} items{% endblocktrans %}</button>
-      {% if panel.is_active %}<a class="button quiet" href="{% url 'inventory:stock' household_id=household.pk %}{% if use %}?use={{ use|urlencode }}{% endif %}">{% trans "Clear filters" %}</a>{% endif %}
+      {% if panel.is_active %}<a class="button quiet" href="{{ panel_action }}{% if use %}?use={{ use|urlencode }}{% endif %}">{% trans "Clear filters" %}</a>{% endif %}
     </div>
   </form>
 </dialog>

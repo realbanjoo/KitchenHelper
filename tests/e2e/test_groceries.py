@@ -9,7 +9,7 @@ import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client
-from playwright.sync_api import Browser, expect
+from playwright.sync_api import Browser, Page, expect
 
 from catalog.models import Food
 from households import services as household_services
@@ -19,6 +19,13 @@ from recipes import services as recipe_services
 from recipes.services import IngredientInput, RecipeInput, StepInput
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
+
+
+def group_by(page: Page, label: str) -> None:
+    """Pick a grouping in the filter sheet and apply it (the page reloads, ticks are not kept)."""
+    page.get_by_role("button", name="Filters").click()
+    page.get_by_label(label, exact=True).check()
+    page.get_by_role("button", name="Show").click()
 
 
 def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_server: object) -> None:
@@ -77,7 +84,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
     expect(page.get_by_role("button", name="Add ticked items to stock")).to_be_visible()
 
     # Group by recipe and back; both fit at 320 px.
-    page.get_by_role("link", name="Recipe", exact=True).click()
+    group_by(page, "Recipe")
     expect(page.get_by_role("heading", name="Crepes", level=3)).to_be_visible()
     page.set_viewport_size({"width": 320, "height": 640})
     widths = page.evaluate(
@@ -85,7 +92,7 @@ def test_the_grocery_journey_works_in_a_real_browser(browser: Browser, live_serv
     )
     assert widths[0] <= widths[1]
     page.set_viewport_size({"width": 390, "height": 844})
-    page.get_by_role("link", name="Aisle", exact=True).click()
+    group_by(page, "Aisle")
     expect(page.get_by_role("heading", name="Dairy and eggs", level=3)).to_be_visible()
 
     # Nothing is ticked yet: "Tick all" ticks the row, the details change where it goes.

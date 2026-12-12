@@ -14,6 +14,7 @@ from django.utils.translation import gettext_lazy as _
 
 from catalog.icons import icon_for_food
 from catalog.measures import LOCATION_CHOICES, MeasureType
+from groceries.grocery_filter import GroceryCounts, GroceryFilter
 from groceries.models import MAX_NAME_LENGTH, MAX_QUANTITY_LENGTH, MAX_UNIT_LENGTH
 from groceries.queries import GroceryLine, GroceryList, ToolLine, by_aisle, by_recipe
 from groceries.services import BoughtIngredient, ShoppingInput
@@ -95,10 +96,16 @@ class ShoppingForm(forms.Form):
     lines = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def __init__(
-        self, *args: Any, grocery: GroceryList, group: str = DEFAULT_GROUP, **kwargs: Any
+        self,
+        *args: Any,
+        grocery: GroceryList,
+        group: str = DEFAULT_GROUP,
+        panel: GroceryFilter | None = None,
+        **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
         self.grocery = grocery
+        self.panel = panel or GroceryFilter(group=group)
         self.group = group if group in GROUPS else DEFAULT_GROUP
         self.initial.setdefault("lines", grocery.signature)
         for line in self.ingredient_lines:
@@ -173,28 +180,74 @@ class ShoppingForm(forms.Form):
 
     @property
     def running_out_rows(self) -> list[Row]:
-        return [self._ingredient_row(line) for line in self.grocery.running_out]
+        if not self.panel.shows("running"):
+            return []
+        return [
+            self._ingredient_row(line)
+            for line in self.grocery.running_out
+            if self.panel.matches(line.label)
+        ]
 
     @property
     def tool_rows(self) -> list[ToolRow]:
-        return [ToolRow(tool, self[f"buy_{self.tool_key(tool)}"]) for tool in self.grocery.tools]
+        if not self.panel.shows("tools"):
+            return []
+        return [
+            ToolRow(tool, self[f"buy_{self.tool_key(tool)}"])
+            for tool in self.grocery.tools
+            if self.panel.matches(tool.label)
+        ]
+
+    def _tool_rows_of(self, tools: tuple[ToolLine, ...]) -> list[ToolRow]:
+        return [
+            ToolRow(t, self[f"buy_{self.tool_key(t)}"])
+            for t in tools
+            if self.panel.matches(t.label)
+        ]
+
+    def _kept(self, lines: tuple[GroceryLine, ...], under: str | None = None) -> list[Row]:
+        return [
+            self._ingredient_row(line, under=under)
+            for line in lines
+            if self.panel.matches(line.label)
+        ]
 
     @property
     def sections(self) -> list[Section]:
         """The "to buy" rows (and, by recipe, the tools) laid out for the chosen grouping."""
+        if not self.panel.shows("buy"):
+            return []
         if self.group == "recipe":
-            return [
+            sections = [
                 Section(
                     group.title,
-                    [self._ingredient_row(line, under=group.title) for line in group.lines],
-                    [ToolRow(t, self[f"buy_{self.tool_key(t)}"]) for t in group.tools],
+                    self._kept(group.lines, under=group.title),
+                    self._tool_rows_of(group.tools),
                 )
                 for group in by_recipe(self.grocery)
             ]
-        return [
-            Section(group.label, [self._ingredient_row(line) for line in group.lines], [])
-            for group in by_aisle(self.grocery)
-        ]
+        else:
+            sections = [
+                Section(group.label, self._kept(group.lines), [])
+                for group in by_aisle(self.grocery)
+            ]
+        return [section for section in sections if section.rows or section.tools]
+
+    @property
+    def counts(self) -> GroceryCounts:
+        """How many lines each part holds, how many show now, and how many there are."""
+        parts = {
+            "buy": len(self.grocery.ingredients),
+            "running": len(self.grocery.running_out),
+            "tools": len(self.grocery.tools),
+        }
+        shown = (
+            sum(len(s.rows) for s in self.sections)
+            + len(self.running_out_rows)
+            + (len(self.tool_rows) if self.group != "recipe" else 0)
+            + sum(len(s.tools) for s in self.sections)
+        )
+        return GroceryCounts(parts, shown, sum(parts.values()))
 
     def full_clean(self) -> None:
         super().full_clean()

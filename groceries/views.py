@@ -14,6 +14,7 @@ from core.errors import DomainError
 from core.feedback import refuse
 from groceries import forms, manual, queries, services
 from groceries.errors import StaleListError
+from groceries.grocery_filter import GroceryFilter, panel_facets
 from groceries.models import ManualGroceryItem
 from households.errors import PermissionDeniedError
 from households.pages import HouseholdPageView
@@ -56,11 +57,18 @@ class GroceriesView(GroceryPageView):
         manual_form: forms.ManualItemForm | None = None,
     ) -> HttpResponse:
         group = self.group(request)
+        panel = GroceryFilter.from_params(request.GET, group=group)
+        form = form or forms.ShoppingForm(grocery=grocery, group=group, panel=panel)
         return self.page(
             request,
             "groceries/list.html",
             grocery=grocery,
-            form=form or forms.ShoppingForm(grocery=grocery, group=group),
+            form=form,
+            panel=panel,
+            counts=form.counts,
+            facets=panel_facets(panel, form.counts),
+            group_choices=[("aisle", _("Aisle")), ("recipe", _("Recipe"))],
+            panel_action=request.path,
             group=group,
             manual_items=self.manual_items(),
             manual_form=manual_form or forms.ManualItemForm(),
@@ -78,7 +86,8 @@ class GroceriesView(GroceryPageView):
                 warning=True,
             )
             return redirect(request.get_full_path())
-        form = forms.ShoppingForm(request.POST, grocery=grocery, group=self.group(request))
+        panel = GroceryFilter.from_params(request.GET, group=self.group(request))
+        form = forms.ShoppingForm(request.POST, grocery=grocery, group=panel.group, panel=panel)
         if not form.is_valid():
             return self.show(request, grocery, form)
         try:

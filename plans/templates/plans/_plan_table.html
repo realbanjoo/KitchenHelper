@@ -1,0 +1,34 @@
+{% load i18n %}
+<div class="table-head">
+  <p class="table-count" role="status">{% blocktrans with shown=counts.shown total=counts.total %}{{ shown }} of {{ total }} items{% endblocktrans %}</p>
+  <label class="sort-select">{% trans "Sort" %}
+    <select name="sort" form="stock-filters" data-submit-on-change>
+      {% for value, label in sort_choices %}<option value="{{ value }}"{% if panel.sort == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+</div>
+{% if not grouped.groups %}
+  <p class="card">{% trans "Nothing matches these filters." %}</p>
+{% else %}
+<div class="table-scroll">
+<table class="stock-table plan-table" data-density="{{ panel.density }}">
+  <caption class="visually-hidden">{% trans "Plan" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% trans "Item" %}</th>
+      <th scope="col">{% trans "Kind" %}</th>
+      <th scope="col">{% trans "Portions" %}</th>
+      <th scope="col"><span class="visually-hidden">{% trans "Actions" %}</span></th>
+    </tr>
+  </thead>
+  {% for group in grouped.groups %}
+  <tbody>
+    {% if panel.group != 'none' %}
+    <tr class="group-row"><th scope="rowgroup" colspan="4">{{ group.label }} <span class="facet-count">{{ group.rows|length }}</span></th></tr>
+    {% endif %}
+    {% for item in group.rows %}{% include "plans/_plan_row.html" %}{% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+</div>
+{% endif %}

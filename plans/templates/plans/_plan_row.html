@@ -1,0 +1,24 @@
+{% load i18n %}
+<tr class="stock-tr{% if item.short or not item.has_recipe %} is-soon{% endif %}" data-item="{{ item.entry.pk }}">
+  <th scope="row" class="cell-name">
+    <span class="stock-name">{{ item.entry.title }}</span>
+    {% if item.entry.note %}<span class="stock-meta">{{ item.entry.note }}</span>{% endif %}
+    {% include "plans/_item_status.html" %}
+  </th>
+  <td class="cell-kind"><span class="badge">{{ item.kind_label }}</span></td>
+  <td class="cell-portions">{{ item.portions_text }}</td>
+  <td class="cell-actions">
+    {% trans "Cooked" as t_cooked %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}{% trans "More" as t_more %}
+    {% if item.can_cook and item.has_recipe %}
+      <a class="button secondary" href="{% url 'plans:cook' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_cooked }} {{ item.entry.title }}">{{ t_cooked }}</a>
+    {% endif %}
+    {% if item.has_recipe and item.entry.recipe_id %}<a class="button quiet" href="{% url 'recipes:detail' household_id=household.pk recipe_id=item.entry.recipe_id %}">{% trans "Recipe" %}<span class="visually-hidden"> {{ item.entry.title }}</span></a>{% endif %}
+    <details class="more-actions row-menu">
+      <summary aria-label="{{ t_more }} {{ item.entry.title }}">{{ t_more }}</summary>
+      <div class="stock-actions">
+        <a class="button quiet" href="{% url 'plans:edit' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_edit }} {{ item.entry.title }}">{{ t_edit }}</a>
+        <a class="button quiet danger-text" href="{% url 'plans:delete' household_id=household.pk entry_id=item.entry.pk %}" aria-label="{{ t_remove }} {{ item.entry.title }}">{{ t_remove }}</a>
+      </div>
+    </details>
+  </td>
+</tr>
