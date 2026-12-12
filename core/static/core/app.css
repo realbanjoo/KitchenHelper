@@ -700,6 +700,7 @@ body { background-color: var(--paper); background-image: var(--page-bg); backgro
 .stock-main { min-width: 0; }
 .stock-main .table-scroll { overflow-x: auto; }
 .cell-expiry { max-width: 7rem; }
+@media (min-width: 80rem) { .cell-expiry { max-width: none; } }
 dialog.stock-panel {
   position: static; display: block; margin: 0; padding: var(--space-4); width: auto; max-width: none;
   color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
