@@ -150,17 +150,30 @@ def test_without_the_sync_switch_an_existing_admin_is_never_touched(
     assert User.objects.get(email="admin@example.org").check_password(STRONG_PASSWORD)
 
 
-def test_syncing_refuses_a_weak_password_and_a_non_admin_account(
-    admin_env: None, monkeypatch: pytest.MonkeyPatch, make_user: Callable[..., Any]
+def test_syncing_accepts_a_short_password_for_throwaway_preview_servers(
+    admin_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run_command()
     monkeypatch.setenv("KH_ADMIN_SYNC_PASSWORD", "true")
+    monkeypatch.setenv("KH_ADMIN_PASSWORD", "abc")
+    assert "synced" in run_command()
+    assert User.objects.get(email="admin@example.org").check_password("abc")
+
+
+def test_without_sync_a_weak_password_is_still_refused(
+    admin_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("KH_ADMIN_PASSWORD", "weakpass")
     with pytest.raises(CommandError) as weak:
         run_command()
     assert "weakpass" not in str(weak.value)
-    assert User.objects.get(email="admin@example.org").check_password(STRONG_PASSWORD)
 
+
+def test_syncing_refuses_a_non_admin_account(
+    admin_env: None, monkeypatch: pytest.MonkeyPatch, make_user: Callable[..., Any]
+) -> None:
+    run_command()
+    monkeypatch.setenv("KH_ADMIN_SYNC_PASSWORD", "true")
     make_user(email="friend@example.org")
     monkeypatch.setenv("KH_ADMIN_EMAIL", "friend@example.org")
     monkeypatch.setenv("KH_ADMIN_PASSWORD", "another-long-passphrase-66")

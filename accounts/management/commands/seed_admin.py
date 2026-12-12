@@ -35,14 +35,16 @@ class Command(BaseCommand):
         # Switched off only for throwaway preview servers whose password is a saved secret.
         must_change = env.flag("KH_ADMIN_MUST_CHANGE_PASSWORD", True)
 
-        candidate = user_model(email=email, display_name=display_name)
-        try:
-            validate_password(password, candidate)
-        except ValidationError as error:
-            # The messages describe the rule that failed; they never contain the password.
-            raise CommandError(
-                "KH_ADMIN_PASSWORD is not strong enough: " + " ".join(error.messages)
-            ) from error
+        # Password rules are skipped when syncing: that mode is for throwaway preview servers.
+        if not sync:
+            candidate = user_model(email=email, display_name=display_name)
+            try:
+                validate_password(password, candidate)
+            except ValidationError as error:
+                # The messages describe the rule that failed; they never contain the password.
+                raise CommandError(
+                    "KH_ADMIN_PASSWORD is not strong enough: " + " ".join(error.messages)
+                ) from error
 
         existing = user_model.objects.filter(email__iexact=email.strip()).first() if sync else None
         if existing is not None:

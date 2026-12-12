@@ -42,10 +42,10 @@ def test_a_saved_admin_password_replaces_the_random_one_and_is_not_kept_under_it
     assert "PREVIEW_ADMIN_PASSWORD" not in env
 
 
-def test_a_short_saved_password_is_refused_without_printing_it(tmp_path: Path) -> None:
-    result, _ = run("prepare.sh", "PREVIEW_ADMIN_PASSWORD=short\n", tmp_path)
-    assert result.returncode == 1
-    assert "at least 12" in result.stderr and "short\n" not in result.stderr
+def test_a_short_saved_admin_password_is_accepted(tmp_path: Path) -> None:
+    result, env = run("prepare.sh", "PREVIEW_ADMIN_PASSWORD=short\n", tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "KH_ADMIN_PASSWORD=short" in env and "PREVIEW_ADMIN_PASSWORD" not in env
 
 
 def test_repository_and_token_together_switch_the_catalog_to_github(tmp_path: Path) -> None:
