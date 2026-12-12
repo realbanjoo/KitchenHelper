@@ -16,7 +16,7 @@ Mockups: `/mnt/project-files/ui-stock/index.html` (E and D, light and dark at 39
    - **−** is "use some": it calls the existing `removal.use_stock` (so earliest-expiry-first, zero-amount removal and the history event stay as they are). **+** adds to the same line and logs an `edit` event through a new service `services.adjust_amount`, never changing expiry or place. A new line (different expiry) is still Add to stock.
    - Step per unit comes from one small table in `catalog/measures.py` (pieces and portions 1, g and ml 50 or 100, kg and L 0.25, ...); **Seb to check the table in the PR** (the existing level steps note says "a proposal in the PRD").
    - Level lines (measured by feel): − steps the level down (existing behaviour), + steps it up; the row shows the level text, not a number.
-   - Reaching zero with − removes the line, exactly like Use; the row shows a short "Removed, Undo"? **No undo** (no undo exists elsewhere); the "..." menu and the history page are the record.
+   - Reaching zero with − removes the line, exactly like Use; there is no undo (none exists elsewhere); the history page is the record.
 7. **Offline:** the stepper forms carry the same `kh_kind=stock` / offline-queue attributes as the Use form, so a tap offline queues the change and the "Not sent yet" overlay appears. Quantity shown is not changed optimistically (it would lie if the queue later fails); the row shows a "waiting" mark instead. Check against `offline-queue.js` before S2.
 8. **Phones and tablets do change here** (the earlier "phones never change" rule was for the desktop plan). The mockups show the phone table and the Filters sheet; the phone slice (S3) is separate so the desktop part can ship first.
 
