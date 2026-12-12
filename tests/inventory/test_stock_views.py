@@ -465,3 +465,20 @@ def test_the_fragment_never_shows_another_households_line(
     assert f'data-item="{foreign.pk}"' not in page
     client.force_login(marc)
     assert client.get(url("stock", household) + "?fragment=1").status_code == 404
+
+
+def test_the_view_passes_the_filter_groups_and_counts_and_ignores_unknown_values(
+    client: Client, ana: Any, household: Any, flour: Any, milk: Any, other_household: Any, marc: Any
+) -> None:
+    put(ana, household, flour, 20)
+    put(ana, household, milk, 2, location="fridge")
+    put(marc, other_household, flour, 2, location="fridge")
+    client.force_login(ana)
+    response = client.get(url("stock", household) + "?place=fridge&place=moon&sort=zzz&where=x")
+    context = response.context
+    assert [r.label for r in context["rows"]] == ["Milk"]
+    assert context["panel"].places == {"fridge"}
+    assert context["counts"].total == 2 and context["counts"].shown == 1
+    assert [r.label for r in context["grouped"].pinned] == ["Milk"]
+    old_link = client.get(url("stock", household) + "?where=pantry")
+    assert [r.label for r in old_link.context["rows"]] == ["Wheat flour"]

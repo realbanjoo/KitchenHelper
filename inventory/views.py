@@ -20,6 +20,7 @@ from inventory.defaults import (
 from inventory.forms import DiscardForm, MoveForm, StockEntryForm, UseForm
 from inventory.models import DiscardReason, StockItem
 from inventory.pages import StockPageView
+from inventory.stock_filter import StockFilter, facet_counts, filter_stock, group_rows
 from suggestions import queries as suggestions
 
 # --- The list --------------------------------------------------------------------------------
@@ -37,7 +38,9 @@ class StockListView(StockPageView):
         where = wanted if wanted in {place.value for place in StorageLocation} else ""
         places = [(place.value, LOCATION_LABELS[place]) for place in StorageLocation]
         only = request.GET.get("use", "")
-        rows = queries.stock_for_household(self.household, location=where or None)
+        everything = queries.stock_for_household(self.household)
+        panel = StockFilter.from_params(request.GET)
+        rows = filter_stock(everything, panel)
         asked = request.GET.get("item", "")
         selected = next((row for row in rows if str(row.item.pk) == asked), None)
         fragment = request.GET.get("fragment") == "1"
@@ -53,6 +56,9 @@ class StockListView(StockPageView):
             "inventory/_stock_pane.html" if fragment else "inventory/stock.html",
             use=only,
             rows=rows,
+            panel=panel,
+            grouped=group_rows(rows, panel),
+            counts=facet_counts(everything, panel),
             selected=selected,
             here=here,
             where=where,

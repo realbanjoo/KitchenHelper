@@ -35,6 +35,10 @@ class StockRow:
         return self.expiry.state == "soon"
 
     @property
+    def aisle(self) -> str:
+        return str(self.item.food.aisle)
+
+    @property
     def use_key(self) -> str:
         """The food key (as in the plan and the grocery list) of a line expiring soon."""
         item = self.item
