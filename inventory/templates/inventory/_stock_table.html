@@ -10,6 +10,7 @@
 {% if not rows %}
   <p class="card">{% trans "Nothing matches these filters." %}</p>
 {% else %}
+<div class="table-scroll">
 <table class="stock-table" data-density="{{ panel.density }}">
   <caption class="visually-hidden">{% trans "Stock" %}</caption>
   <thead>
@@ -30,4 +31,5 @@
   </tbody>
   {% endfor %}
 </table>
+</div>
 {% endif %}

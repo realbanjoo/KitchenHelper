@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 14:19+0000\n"
+"POT-Creation-Date: 2026-12-12 14:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1678,11 +1678,11 @@ msgstr "En utiliser moins"
 msgid "Add more"
 msgstr "En ajouter"
 
-msgid "Cook"
-msgstr "Cuisiner"
-
 msgid "Use"
 msgstr "Utiliser"
+
+msgid "Cook"
+msgstr "Cuisiner"
 
 msgid "Move"
 msgstr "Déplacer"

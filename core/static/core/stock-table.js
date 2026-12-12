@@ -84,19 +84,17 @@
 
   if (form && canFetch) {
     form.addEventListener('submit', function (event) {
-      if (panel && panel.open) { remember(); return; }  // the sheet's button loads the page
       event.preventDefault();
       apply();
+      if (panel && panel.open) { panel.close(); }  // the sheet's "Show N items"
     });
     root.addEventListener('change', function (event) {
       var target = event.target;
       if (!target || !target.form || target.form.id !== 'stock-filters') { return; }
-      if (panel && panel.open && !wide.matches) { return; }  // sheet: wait for "Show N items"
       apply();
     });
     root.addEventListener('input', function (event) {
       if (!event.target || event.target.id !== 'stock-q') { return; }
-      if (panel && panel.open && !wide.matches) { return; }
       clearTimeout(timer);
       timer = setTimeout(apply, 300);
     });

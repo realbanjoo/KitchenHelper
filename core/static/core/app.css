@@ -698,6 +698,8 @@ body { background-color: var(--paper); background-image: var(--page-bg); backgro
 .stock-layout { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
 .stock-toolbar { display: flex; }
 .stock-main { min-width: 0; }
+.stock-main .table-scroll { overflow-x: auto; }
+.cell-expiry { max-width: 7rem; }
 dialog.stock-panel {
   position: static; display: block; margin: 0; padding: var(--space-4); width: auto; max-width: none;
   color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -714,7 +716,7 @@ dialog.stock-panel {
 .table-count { margin: 0; color: var(--muted); }
 .sort-select { display: flex; align-items: center; gap: var(--space-2); }
 .stock-table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); }
-.stock-table th, .stock-table td { text-align: left; padding: var(--space-2) var(--space-3); vertical-align: middle; }
+.stock-table th, .stock-table td { text-align: left; padding: var(--space-2) 6px; vertical-align: middle; }
 .stock-table thead th { color: var(--muted); font-size: var(--text-s); border-bottom: 1px solid var(--line); }
 .stock-table .group-row th { padding-top: var(--space-4); font: 700 var(--text-s)/1.3 var(--heading-font); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .stock-tr { border-top: 1px solid var(--line); }
@@ -723,19 +725,26 @@ dialog.stock-panel {
 .cell-name .stock-meta { display: block; }
 .stepper { display: inline-flex; align-items: center; gap: var(--space-1); }
 .stepper form { margin: 0; }
-.qty-text { min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
-.step-button { min-width: 44px; min-height: 44px; padding: 0; border-radius: var(--radius-pill); font-size: var(--text-l); line-height: 1; }
-.cell-actions { white-space: nowrap; }
+.qty-text { min-width: 3rem; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper .step-button {
+  min-width: 44px; min-height: 44px; padding: 0; border-radius: var(--radius-pill); font-size: var(--text-xl); line-height: 1;
+  background: var(--surface); color: var(--link); border: 1px solid var(--line); box-shadow: none;
+}
+.stock-table td, .stock-table th { border: 0; }
+.stock-table .stock-tr { border-top: 1px solid var(--line); }
+.cell-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .row-menu { display: inline-block; vertical-align: middle; }
+.row-menu > summary { font-size: 0; min-width: 44px; justify-content: center; }
+.row-menu > summary::before { content: "\22EF"; font-size: 1.5rem; line-height: 1; }
+.row-menu > summary::after { display: none; }
 .row-menu .stock-actions { position: absolute; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--space-2); }
 .stock-table[data-density="compact"] th, .stock-table[data-density="compact"] td { padding-top: 0; padding-bottom: 0; }
 .stock-table[data-density="compact"] .stock-name { font-size: var(--text-s); }
 
 @media (min-width: 64rem) {
-  .stock-layout { grid-template-columns: 14rem minmax(0, 1fr); align-items: start; }
-  .stock-toolbar { display: none; }
+  .stock-layout { grid-template-columns: 12rem minmax(0, 1fr); align-items: start; }
+  .stock-toolbar, .stock-panel [data-close-filters] { display: none; }
   .stock-panel { position: sticky; top: var(--space-4); }
-  .stock-panel .panel-actions .button:not(.quiet) { display: none; }
   .has-sheet .stock-panel .panel-actions .button:not(.quiet) { display: none; }
 }
 
@@ -752,7 +761,7 @@ dialog.stock-panel {
 @media (max-width: 47.99rem) {
   .stock-table, .stock-table tbody, .stock-table tr, .stock-table td, .stock-table th { display: block; }
   .stock-table thead { display: none; }
-  .stock-tr {
+  .stock-table .stock-tr {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name expiry" "qty place" "actions actions";
     gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3);
   }

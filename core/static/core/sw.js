@@ -118,8 +118,15 @@ async function save(cache, url, response) {
   }
 }
 
+// The Stock page with filters, grouping or a search in its address is never saved itself (it
+// would replace the plain page); without signal the saved plain page opens instead.
+const STOCK_PAGE = /^\/h\/[0-9a-f-]{36}\/stock\/$/;
+
 async function fallback(cache, url) {
-  const key = isSavedPage(url) ? pageKey(url) : undefined;
+  let key = isSavedPage(url) ? pageKey(url) : undefined;
+  if (!key && STOCK_PAGE.test(url.pathname)) {
+    key = url.origin + url.pathname;
+  }
   const copy = key ? await cache.match(key) : undefined;
   if (copy) {
     return copy;
