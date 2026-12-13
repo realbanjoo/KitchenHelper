@@ -1,0 +1,106 @@
+schema: factory.execution-contract/v1
+id: EC-0001
+title: One cooking flow - merge "Cook a recipe" and "Meal prep session"
+workflow: feature
+objective: >-
+  Replace the two plan kinds (cook, meal prep) with one flow, as the product owner described on
+  2026-12-13: the user plans a recipe, confirms it is cooked, everything it made goes to stock,
+  and the user eats from stock at any time ("Use" on the stock line). There is no separate path
+  for a meal eaten right away.
+status: proposed
+requirements: [REQ-016, REQ-019, REQ-020, REQ-022]
+acceptance_criteria:
+  - REQ-016.AC1
+  - REQ-019.AC1
+  - REQ-020.AC1
+  - REQ-022.AC1
+  - id: AC1
+    criterion: >-
+      Adding to the plan opens the recipe form straight away (no "what do you want to plan?"
+      step). Old addresses and saved pages with ?kind=cook or ?kind=prep, and phone-queued posts
+      carrying kind=prep or no kind, open or save the same single kind of item.
+    verification: tests/plans/test_views.py; tests/plans/test_cook_views.py; tests/plans/test_services.py
+  - id: AC2
+    criterion: >-
+      Confirming any planned item as cooked pre-fills storing everything the recipe made (all
+      portions, or the full amount in the food's unit) in its default place with the expiry from
+      the recipe's keeps days; the cook can still edit or split it, and the stored amount follows
+      a portion change unless the cook edited it.
+    verification: tests/plans/test_cooking.py; tests/plans/test_cook_views.py
+  - id: AC3
+    criterion: >-
+      What every planned item will make counts as future stock for the shortfall engine and the
+      grocery list (previously only meal prep items), never for the item that makes it.
+    verification: tests/plans/test_coverage.py; tests/suggestions/test_queries.py
+  - id: AC4
+    criterion: >-
+      The Plan table has no Kind column, Kind filter or "group by kind"; it groups by status by
+      default. Old kind/group=kind parameters in a saved link are ignored.
+    verification: tests/plans/test_plan_filter.py; tests/plans/test_views.py
+  - id: AC5
+    criterion: >-
+      A migration turns existing meal prep items into the single kind, and the database refuses
+      any other kind afterwards.
+    verification: tests/plans/test_models.py
+  - id: AC6
+    criterion: >-
+      The cook page says that what was cooked goes to stock and is eaten from there; every new or
+      changed string is translated into French.
+    verification: tests/plans/test_cook_views.py; tests/core/test_translations.py
+  - id: AC7
+    criterion: >-
+      Plan, add and cook pages pass the browser checks at 390, 320, 768 and 1280 px in light and
+      dark, with keyboard order, focus, contrast and labels checked (docs/design-direction.md).
+    verification: tests/e2e/test_food_plan.py; tests/e2e/test_plan.py; manual browser check
+scope:
+  paths:
+    - plans/**
+    - suggestions/templates/suggestions/_use_soon_idea.html
+    - recipes/templates/recipes/detail.html
+    - core/static/core/sw.js
+    - core/static/core/offline-prefetch.js
+    - locale/fr/LC_MESSAGES/**
+    - tests/**
+    - docs/development.md
+    - docs/prp/prds/kitchenhelper.prd.md
+    - docs/requirements/requirements.yaml
+    - contracts/EC-0001.yaml
+  out_of_scope:
+    - Removing the PlanEntry.kind column (kept, always "cook", so queued phone requests and old data keep working; a later contract can drop it)
+    - Changing how eating from stock works (inventory "Use" stays as it is)
+    - Bought meals, eating out, or any new plan kind
+    - Stock, Groceries and Recipes page layouts beyond the links named in scope
+constraints:
+  - Test first; ./scripts/checks.sh passes (ruff, mypy strict, bandit, Django checks, coverage >= 80%).
+  - Business rules stay in plans/services.py and plans/cooking.py; views stay thin.
+  - REQ-019 and REQ-020 wording is updated to drop "meal prep sessions" as a separate kind only after the product owner authorizes this contract.
+deliverables:
+  - Code, migration and tests in small conventional commits on a claude/* branch
+  - Updated docs/development.md (Plans and Recipes sections), PRD decision note, requirements wording
+  - Pull request; never merged by the agent
+verification:
+  required_checks: [python.tests]
+  independent_review: true
+  notes: >-
+    Run .factory/runtime/bin/factory verify --base origin/main and have the contract-verifier
+    agent check the change before asking for acceptance.
+risk:
+  level: high
+  notes: >-
+    High only because it includes a data migration (meal prep -> cook). The migration is small
+    but one-way: which items were meal prep is not kept (the reverse is a no-op). No personal
+    data, auth or infrastructure involved.
+checkpoints:
+  - at: "2026-12-13"
+    summary: >-
+      Investigation done: the kinds are wired through plans/models.py (Kind, check constraint),
+      views.py (KIND_CHOICES, add_kind.html chooser), forms.py/services.py (RECIPE_KINDS),
+      cooking.py (default_output keeps nothing for a cook), cook_views.py (portion follow only for
+      prep), coverage.py (planned_outputs only for prep), plan_filter.py (Kind facet and grouping),
+      _plan_row.html (Kind column), sw.js and offline-prefetch.js (?kind=cook|prep). Draft test
+      changes exist in a local git stash in the cloud session only (not durable).
+    next_steps:
+      - Product owner authorizes (or amends) this contract.
+      - Re-apply the test changes, implement, migrate, translate, update docs, verify, open a PR.
+    open_questions:
+      - Keep the cook form's "store" rows editable (current proposal), or always store everything with no rows to edit?
