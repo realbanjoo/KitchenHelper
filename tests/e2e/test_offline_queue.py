@@ -17,6 +17,24 @@ from tests.e2e.saved_pages import wait_until_saved
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
+# When a page is left while Playwright emulates "offline", Chromium sends that page a false
+# "online" event and drops the emulation for a few milliseconds. The app then rightly sends its
+# queue, and the change reaches the server too early. A phone without signal cannot do that, so
+# while a test is offline, a page cannot send anything whatever the emulation is doing. Reads
+# still go through: offline, the service worker answers them from its saved copies.
+NO_SIGNAL_KEY = "kh-test-no-signal"
+SENDING_NEEDS_SIGNAL = f"""
+(() => {{
+  const realFetch = window.fetch;
+  window.fetch = (address, options) => {{
+    const sends = ((options && options.method) || "GET") !== "GET";
+    return sends && localStorage.getItem("{NO_SIGNAL_KEY}")
+      ? Promise.reject(new TypeError("Failed to fetch"))
+      : realFetch(address, options);
+  }};
+}})();
+"""
+
 
 class Kitchen:
     """A signed-in browser on a household with 800 ml of milk, the worker running."""
@@ -60,6 +78,7 @@ class Kitchen:
                 }
             ]
         )
+        self.context.add_init_script(SENDING_NEEDS_SIGNAL)
         self.page: Page = self.context.new_page()
 
     def save_pages_then_go_offline(self, *action_pages: str) -> None:
@@ -71,7 +90,13 @@ class Kitchen:
             page.goto(f"{self.base}{path}")
         wait_until_saved(page, [path.split("?")[0] for path in paths])
         page.goto(f"{self.base}{self.home}/stock/")
+        page.evaluate("key => localStorage.setItem(key, '1')", NO_SIGNAL_KEY)
         self.context.set_offline(True)
+
+    def go_online(self) -> None:
+        # The signal first: the "online" event makes the page send its queue at once.
+        self.page.evaluate("key => localStorage.removeItem(key)", NO_SIGNAL_KEY)
+        self.context.set_offline(False)
 
     def amount(self) -> Decimal:
         return StockItem.objects.get(pk=self.item.pk).amount or Decimal(0)
@@ -94,7 +119,7 @@ def test_using_stock_without_signal_is_sent_once_when_back_online(
     assert kitchen.amount() == Decimal(800)  # nothing reached the server yet
     assert "kh_occurred_at=17" in page.evaluate("khQueue.all().then(q => q[0].body)")
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
     assert kitchen.amount() == Decimal(600)  # applied once
@@ -116,7 +141,7 @@ def test_a_change_that_no_longer_applies_is_reported_not_lost(
     expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
     StockItem.objects.filter(pk=kitchen.item.pk).delete()  # someone else removed it meanwhile
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.goto(f"{kitchen.base}/sync/")
     expect(page.get_by_text("This item no longer exists.")).to_be_visible()
@@ -177,7 +202,7 @@ def test_adding_stock_offline_from_the_saved_foods_is_sent_once(
     expect(page.get_by_text("2 changes waiting to be sent")).to_be_visible()
     assert StockItem.objects.count() == 1
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
     assert StockItem.objects.count() == 3  # the milk, 500 ml more milk, the jam: each once
@@ -210,7 +235,7 @@ def test_planning_and_editing_stock_offline_are_each_sent_once(
     expect(page.get_by_text("2 changes waiting to be sent")).to_be_visible()
     assert PlanEntry.objects.count() == 0 and kitchen.amount() == Decimal(800)
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
     assert PlanEntry.objects.filter(household=kitchen.household).count() == 1
@@ -238,7 +263,7 @@ def test_a_recipe_written_offline_shows_as_not_sent_and_is_sent_once(
     expect(page.locator(".overlay-card").get_by_text("New recipe: Milk rice")).to_be_visible()
     assert not Recipe.objects.filter(name_en="Milk rice").exists()
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
     assert Recipe.objects.filter(name_en="Milk rice").count() == 1
@@ -274,7 +299,7 @@ def test_a_food_a_recipe_and_a_plan_item_made_offline_are_sent_in_order(
     page.get_by_role("button", name="Add to the plan").click()
     expect(page.get_by_text("3 changes waiting to be sent")).to_be_visible()
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
     recipe = Recipe.objects.get(name_en="Saffron rice")
@@ -298,7 +323,7 @@ def test_a_tool_added_offline_shows_as_not_sent_and_is_sent_once(
     page.get_by_role("button", name="Add tool").click()
     expect(page.locator(".overlay-card").get_by_text("New tool: Whisk")).to_be_visible()
 
-    kitchen.context.set_offline(False)
+    kitchen.go_online()
     page.wait_for_function("window.khPending === 0")
     page.wait_for_timeout(500)
     assert OwnedTool.objects.filter(household=kitchen.household, tool__name_en="Whisk").count() == 1

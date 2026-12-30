@@ -148,7 +148,9 @@ offline needs its path in `SAVED_PAGE` and in `WANTED` (`offline-prefetch.js`), 
 side effects. Every named route must also be listed in `core/offline.py`; `tests/core/test_offline_routes.py`
 runs both scripts against all addresses and fails when they disagree with that table (or when a
 new route is missing from it). Browser tests wait for pages with `tests/e2e/saved_pages.py`; background fetching is
-off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`.
+off in e2e unless a test turns on `settings.OFFLINE_PREFETCH`. Tests that queue changes go offline and
+back with `Kitchen` in `tests/e2e/test_offline_queue.py`, not with `context.set_offline` alone: Chromium
+briefly comes back online when a page is left, which would send the queue too early.
 
 ### Making an action work offline
 
