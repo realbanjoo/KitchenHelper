@@ -65,6 +65,7 @@ def test_use_soon_leads_from_stock_to_a_prefilled_plan_form(
     )
     assert widths[0] <= widths[1]
 
+    page.get_by_label("More Milk").click()  # a tap on the row opens its actions
     page.get_by_role("link", name=re.compile(r"^Cook\b")).first.click()
     expect(page.get_by_role("heading", name="Ideas for Milk")).to_be_visible()
     page.get_by_role("link", name="Add to the plan").click()

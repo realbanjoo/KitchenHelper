@@ -52,7 +52,7 @@ def test_the_first_run_path_works_in_a_real_browser(browser: Browser, live_serve
     page.fill('input[name="name"]', "Casa Dupont")
     page.click('main button[type="submit"]')
     expect(page).to_have_url(re.compile(r"/h/[0-9a-f-]+/stock/$"))  # a new household opens on Stock
-    expect(page.get_by_role("heading", name="Casa Dupont")).to_be_visible()
+    expect(page.locator("nav.tabs")).to_contain_text("Casa Dupont")
     page.get_by_role("link", name="More", exact=True).click()
     page.get_by_role("link", name="Members").click()
     page.get_by_role("button", name="Create invite link").click()

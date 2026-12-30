@@ -374,7 +374,7 @@ def test_removing_a_planned_recipe_says_what_changes_and_offers_to_add_it_back(
 
 
 def titles(page: str) -> list[str]:
-    return re.findall(r'<span class="stock-name">([^<]*)</span>', page)
+    return re.findall(r'<span class="stock-name">(?:<img[^>]*>)?([^<]*)</span>', page)
 
 
 def test_the_plan_is_a_table_grouped_by_kind_with_a_filter_panel(

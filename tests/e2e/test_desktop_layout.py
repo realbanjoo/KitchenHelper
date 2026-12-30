@@ -93,8 +93,8 @@ def test_the_frame_and_the_panel_follow_the_screen_width(
     for width in (1920, 1440, 1280, 1100, 1024):
         page = open_page(browser, settings, session, base, width)
         page.goto(stock)
-        panel, table = box(page, ".stock-panel"), box(page, ".stock-table")
-        assert panel["x"] + panel["width"] <= table["x"] + 1, width  # the panel is on the left
+        expect(page.locator("#stock-panel")).to_be_hidden()  # the list has the width to itself
+        assert box(page, ".stock-tr")["y"] < 500, width  # and starts in the top of the screen
         layout = box(page, ".layout")
         # no side margins: the page and the header reach the screen edges (only the gutter is left)
         assert layout["x"] <= 32 and layout["x"] + layout["width"] >= width - 32, width
@@ -105,8 +105,9 @@ def test_the_frame_and_the_panel_follow_the_screen_width(
         ), width
     page = open_page(browser, settings, session, base, 1440)
     page.goto(f"{base}/h/{household.pk}/plan/")
-    panel, table = box(page, ".stock-panel"), box(page, ".plan-table")
-    assert panel["x"] + panel["width"] <= table["x"] + 1  # the plan has the same left panel
+    page.get_by_role("button", name="Filters").click()
+    panel = box(page, "#stock-panel")
+    assert panel["x"] > 720 and panel["x"] + panel["width"] >= 1439  # a drawer on the right
 
 
 def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
@@ -117,7 +118,7 @@ def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
         page = open_page(browser, settings, session, base, width)
         for path in ("stock", "plan"):
             page.goto(f"{base}/h/{household.pk}/{path}/")
-            expect(page.locator(".tab-icon").first).to_be_hidden()
+            expect(page.locator(".tab-icon").first).to_be_visible()
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
             ), (width, path)
@@ -125,6 +126,8 @@ def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
             expect(page.get_by_role("button", name="Filters")).to_be_visible()
         # a tap on a card's own button still goes to the usual page, not to a pane
         page.goto(f"{base}/h/{household.pk}/stock/")
+        if width < 768:
+            page.get_by_label("More Milk").click()  # a tap on the row opens its actions
         page.get_by_role("link", name="Use Milk").first.click()
         assert "/used/" in page.url
 
@@ -160,12 +163,15 @@ def test_the_panel_filters_groups_and_clears_without_a_page_load(
     page.goto(f"{base}/h/{household.pk}/stock/")
     page.evaluate("window.sameDocument = true")
     assert names(page) == ["Milk", "Wheat flour", "Rice"]
+    page.get_by_role("button", name="Filters").click()
     page.locator(
         'input[name="expiry"][value="expired"]'
     ).check()  # nothing is expired: the table empties
     expect(page.get_by_text("Nothing matches these filters.")).to_be_visible()
-    page.get_by_role("link", name="Clear filters").click()
+    page.locator("#stock-panel").get_by_role("link", name="Clear filters").click()
+    page.get_by_role("button", name="Filters").click()
     page.locator('input[name="expiry"][value="soon"]').check()
+    expect(page.locator('input[name="expiry"][value="soon"]')).to_be_focused()
     expect(page.locator(".table-count")).to_have_text("2 of 3 items")
     assert names(page) == ["Milk", "Wheat flour"]
     page.locator('input[name="group"][value="expiry"]').check()
@@ -174,7 +180,9 @@ def test_the_panel_filters_groups_and_clears_without_a_page_load(
     expect(page.locator(".stock-table")).to_have_attribute("data-density", "compact")
     page.reload()
     expect(page.locator(".stock-table")).to_have_attribute("data-density", "compact")
-    page.get_by_role("link", name="Clear filters").click()
+    page.locator(".table-head").get_by_role(
+        "link", name="Clear filters"
+    ).click()  # next to the count, panel closed
     page.get_by_role("searchbox").fill("rice")
     expect(page.locator(".stock-name")).to_have_count(1)
     assert names(page) == ["Rice"]
@@ -206,11 +214,15 @@ def test_the_phone_gets_a_filters_sheet(browser: Browser, live_server: Any, sett
     page.get_by_role("button", name=re.compile("Show 2 items")).click()
     expect(page.locator(".table-count")).to_have_text("2 of 3 items")
     page.get_by_role("button", name="Filters").click()
+    page.get_by_role("button", name="Close").click()  # still works after the table was swapped
+    expect(page.locator("#stock-panel")).to_be_hidden()
+    page.get_by_role("button", name="Filters").click()
     page.keyboard.press("Escape")
     expect(page.locator("#stock-panel")).to_be_hidden()
     assert page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
     )
+    page.get_by_label("More Milk").click()
     step = page.get_by_role("button", name="Add more: Milk").bounding_box()
     assert step is not None and step["width"] >= 44 and step["height"] >= 44
 

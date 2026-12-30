@@ -138,3 +138,14 @@ Chosen from the round 2 exploration (Frosted Clay, with Dark Clay Night as its d
 - **Motion:** cards rise in with a small spring, hover lifts. All of it is inside `prefers-reduced-motion: no-preference`.
 - **Type:** the heading font is the system rounded face (`ui-rounded`), so there is still no external font.
 - **Food icons:** every food has a picture on Stock, Use soon, Groceries (including your own items) and recipe ingredients. See "Food icons" in `docs/development.md`. Icons are decorative (`alt=""`): the name is always printed next to them.
+
+## 5. White lists on a pale page (proposal)
+
+Keeps the colours, the food icons and the themes of section 4, and changes how much room things take.
+
+- **The list comes first.** "Use soon" is a strip that scrolls sideways (a column on the right from 80rem). The filters are behind one button on every screen, next to the search field; on Stock the places are also chips.
+- **One row, one line or two.** On a phone a stock row shows name, quantity, expiry and place. A tap opens it: − and +, Use, Move, Edit, Throw away. From 48rem the stepper and Use are always there and the rest is behind "…".
+- **Fewer outlines.** A list is one white card with thin lines. Only the main action of a page is a filled button; the actions in a row are plain text.
+- **Colour means something.** Red and orange pills are only for expired and expiring soon; other dates are grey text.
+- **Recipes are a tab**, as picture cards with the time they take. A recipe shows its picture, its facts in one line and numbered steps.
+- **Flat.** No gradient page, no glass, no rising cards. Radii are smaller, and shadows are only for what floats.

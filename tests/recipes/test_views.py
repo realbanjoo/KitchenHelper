@@ -1,5 +1,6 @@
 """Tests for the recipe pages: list, detail, copy and delete."""
 
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -68,10 +69,8 @@ def test_members_see_catalog_recipes_and_their_own_as_whole_card_links(
     client.force_login(ana)
     page = client.get(url("list", household)).content.decode()
     for recipe in (catalog, mine):
-        assert (
-            f'<a class="card card-link" href="{url("detail", household, recipe_id=recipe.pk)}?back='
-            in page
-        )
+        link = re.escape(url("detail", household, recipe_id=recipe.pk))
+        assert re.search(rf'<a class="recipe-card [^"]*" href="{link}\?back=', page)
     assert "Pancakes" in page and "My cake" in page
     assert page.index("My cake") < page.index("Pancakes")
 
@@ -135,7 +134,7 @@ def test_the_detail_shows_amounts_steps_times_and_keeps_days(
     assert "400 g" in page and "Wheat flour" in page
     assert "1 pinch" in page and "Salt" in page
     assert "Mix the flour." in page and "Bake it." in page
-    assert "10 min" in page and "30 min" in page and "2 days" in page
+    assert "<dd>10</dd>" in page and "<dd>30</dd>" in page and "<dd>2</dd>" in page
 
 
 def test_the_servings_link_scale_the_amounts_and_odd_values_are_ignored(
@@ -273,9 +272,7 @@ def test_the_detail_says_what_the_recipe_makes_scaled_to_the_servings(
     assert "Makes 8 portions" in client.get(base + "?servings=8").content.decode()
 
 
-def test_the_detail_has_a_facts_strip_for_wide_screens(
-    client: Client, ana: Any, household: Any
-) -> None:
+def test_the_detail_has_a_facts_strip(client: Client, ana: Any, household: Any) -> None:
     recipe = make(ana, household)
     client.force_login(ana)
     page = client.get(url("detail", household, recipe_id=recipe.pk)).content.decode()

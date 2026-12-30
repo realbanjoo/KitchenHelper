@@ -2,13 +2,13 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
+# 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 18:30+0000\n"
+"POT-Creation-Date: 2026-12-30 14:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -628,9 +628,6 @@ msgstr "Filtres"
 msgid "Close"
 msgstr "Fermer"
 
-msgid "Search"
-msgstr "Rechercher"
-
 msgid "Group by"
 msgstr "Grouper par"
 
@@ -649,6 +646,9 @@ msgstr "Afficher %(n)s articles"
 
 msgid "Clear filters"
 msgstr "Effacer les filtres"
+
+msgid "Search"
+msgstr "Rechercher"
 
 msgid "Back"
 msgstr "Retour"
@@ -1074,14 +1074,6 @@ msgstr "Votre stock couvre votre planning."
 msgid "Go to the plan"
 msgstr "Aller au planning"
 
-msgid ""
-"Worked out from your plan and your stock, so it is always up to date. Tick "
-"what you bought, change it if needed, then save."
-msgstr ""
-"Calculée à partir de votre planning et de votre stock, elle est donc "
-"toujours à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
-"enregistrez."
-
 #, python-format
 msgid "%(shown)s of %(total)s items"
 msgstr "%(shown)s articles sur %(total)s"
@@ -1343,9 +1335,6 @@ msgstr "Tous les foyers (administration)"
 
 msgid "Name"
 msgstr "Nom"
-
-msgid "Browse, copy and write recipes."
-msgstr "Parcourir, copier et écrire des recettes."
 
 msgid "Mark what you have in your kitchen."
 msgstr "Indiquez ce que vous avez dans votre cuisine."
@@ -2055,8 +2044,18 @@ msgstr "Votre planning est plein : cuisinez ou retirez d'abord quelque chose."
 msgid "The recipe was removed, so this cannot be cooked."
 msgstr "La recette a été supprimée, cet élément ne peut donc pas être cuisiné."
 
+#, python-format
+msgid "missing %(n)s"
+msgid_plural "missing %(n)s"
+msgstr[0] "manque %(n)s"
+msgstr[1] "manquent %(n)s"
+
 msgid "Short:"
 msgstr "Il manque :"
+
+#, python-format
+msgid "Missing tool: %(names)s"
+msgstr "Ustensile manquant : %(names)s"
 
 msgid "Covered by your stock"
 msgstr "Couvert par votre stock"
@@ -2067,10 +2066,6 @@ msgstr "et votre plan"
 #, python-format
 msgid "%(food)s: %(text)s from your plan (%(maker)s)"
 msgstr "%(food)s : %(text)s prévus dans votre plan (%(maker)s)"
-
-#, python-format
-msgid "Missing tool: %(names)s"
-msgstr "Ustensile manquant : %(names)s"
 
 msgid "Cooked"
 msgstr "Cuisiné"
@@ -2382,23 +2377,6 @@ msgstr "Vous avez déjà une recette avec ce nom."
 msgid "Mine"
 msgstr "Les miennes"
 
-msgid "Catalog"
-msgstr "Catalogue"
-
-#, python-format
-msgid "Preparation: %(n)s min"
-msgstr "Préparation : %(n)s min"
-
-#, python-format
-msgid "Cooking: %(n)s min"
-msgstr "Cuisson : %(n)s min"
-
-#, python-format
-msgid "Keeps %(n)s day in the fridge"
-msgid_plural "Keeps %(n)s days in the fridge"
-msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
-msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
-
 msgid "Edit recipe"
 msgstr "Modifier la recette"
 
@@ -2602,6 +2580,9 @@ msgstr "Indiquez la quantité produite, supérieure à zéro."
 msgid "All"
 msgstr "Tout"
 
+msgid "Catalog"
+msgstr "Catalogue"
+
 msgid "Copied to your recipes. You can change it now."
 msgstr "Copiée dans vos recettes. Vous pouvez la modifier maintenant."
 
@@ -2647,15 +2628,6 @@ msgstr "Idées pour %(name)s"
 msgid "Show all"
 msgstr "Tout afficher"
 
-#, python-format
-msgid "Show %(n)s more"
-msgid_plural "Show %(n)s more"
-msgstr[0] "Afficher %(n)s de plus"
-msgstr[1] "Afficher %(n)s de plus"
-
-msgid "Ideas"
-msgstr "Idées"
-
 msgid "Eat soon"
 msgstr "À manger bientôt"
 
@@ -2663,15 +2635,12 @@ msgstr "À manger bientôt"
 msgid "expires %(when)s"
 msgstr "expire %(when)s"
 
+msgid "Ideas"
+msgstr "Idées"
+
 #, python-format
 msgid "uses %(names)s"
 msgstr "utilise %(names)s"
-
-#, python-format
-msgid "missing %(n)s"
-msgid_plural "missing %(n)s"
-msgstr[0] "manque %(n)s"
-msgstr[1] "manquent %(n)s"
 
 #, python-format
 msgid "expires %(when)s: %(note)s"

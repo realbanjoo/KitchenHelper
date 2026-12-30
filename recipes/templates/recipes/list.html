@@ -1,16 +1,18 @@
 {% extends "households/household_base.html" %}
-{% load i18n static %}
+{% load i18n static food_icons %}
 {% block title %}{% trans "Recipes" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
-  <h1>{% trans "Recipes" %}</h1>
-  <div class="actions">
-    <a class="button" href="{% url 'recipes:create' household_id=household.pk %}">{% trans "New recipe" %}</a>
+  <div class="page-top">
+    <h1>{% trans "Recipes" %}</h1>
+    <div class="actions">
+      <a class="button" href="{% url 'recipes:create' household_id=household.pk %}">{% include "core/_icon.html" with name="plus" %}{% trans "New recipe" %}</a>
+    </div>
   </div>
-  <form method="get" class="stack search-form" role="search">
+  <form method="get" class="search-box recipe-search" role="search">
     <input type="hidden" name="scope" value="{{ scope }}">
     <label class="visually-hidden" for="recipe-search">{% trans "Search recipes" %}</label>
     <input id="recipe-search" type="search" name="q" value="{{ q }}" autocomplete="off" enterkeyhint="search" placeholder="{% trans 'Search recipes' %}">
-    <button type="submit" class="secondary">{% trans "Search" %}</button>
+    <button type="submit" class="search-go">{% include "core/_icon.html" with name="search" %}<span class="visually-hidden">{% trans "Search" %}</span></button>
   </form>
   <nav class="chips" aria-label="{% trans 'Filter recipes' %}">
     {% for value, label in scopes %}
@@ -20,8 +22,10 @@
 
   <div class="card-grid" data-overlay="recipe" data-overlay-label="{% trans 'Not sent yet' %}">
   {% for row in rows %}
-    <a class="card card-link" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}?back={{ request.get_full_path|urlencode:'' }}">
-      <span><span class="card-title">{{ row.label }}</span> <span class="badge">{% if row.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span></span>
+    <a class="recipe-card tone-{{ row.recipe.pk|divisibleby:2|yesno:"a,b" }}{{ row.recipe.pk|divisibleby:3|yesno:"a,b" }}" href="{% url 'recipes:detail' household_id=household.pk recipe_id=row.recipe.pk %}?back={{ request.get_full_path|urlencode:'' }}">
+      <span class="recipe-picture">{% food_icon row.icon %}</span>
+      <span class="card-title">{{ row.label }}</span>
+      <span class="recipe-card-meta">{% if row.minutes %}<span>{{ row.minutes }} min</span>{% endif %}{% if row.mine %}<span class="badge">{% trans "Mine" %}</span>{% endif %}</span>
     </a>
   {% empty %}
     {% if q %}

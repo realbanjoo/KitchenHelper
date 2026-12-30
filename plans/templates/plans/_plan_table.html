@@ -1,6 +1,7 @@
 {% load i18n %}
 <div class="table-head">
   <p class="table-count" role="status">{% blocktrans with shown=counts.shown total=counts.total %}{{ shown }} of {{ total }} items{% endblocktrans %}</p>
+  {% if panel.is_active %}<a class="clear-link" href="{{ panel_action }}{% if use %}?use={{ use|urlencode }}{% endif %}">{% trans "Clear filters" %}</a>{% endif %}
   <label class="sort-select">{% trans "Sort" %}
     <select name="sort" form="stock-filters" data-submit-on-change>
       {% for value, label in sort_choices %}<option value="{{ value }}"{% if panel.sort == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -16,7 +17,7 @@
   <thead>
     <tr>
       <th scope="col">{% trans "Item" %}</th>
-      <th scope="col">{% trans "Kind" %}</th>
+      <th scope="col">{% if panel.group != "kind" %}{% trans "Kind" %}{% endif %}</th>
       <th scope="col">{% trans "Portions" %}</th>
       <th scope="col"><span class="visually-hidden">{% trans "Actions" %}</span></th>
     </tr>

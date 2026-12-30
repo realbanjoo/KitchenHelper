@@ -1,41 +1,23 @@
-{% load i18n %}
-<section class="section use-soon" id="use-soon" aria-labelledby="use-soon-title" tabindex="-1">
+{% load i18n %}{# A strip above the list on phones and tablets, a column beside it on wide screens. #}
+<aside class="use-soon{% if use_soon.only_label %} is-one{% endif %}" id="use-soon" aria-labelledby="use-soon-title" tabindex="-1">
   <h2 id="use-soon-title">{% if use_soon.only_label %}{% blocktrans with name=use_soon.only_label %}Ideas for {{ name }}{% endblocktrans %}{% else %}{% trans "Use soon" %}{% endif %}</h2>
-  {% if use_soon.only_label %}<p><a href="{{ show_all_url }}">{% trans "Show all" %}<span class="visually-hidden"> {% trans "Use soon" %}</span></a></p>{% endif %}
+  {% if use_soon.only_label %}<p class="use-soon-all"><a href="{{ show_all_url }}">{% trans "Show all" %}<span class="visually-hidden"> {% trans "Use soon" %}</span></a></p>{% endif %}
 
   {% if use_soon.items %}
-    <ul class="plain-list" role="list">
-      {% for item in use_soon.items|slice:":3" %}{% include "suggestions/_use_soon_item.html" %}{% endfor %}
-    </ul>
-    {% with rest=use_soon.items|slice:"3:" %}{% if rest %}
-      <details class="use-soon-more">
-        <summary>{% blocktrans count n=rest|length %}Show {{ n }} more{% plural %}Show {{ n }} more{% endblocktrans %}</summary>
-        <ul class="plain-list" role="list">{% for item in rest %}{% include "suggestions/_use_soon_item.html" %}{% endfor %}</ul>
-      </details>
-    {% endif %}{% endwith %}
-  {% endif %}
-
-  {% if use_soon.ideas %}
-    <h3>{% trans "Ideas" %}</h3>
-    <ul class="plain-list" role="list">
-      {% for idea in use_soon.ideas|slice:":2" %}{% include "suggestions/_use_soon_idea.html" %}{% endfor %}
-    </ul>
-    {% with rest=use_soon.ideas|slice:"2:" %}{% if rest %}
-      <details class="use-soon-more">
-        <summary>{% blocktrans count n=rest|length %}Show {{ n }} more{% plural %}Show {{ n }} more{% endblocktrans %}</summary>
-        <ul class="plain-list" role="list">{% for idea in rest %}{% include "suggestions/_use_soon_idea.html" %}{% endfor %}</ul>
-      </details>
-    {% endif %}{% endwith %}
+    <ul class="soon-items" role="list">{% for item in use_soon.items %}{% include "suggestions/_use_soon_item.html" %}{% endfor %}</ul>
   {% endif %}
 
   {% if use_soon.dishes %}
     <h3>{% trans "Eat soon" %}</h3>
-    <ul class="plain-list" role="list">
+    <ul class="soon-items" role="list">
       {% for dish in use_soon.dishes %}
-        <li class="idea">
-          <span><strong>{{ dish.name }}</strong> <span class="muted">· {{ dish.portions_text }} · {% blocktrans with when=dish.when %}expires {{ when }}{% endblocktrans %}</span></span>
-        </li>
+        <li><span class="soon-text"><strong>{{ dish.name }}</strong> <span class="muted">{{ dish.portions_text }} · {% blocktrans with when=dish.when %}expires {{ when }}{% endblocktrans %}</span></span></li>
       {% endfor %}
     </ul>
   {% endif %}
-</section>
+
+  {% if use_soon.ideas %}
+    <h3 class="ideas-title">{% trans "Ideas" %}</h3>
+    <ul class="soon-ideas" role="list">{% for idea in use_soon.ideas %}{% include "suggestions/_use_soon_idea.html" %}{% endfor %}</ul>
+  {% endif %}
+</aside>

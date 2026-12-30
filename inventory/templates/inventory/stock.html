@@ -2,16 +2,19 @@
 {% load i18n static %}
 {% block title %}{% trans "Stock" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
-  <h1>{{ household.name }}</h1>
-  <div class="actions">
-    <a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% trans "Add to stock" %}</a>
-    <a class="button secondary" href="{% url 'inventory:history' household_id=household.pk %}">{% trans "History" %}</a>
+  <div class="page-top">
+    <div><p class="eyebrow">{{ household.name }}</p><h1>{% trans "Stock" %}</h1></div>
+    <div class="actions">
+      <a class="button quiet" href="{% url 'inventory:history' household_id=household.pk %}">{% trans "History" %}</a>
+      <a class="button" href="{% url 'inventory:add' household_id=household.pk %}">{% include "core/_icon.html" with name="plus" %}{% trans "Add to stock" %}</a>
+    </div>
   </div>
 
   {% if to_review %}
-    <p class="card">{% blocktrans count n=to_review %}{{ n }} food you added may be in the catalog.{% plural %}{{ n }} foods you added may be in the catalog.{% endblocktrans %} <a href="{% url 'inventory:food_review' household_id=household.pk %}">{% trans "Review" %}</a></p>
+    <p class="tip">{% blocktrans count n=to_review %}{{ n }} food you added may be in the catalog.{% plural %}{{ n }} foods you added may be in the catalog.{% endblocktrans %} <a href="{% url 'inventory:food_review' household_id=household.pk %}">{% trans "Review" %}</a></p>
   {% endif %}
 
+  <div class="page-columns stock-page{% if use_soon %} has-rail{% endif %}">
   {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
 
   {% if not counts.total %}
@@ -22,15 +25,14 @@
     </div>
   {% else %}
   <div class="stock-layout" data-stock-table>
-    <div class="stock-toolbar">
-      <button type="button" class="button secondary stock-filters-button" data-open-filters hidden aria-controls="stock-panel">{% trans "Filters" %}</button>
-    </div>
+    {% include "core/_table_toolbar.html" %}
     {% url 'inventory:stock' household_id=household.pk as panel_action %}{% include "core/_table_panel.html" %}
     <div class="stock-main" data-overlay="stock" data-overlay-label="{% trans 'Not sent yet' %}">
       {% include "inventory/_stock_table.html" %}
     </div>
   </div>
   {% endif %}
+  </div>
   <script src="{% static 'core/offline-overlay.js' %}" defer></script>
   <script src="{% static 'core/stock-table.js' %}" defer></script>
 {% endblock %}

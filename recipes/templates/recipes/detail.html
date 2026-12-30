@@ -4,17 +4,13 @@
 {% block content %}
   {% url 'recipes:list' household_id=household.pk as list_url %}{% trans "Recipes" as list_label %}
   {% include "core/_crumb.html" with href=back_url label=list_label %}
-  <div class="recipe-hero">
+  <div class="recipe-hero tone-{{ detail.recipe.pk|divisibleby:2|yesno:"a,b" }}{{ detail.recipe.pk|divisibleby:3|yesno:"a,b" }}">
+  <span class="recipe-picture">{% food_icon detail.recipe.output_food %}</span>
   <div class="page-head">
     <h1>{{ detail.label }}</h1>
-    <span class="badge">{% if detail.mine %}{% trans "Mine" %}{% else %}{% trans "Catalog" %}{% endif %}</span>
+    {% if detail.mine %}<span class="badge">{% trans "Mine" %}</span>{% endif %}
   </div>
 
-  <p class="recipe-meta">
-    {% if detail.recipe.prep_minutes is not None %}{% blocktrans with n=detail.recipe.prep_minutes %}Preparation: {{ n }} min{% endblocktrans %} · {% endif %}
-    {% if detail.recipe.cook_minutes is not None %}{% blocktrans with n=detail.recipe.cook_minutes %}Cooking: {{ n }} min{% endblocktrans %} · {% endif %}
-    {% if detail.recipe.keeps_days is not None %}{% blocktrans count n=detail.recipe.keeps_days %}Keeps {{ n }} day in the fridge{% plural %}Keeps {{ n }} days in the fridge{% endblocktrans %}{% endif %}
-  </p>
 
   <div class="actions">
     {% if detail.mine %}
@@ -62,10 +58,9 @@
           <ul class="recipe-lines">
             {% for line in detail.lines %}
               <li>
-                {% if line.amount_text %}<span class="amount">{{ line.amount_text }}</span>{% endif %}
-                {% food_icon line.icon %}<span>{{ line.label }}</span>
-                {% if line.measure_text %}<span class="muted">({{ line.measure_text }})</span>{% endif %}
-                {% if line.note %}<span class="muted">— {{ line.note }}</span>{% endif %}
+                {% food_icon line.icon %}
+                <span class="amount">{{ line.amount_text }}</span>
+                <span>{{ line.label }}{% if line.measure_text %} <span class="muted">({{ line.measure_text }})</span>{% endif %}{% if line.note %} <span class="muted">— {{ line.note }}</span>{% endif %}</span>
               </li>
             {% endfor %}
           </ul>

@@ -108,12 +108,10 @@ def test_the_menu_closes_on_an_outside_tap_and_on_escape(
     assert focused == "SUMMARY"
 
 
-def test_stock_cards_keep_move_edit_and_throw_away_under_more(
-    browser: Browser, live_server: Any
-) -> None:
+def test_a_stock_row_shows_its_actions_on_a_tap(browser: Browser, live_server: Any) -> None:
     page, household, base = kitchen(browser, live_server, 390, 844)
     page.goto(f"{base}/h/{household.pk}/stock/")
-    expect(page.get_by_role("link", name="Use Milk")).to_be_visible()
+    expect(page.get_by_role("link", name="Use Milk")).to_be_hidden()
     expect(page.get_by_role("link", name="Throw away")).to_be_hidden()
     page.locator("details.more-actions summary").first.click()
     expect(page.get_by_role("link", name="Throw away")).to_be_visible()

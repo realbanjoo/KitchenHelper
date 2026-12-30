@@ -6,10 +6,6 @@
       <button type="button" class="button quiet" data-close-filters hidden>{% trans "Close" %}</button>
     </div>
     {% if use %}<input type="hidden" name="use" value="{{ use }}">{% endif %}
-    <p class="field">
-      <label for="stock-q">{% trans "Search" %}</label>
-      <input type="search" id="stock-q" name="q" value="{{ panel.text }}" autocomplete="off">
-    </p>
     {% for facet in facets %}
       <fieldset class="facet">
         <legend>{{ facet.title }}</legend>

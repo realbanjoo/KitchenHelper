@@ -3,16 +3,19 @@
     {% if not item.has_recipe %}
       <p class="notice">{% trans "The recipe was removed, so this cannot be cooked." %}</p>
     {% elif item.short %}
-      <p class="notice">{% trans "Short:" %}
+      {% if item.short|length > 2 %}<details class="short-list"><summary>{% blocktrans count n=item.short|length %}missing {{ n }}{% plural %}missing {{ n }}{% endblocktrans %}</summary>{% endif %}
+      <p class="{% if item.short|length > 2 %}muted{% else %}notice{% endif %}">{% trans "Short:" %}
         {% for s in item.short %}{{ s.label }}{% if s.missing is None %} ({{ s.text|lower }}){% else %} {{ s.text }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
       </p>
+      {% if item.missing_tools %}<p class="muted">{% blocktrans with names=item.missing_tools|join:", " %}Missing tool: {{ names }}{% endblocktrans %}</p>{% endif %}
+      {% if item.short|length > 2 %}</details>{% endif %}
     {% else %}
       <p class="muted">{% trans "Covered by your stock" %}{% if item.from_plan %} {% trans "and your plan" %}{% endif %}</p>
     {% endif %}
     {% for source in item.from_plan %}
       <p class="muted plan-source">{% blocktrans with food=source.label text=source.text maker=source.producer %}{{ food }}: {{ text }} from your plan ({{ maker }}){% endblocktrans %}</p>
     {% endfor %}
-    {% if item.missing_tools %}
+    {% if item.missing_tools and not item.short %}
       <p class="notice">{% blocktrans with names=item.missing_tools|join:", " %}Missing tool: {{ names }}{% endblocktrans %}</p>
     {% endif %}
   {% endif %}
