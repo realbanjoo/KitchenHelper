@@ -12,7 +12,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 MENU_BUTTON = "details.menu > summary"
 THEME_SUMMARY = "details.submenu:has(.theme-form) > summary"
 LANGUAGE_SUMMARY = "details.submenu:has(.lang-form) > summary"
-PAPER_LIGHT = "rgb(241, 236, 255)"  # --paper, light
+PAPER_LIGHT = "rgb(247, 245, 253)"  # --paper, light
 PAPER_DARK = "rgb(19, 25, 56)"  # --paper, dark
 
 

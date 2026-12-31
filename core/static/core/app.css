@@ -3,11 +3,12 @@
    64rem a desktop layout with a side menu. */
 :root {
   /* Colour */
-  --paper: #f1ecff;
+  --paper: #f7f5fd;
   --surface: #ffffff;
   --ink: #2b2350;
-  --muted: #554c88;
-  --line: #d3c9f4;
+  --muted: #5f5789;
+  --field: #8a80b8;
+  --line: #e2dcf3;
   --primary: #5b3df5;
   --on-primary: #ffffff;
   --primary-soft: #e6defd;
@@ -15,7 +16,7 @@
   --danger: #b3361f;
   --on-danger: #ffffff;
   --danger-text: #a52f19;
-  --header: #f1ecff;
+  --header: #ffffff;
   --on-header: #2b2350;
   --badge: #e4dcfa;
   --badge-ink: #3a2f6b;
@@ -27,8 +28,8 @@
   --on-attention: #ffffff;
   --accent: #b33b0a;
   --focus: #4527c9;
+  --shadow: 0 1px 2px rgb(43 35 80 / 6%);
   --shadow-raised: 0 12px 32px rgb(43 35 80 / 18%);
-  --shadow: 8px 8px 20px rgb(160 146 220 / 38%), -6px -6px 16px #fff, inset 0 1px 0 #fff;
   /* Space, shape and type */
   --space-1: 4px;
   --space-2: 8px;
@@ -36,9 +37,9 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --radius-s: 14px;
-  --radius-m: 18px;
-  --radius: 24px;
+  --radius-s: 10px;
+  --radius-m: 12px;
+  --radius: 16px;
   --radius-pill: 999px;
   --gutter: 16px;
   --text-xs: 0.8rem;
@@ -47,8 +48,6 @@
   --text-xl: 1.35rem;
   --text-2xl: 1.75rem;
   --heading-font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, system-ui, sans-serif;
-  --surface-glass: rgb(255 255 255 / 70%);
-  --page-bg: linear-gradient(160deg, #efe9ff 0%, #e1efff 100%);
   color-scheme: light;
 }
 
@@ -60,6 +59,7 @@
     --surface: #1b2250;
     --ink: #eef1ff;
     --muted: #b3bbea;
+    --field: #7280c8;
     --line: #2f3977;
     --primary: #ffb86b;
     --on-primary: #2b1600;
@@ -79,10 +79,8 @@
     --on-attention: #2b1008;
     --accent: #ff8f78;
     --focus: #ffd29b;
+    --shadow: none;
     --shadow-raised: 0 12px 32px rgb(0 0 0 / 50%);
-    --shadow: 8px 8px 18px #0a0e24, -6px -6px 14px #252e64;
-    --surface-glass: rgb(27 34 80 / 72%);
-    --page-bg: linear-gradient(160deg, #131938 0%, #0e2a4a 100%);
     color-scheme: dark;
   }
 }
@@ -92,6 +90,7 @@
   --surface: #1b2250;
   --ink: #eef1ff;
   --muted: #b3bbea;
+  --field: #7280c8;
   --line: #2f3977;
   --primary: #ffb86b;
   --on-primary: #2b1600;
@@ -111,10 +110,8 @@
   --on-attention: #2b1008;
   --accent: #ff8f78;
   --focus: #ffd29b;
+  --shadow: none;
   --shadow-raised: 0 12px 32px rgb(0 0 0 / 50%);
-  --shadow: 8px 8px 18px #0a0e24, -6px -6px 14px #252e64;
-  --surface-glass: rgb(27 34 80 / 72%);
-  --page-bg: linear-gradient(160deg, #131938 0%, #0e2a4a 100%);
   color-scheme: dark;
 }
 
@@ -231,7 +228,7 @@ label { display: grid; gap: var(--space-1); font-weight: 600; }
 input[type="text"], input[type="email"], input[type="password"], input[type="file"],
 input[type="date"], input[type="search"], select, textarea {
   min-height: 48px; width: 100%; padding: var(--space-2) var(--space-3); font: inherit; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--muted); border-radius: var(--radius-m);
+  background: var(--surface); border: 1px solid var(--field); border-radius: var(--radius-m);
 }
 textarea { min-height: 72px; resize: vertical; }
 input[readonly] { background: var(--paper); }
@@ -365,7 +362,7 @@ button.owned { background: var(--primary); color: var(--on-primary); }
 }
 .tab-icon { display: inline-flex; }
 .tab:hover { background: var(--primary-soft); }
-.tab[aria-current="page"] { background: var(--primary-soft); color: var(--link); font-weight: 700; }
+.tab[aria-current="page"] { color: var(--link); font-weight: 700; }
 body:has(.tabs) .container { padding-bottom: 96px; }
 
 /* ---- Recipes ---- */
@@ -416,6 +413,7 @@ body:has(.tabs) .container { padding-bottom: 96px; }
 .recipe-facts dd { margin: 0; font: 700 1.25rem/1.2 var(--heading-font); font-variant-numeric: tabular-nums; }
 .recipe-facts dt { color: var(--muted); font-size: var(--text-xs); line-height: 1.3; }
 .recipe-layout { display: grid; gap: 0; margin-top: var(--space-4); }
+.recipe-layout .section { padding: 0; border: 0; background: none; box-shadow: none; margin-bottom: var(--space-6); }
 
 /* Recipe form: one boxed row per ingredient or tool */
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -440,24 +438,26 @@ body:has(.tabs) .container { padding-bottom: 96px; }
   .tabs-inner { max-width: none; grid-template-columns: repeat(5, max-content); gap: var(--space-1); padding: 0 0 var(--space-2); }
   .tab { flex-direction: row; gap: var(--space-2); min-height: 44px; margin: 0; padding: 0 var(--space-4); font-size: 1rem; }
   .card-grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  .tab[aria-current="page"] { background: var(--primary-soft); }
   .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .form-grid .wide { grid-column: 1 / -1; }
   .recipe-layout { grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 }
 
-/* ---- Desktop: a side menu replaces the tabs ---- */
+/* ---- Desktop: a side menu joined to the page replaces the tabs, and the page has a readable width ---- */
 @media (min-width: 64rem) {
-  body:has(.tabs) .layout {
-    max-width: 72rem; display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--space-8);
-  }
+  .wrap, body:has(.tabs) .layout { max-width: none; }
+  .wrap { padding: 0 var(--space-6); }
+  body:has(.tabs) .layout { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); padding: 0; }
+  body:has(.tabs) .container { width: 100%; max-width: 88rem; margin: 0 auto; padding: var(--space-6) var(--space-8) var(--space-8); }
   .tabs {
-    position: sticky; top: var(--space-4); align-self: start; margin-top: var(--space-6); border: 0;
-    padding: var(--space-4) var(--space-2); border-radius: var(--radius);
+    position: sticky; top: 0; align-self: start; height: calc(100dvh - 57px); padding: var(--space-6) var(--space-3); overflow-y: auto;
+    background: var(--surface); border: 0; border-right: 1px solid var(--line);
   }
-  .tabs-title { display: block; margin: 0 0 var(--space-3); padding: 0 var(--space-3); font: 700 var(--text-l)/1.3 var(--heading-font); overflow-wrap: anywhere; }
+  .tabs-title { display: block; margin: 0 0 var(--space-3); padding: 0 var(--space-3); color: var(--muted); font-size: var(--text-s); font-weight: 700; overflow-wrap: anywhere; }
   .tabs-inner { grid-template-columns: 1fr; gap: var(--space-1); padding: 0; }
-  .tab { justify-content: flex-start; gap: var(--space-3); }
-  .recipe-aside { position: sticky; top: var(--space-4); }
+  .tab { justify-content: flex-start; gap: var(--space-3); padding: 0 var(--space-3); }
+  .recipe-aside { position: sticky; top: var(--space-6); }
 }
 
 /* ---- Plan ---- */
@@ -590,13 +590,10 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
 @media (max-height: 30rem) { .commit-bar { position: static; } }
 
 
-/* ---- Wide screens: the layout below 64rem is untouched; everything here starts at 64rem ---- */
+/* ---- Wide screens: everything here starts at 64rem ---- */
 @media (min-width: 64rem) {
-  /* From here on the app fills the screen: no centred column, only the normal gutter */
-  .wrap, body:has(.tabs) .layout { max-width: none; }
-
   /* Recipe: the facts sit beside the name and the actions */
-  .recipe-hero { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-6); margin-bottom: var(--space-4); padding: var(--space-4) var(--space-6); background: var(--primary-soft); border-radius: var(--radius); }
+  .recipe-hero { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-6); margin-bottom: var(--space-4); }
   .recipe-hero .food-icon { grid-row: 1 / span 3; width: 6rem; height: 6rem; }
   .recipe-hero > :not(.food-icon) { grid-column: 2; }
   .recipe-hero > .recipe-facts { display: flex; gap: var(--space-6); grid-column: 3; grid-row: 1 / span 3; margin: 0; padding: 0; border: 0; }
@@ -624,29 +621,8 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
 }
 #own-items { margin-top: var(--space-4); }
 
-/* ---- Frosted Clay (ADR-free design note: docs/design-direction.md section 4) ----
-   Clay: raised cards with a light and a dark shadow. Glass: translucent surfaces over a soft
-   gradient, only where backdrop-filter works; everywhere else the solid --surface shows. Text always
-   sits on a surface that passes contrast (the glass colours are 70% opaque or more). */
-body { background-color: var(--paper); background-image: var(--page-bg); background-attachment: fixed; }
-.food-icon { pointer-events: none; width: 2.25rem; height: 2.25rem; flex: none; vertical-align: middle; margin-right: var(--space-2); filter: drop-shadow(0 3px 3px rgb(43 35 80 / 25%)); }
+/* ---- Food pictures and the header menu ---- */
+.food-icon { pointer-events: none; width: 2.25rem; height: 2.25rem; flex: none; vertical-align: middle; margin-right: var(--space-2); }
 .stock-name, .own-check { display: flex; align-items: center; }
-/* The header holds the menu: its stacking context must sit above the cards' blurred layers, and the open
-   menu stays solid so page text never shows through it. */
-.site-header { position: relative; z-index: 6; }
-.card, .section, .tabs, .site-header, .menu-panel { border-color: transparent; }
-.button { box-shadow: 3px 3px 9px rgb(91 61 245 / 35%), inset -2px -3px 5px rgb(0 0 0 / 18%), inset 2px 2px 4px rgb(255 255 255 / 30%); }
-.button.secondary, .button.quiet, button.quiet, button.secondary { box-shadow: none; }
-.chip, .badge { border-color: transparent; }
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .card, .section, .tabs, .site-header {
-    background: var(--surface-glass); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-  }
-}
-/* The stock list scrolls inside its pane and its rows are clicked through an overlay link: no blur or
-   motion there, which also keeps hit-testing exact. */
-.card.stock-row { -webkit-backdrop-filter: none; backdrop-filter: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .shop-row, .own-item { animation: kh-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-  @keyframes kh-rise { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
-}
+.site-header { position: relative; z-index: 6; } /* its open menu sits above the page */
+.menu-panel { box-shadow: var(--shadow-raised); }

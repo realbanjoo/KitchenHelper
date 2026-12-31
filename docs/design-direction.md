@@ -96,7 +96,7 @@ Add to `:root`: a spacing scale (`--space-1: 4px`, `2: 8px`, `3: 12px`, `4: 16px
 |---|---|
 | Phone, under 48 rem | One column, tabs at the bottom |
 | Tablet, 48 rem and up | Content width 56 rem, tabs in a row under the header, two columns of cards |
-| Desktop, 64 rem and up | No width cap: header and page fill the screen, with only the 16 px gutter at the edges. Side menu with an icon per tab, 13 rem. Recipe cards in a denser grid |
+| Desktop, 64 rem and up | The header fills the screen. A side menu with an icon per tab, 13.5 rem, is joined to the left edge at full height; the page beside it is at most 88 rem wide. Recipe cards in a denser grid |
 | Wide desktop, 80 rem and up | Stock and Plan add a right column ("Use soon") |
 
 - **The list comes first (all sizes).** A list page opens with one line (title left, actions right), then the search field with one Filters button, then the list. The filter panel is closed on every screen and opens as a sheet from the bottom on a phone and as a drawer on the right from 48 rem. "Clear filters" sits next to the count. Styles: `core/static/core/lists.css`; the search field and button: `core/_table_toolbar.html` (the field belongs to the panel's form through `form="stock-filters"`); the panel: `core/_table_panel.html`. Without JavaScript the panel stays open above the table as a plain GET form.
@@ -133,7 +133,9 @@ Decisions from the review, so the next change follows them:
 - Field errors are linked to their input with `aria-describedby` (Django adds it, and the error list carries the matching id). A test covers the recipe form. The shared "expires …: …" line is one translatable string, so French can put a space before the colon.
 
 
-## 4. Frosted Clay (current look)
+## 4. Frosted Clay (replaced by section 5)
+
+Kept for the colours, the themes, the heading font and the food icons, which still apply. The gradient page, the glass, the clay shadows and the card motion are gone.
 
 Chosen from the round 2 exploration (Frosted Clay, with Dark Clay Night as its dark theme). It replaces the warm paper and green of sections 1 to 3.
 
@@ -142,3 +144,14 @@ Chosen from the round 2 exploration (Frosted Clay, with Dark Clay Night as its d
 - **Motion:** cards rise in with a small spring, hover lifts. All of it is inside `prefers-reduced-motion: no-preference`.
 - **Type:** the heading font is the system rounded face (`ui-rounded`), so there is still no external font.
 - **Food icons:** every food has a picture on Stock, Use soon, Groceries (including your own items) and recipe ingredients. See "Food icons" in `docs/development.md`. Icons are decorative (`alt=""`): the name is always printed next to them.
+
+## 5. White lists on a pale page (current look)
+
+From the design proposal in PR 85. It keeps the colours, themes, font and food icons of section 4 and drops the effects, so that the content is what stands out.
+
+- **Flat.** White surfaces (`--surface`) on a plain pale page (`--paper`), separated by thin lines (`--line`). No gradient, no glass, no rising cards. `--shadow` is a hairline; `--shadow-raised` is only for what floats (menus, the filter sheet).
+- **Smaller radii:** `--radius` 16 px, `--radius-m` 12 px, `--radius-s` 10 px.
+- **Colour means something.** Orange and red pills are only for expiring soon and expired. One filled button per page; the actions in a row are plain text.
+- **Form fields** have their own edge colour, `--field`, at least 3:1 against the surface (a test checks it), because `--line` is too light to show where a field is.
+- **Recipe page:** the sections are plain, without a card around each.
+- **Stand-alone pages:** `offline.html` and `500.html` carry the same page colour by hand; change them with `--paper`, together with `theme-color` in `core/base.html`.
