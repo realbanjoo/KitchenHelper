@@ -23,7 +23,7 @@ MAX_SEARCH_LENGTH = 100
 class RecipePageView(HouseholdPageView):
     """Shared helpers for the household's recipe pages."""
 
-    active_tab = "more"  # Recipes are reached from the More page
+    active_tab = "recipes"
     url_namespace = "recipes"
 
     def visible_recipe(self, recipe_id: int) -> Recipe:

@@ -26,6 +26,12 @@ class RecipeRow:
     recipe: Recipe
     label: str
     mine: bool
+    icon: str = ""
+
+    @property
+    def minutes(self) -> int:
+        """Preparation and cooking together; 0 when neither is known."""
+        return (self.recipe.prep_minutes or 0) + (self.recipe.cook_minutes or 0)
 
 
 @dataclass(frozen=True)
@@ -74,7 +80,7 @@ def recipes_for_household(
     One database query; the search ignores case, accents and language (the lists are small).
     """
     lang = language if language is not None else translation.get_language()
-    recipes = Recipe.objects.filter(visible(household))
+    recipes = Recipe.objects.filter(visible(household)).select_related("output_food")
     if scope == "mine":
         recipes = recipes.filter(household=household)
     elif scope == "catalog":
@@ -88,7 +94,8 @@ def recipes_for_household(
             and wanted not in normalize(recipe.name_fr)
         ):
             continue
-        rows.append(RecipeRow(recipe, recipe.name_for(lang), not recipe.is_catalog))
+        icon = icon_for_food(recipe.output_food)
+        rows.append(RecipeRow(recipe, recipe.name_for(lang), not recipe.is_catalog, icon))
     rows.sort(key=lambda row: normalize(row.label))
     return rows
 
