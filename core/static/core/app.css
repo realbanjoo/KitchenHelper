@@ -592,11 +592,9 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
 
 /* ---- Wide screens: everything here starts at 64rem ---- */
 @media (min-width: 64rem) {
-  /* Recipe: the facts sit beside the name and the actions */
-  .recipe-hero { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-6); margin-bottom: var(--space-4); }
+  .recipe-hero { column-gap: var(--space-6); margin-bottom: var(--space-4); }
   .recipe-hero .food-icon { grid-row: 1 / span 3; width: 6rem; height: 6rem; }
   .recipe-hero > :not(.food-icon) { grid-column: 2; }
-  .recipe-hero > .recipe-facts { display: flex; gap: var(--space-6); grid-column: 3; grid-row: 1 / span 3; margin: 0; padding: 0; border: 0; }
 
   /* Recipes: more cards per row */
   .container > .card-grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
@@ -605,6 +603,11 @@ body:has(.commit-bar) .container { padding-bottom: 9rem; }
   .container > form.stack:not(.recipe-form):not(.shop-form):not(.cook-form) {
     padding: var(--space-6); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   }
+}
+/* From 80rem there is room for the facts beside the name; below that a long name would be squeezed */
+@media (min-width: 80rem) {
+  .recipe-hero { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .recipe-hero > .recipe-facts { display: flex; gap: var(--space-6); grid-column: 3; grid-row: 1 / span 3; margin: 0; padding: 0; border: 0; }
 }
 /* History and stock rows: a little air between the badge and the name */
 .stock-row-head .badge, .day-heading + .card .badge { margin-right: var(--space-1); }

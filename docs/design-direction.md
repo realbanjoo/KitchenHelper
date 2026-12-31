@@ -107,7 +107,7 @@ Add to `:root`: a spacing scale (`--space-1: 4px`, `2: 8px`, `3: 12px`, `4: 16px
 - **On a phone a stock row is one or two lines** (name, quantity, expiry, place). A tap opens it: − and +, Use, Cook, Move, Edit, Throw away; one row is open at a time. Known gap: with a keyboard, − / + and Use come before the row's toggle, because the columns keep the desktop order. Offline, a tap is saved by the service worker and the "Waiting" mark stays visible when the row closes.
 - **Recipes are a tab** (as decided for Phase 5 in the PRD). Every tab has an icon on every screen: above the name on a phone, beside it from 48 rem.
 - **Recipe list:** one compact row per recipe with the picture of the food it makes, its name and the total time. The picture stays small on purpose: many recipes share one, so large picture cards would say little.
-- **Recipe page:** the picture and the name, the facts strip (preparation, cooking, keeps, number of ingredients) on every screen, ingredients and tools left (sticky from 64 rem), numbered steps right.
+- **Recipe page:** the picture and the name, the facts strip (preparation, cooking, keeps, number of ingredients) on every screen, under the name and beside it only from 80 rem, ingredients and tools left (sticky from 64 rem), numbered steps right.
 
 ## 4. Suggested order
 

@@ -92,6 +92,8 @@
 .stock-tr .expiry-expired { background: var(--expired); color: var(--expired-ink); }
 .stock-table .stepper { gap: 0; border: 0; background: none; overflow: visible; }
 .stock-table .stepper form { margin: 0; }
+.stock-table .stepper form.is-waiting ~ form.is-waiting .waiting-badge { display: none; } /* − and + wait together: one mark is enough */
+.stock-table .stepper .waiting-badge { margin-right: var(--space-2); }
 .stock-table .qty-text { min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 /* 44px to touch, 32px to look at */
 .stock-table .step-button {

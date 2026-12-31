@@ -315,5 +315,16 @@ def test_a_step_waiting_to_be_sent_shows_on_a_closed_phone_row(
     page.get_by_role("button", name="Add more: Milk").click()
     expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
     expect(page.locator(".row-menu[open]")).to_have_count(0)
-    expect(page.locator(".stock-tr .waiting-badge")).to_be_visible()
+    marks = page.locator(".stock-tr .waiting-badge:visible")
+    expect(marks).to_have_count(1)  # − and + wait together, but one mark is enough
+    for width in (390, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        sizes = page.evaluate(
+            "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+        )
+        assert sizes[0] <= sizes[1], width
+        name = page.locator(".stock-tr .cell-name").bounding_box()
+        mark = marks.bounding_box()
+        assert name is not None and mark is not None
+        assert name["width"] > 40 and mark["x"] + mark["width"] <= width
     kitchen.context.close()
