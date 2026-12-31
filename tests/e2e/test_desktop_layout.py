@@ -118,7 +118,7 @@ def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
         page = open_page(browser, settings, session, base, width)
         for path in ("stock", "plan"):
             page.goto(f"{base}/h/{household.pk}/{path}/")
-            expect(page.locator(".tab-icon").first).to_be_hidden()
+            expect(page.locator(".tab-icon").first).to_be_visible()
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
             ), (width, path)
@@ -242,3 +242,27 @@ def test_the_plan_table_filters_in_place_without_reloading_the_page(
     assert page.evaluate("window.sameDocument") is True  # swapped in place, no page load
     page.get_by_role("link", name="Clear filters").click()
     expect(page.locator(".table-count")).to_have_text("2 of 2 items")
+
+
+def test_a_long_recipe_name_is_not_squeezed_by_the_facts(
+    browser: Browser, live_server: Any, settings: Any
+) -> None:
+    household, session, base = make_household(live_server, settings)
+    recipe = recipe_services.create_recipe(
+        actor=get_user_model().objects.get(),
+        household=household,
+        data=RecipeInput(
+            "Sunday pancakes with a rather long name to test wrapping",
+            4,
+            10,
+            20,
+            2,
+            (IngredientInput("Milk", Decimal(500)),),
+            (StepInput("Whisk"),),
+            (),
+        ),
+    )
+    for width in (1024, 1100, 1280, 1440):
+        page = open_page(browser, settings, session, base, width)
+        page.goto(f"{base}/h/{household.pk}/recipes/{recipe.pk}/")
+        assert box(page, ".recipe-hero .page-head")["width"] > 400, width

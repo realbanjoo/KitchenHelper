@@ -92,6 +92,8 @@
 .stock-tr .expiry-expired { background: var(--expired); color: var(--expired-ink); }
 .stock-table .stepper { gap: 0; border: 0; background: none; overflow: visible; }
 .stock-table .stepper form { margin: 0; }
+.stock-table .stepper form.is-waiting ~ form.is-waiting .waiting-badge { display: none; } /* − and + wait together: one mark is enough */
+.stock-table .stepper .waiting-badge { margin-right: var(--space-2); }
 .stock-table .qty-text { min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 /* 44px to touch, 32px to look at */
 .stock-table .step-button {
@@ -212,7 +214,7 @@ dialog.stock-panel {
 }
 
 /* ---- Groceries: tick, name, how much. Where it goes shows once it is ticked. ---- */
-.shop-form .section { padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.shop-form .section { padding: 0; border: 0; background: none; box-shadow: none; }
 .shop-form h3 { margin: var(--space-4) 0 var(--space-2); text-transform: none; letter-spacing: 0; }
 .shop-form .section > h2 { margin: 0 0 var(--space-2); }
 .shop-form { gap: var(--space-3); }

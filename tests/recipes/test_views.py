@@ -8,7 +8,7 @@ from django.test import Client
 from django.urls import reverse
 
 from inventory import tools as inventory_tools
-from recipes import services, validation
+from recipes import queries, services, validation
 from recipes.models import Recipe
 from recipes.services import IngredientInput, RecipeInput, StepInput, ToolInput
 from tests.helpers import app_urls, recipe_output
@@ -126,6 +126,19 @@ def test_the_list_has_friendly_empty_states(client: Client, ana: Any, household:
 # --- The detail ------------------------------------------------------------------------------
 
 
+def test_the_list_shows_a_picture_and_the_total_time_with_one_query_for_the_recipes(
+    client: Client, ana: Any, household: Any, django_assert_num_queries: Any
+) -> None:
+    make(ana, household)  # 10 minutes of preparation, 30 of cooking
+    client.force_login(ana)
+    page = client.get(url("list", household)).content.decode()
+    row = page.split('<div class="card-grid recipe-list"')[1].split("</a>")[0]
+    assert 'class="food-icon"' in row and "40 min" in row
+    with django_assert_num_queries(1):
+        rows = queries.recipes_for_household(household)
+        assert all(found.icon for found in rows)
+
+
 def test_the_detail_shows_amounts_steps_times_and_keeps_days(
     client: Client, ana: Any, household: Any
 ) -> None:
@@ -135,7 +148,7 @@ def test_the_detail_shows_amounts_steps_times_and_keeps_days(
     assert "400 g" in page and "Wheat flour" in page
     assert "1 pinch" in page and "Salt" in page
     assert "Mix the flour." in page and "Bake it." in page
-    assert "10 min" in page and "30 min" in page and "2 days" in page
+    assert "<dd>10</dd>" in page and "<dd>30</dd>" in page and "<dd>2</dd>" in page
 
 
 def test_the_servings_link_scale_the_amounts_and_odd_values_are_ignored(
@@ -273,16 +286,14 @@ def test_the_detail_says_what_the_recipe_makes_scaled_to_the_servings(
     assert "Makes 8 portions" in client.get(base + "?servings=8").content.decode()
 
 
-def test_the_detail_has_a_facts_strip_for_wide_screens(
-    client: Client, ana: Any, household: Any
-) -> None:
+def test_the_detail_has_a_facts_strip(client: Client, ana: Any, household: Any) -> None:
     recipe = make(ana, household)
     client.force_login(ana)
     page = client.get(url("detail", household, recipe_id=recipe.pk)).content.decode()
     strip = page.split('<dl class="recipe-facts">')[1].split("</dl>")[0]
-    assert "<dd>10</dd><dt>Preparation (min)</dt>" in strip
-    assert "<dd>30</dd><dt>Cooking (min)</dt>" in strip
-    assert "<dd>2</dd><dt>Keeps (days)</dt>" in strip
+    assert "<dt>Preparation (min)</dt><dd>10</dd>" in strip
+    assert "<dt>Cooking (min)</dt><dd>30</dd>" in strip
+    assert "<dt>Keeps (days)</dt><dd>2</dd>" in strip
     assert "<dt>Ingredients</dt>" in strip
 
 

@@ -1,4 +1,4 @@
-"""Tests for the household section tabs (Stock, Plan, Groceries, More)."""
+"""Tests for the household section tabs (Stock, Plan, Groceries, Recipes, More)."""
 
 import re
 from typing import Any
@@ -28,7 +28,7 @@ def current_tab(page: str) -> str | None:
         ("inventory:stock", "Stock"),
         ("inventory:add", "Stock"),
         ("inventory:history", "Stock"),
-        ("recipes:list", "More"),
+        ("recipes:list", "Recipes"),
         ("plans:plan", "Plan"),
         ("groceries:list", "Groceries"),
         ("households:more", "More"),
@@ -52,14 +52,14 @@ def test_household_pages_show_the_tabs_with_the_right_one_current(
         assert f'href="{hh(target, household)}"' in page
 
 
-def test_recipes_are_reached_through_the_more_page_not_the_bar(
+def test_recipes_have_their_own_tab_and_are_not_repeated_on_the_more_page(
     client: Client, ana: Any, household: Any
 ) -> None:
     client.force_login(ana)
     bar = client.get(hh("inventory:stock", household)).content.decode()
-    assert f'class="tab" href="{hh("recipes:list", household)}"' not in bar
+    assert f'class="tab" href="{hh("recipes:list", household)}"' in bar
     more = client.get(hh("households:more", household)).content.decode()
-    assert f'href="{hh("recipes:list", household)}"' in more
+    assert f'class="card card-link" href="{hh("recipes:list", household)}"' not in more
 
 
 def test_tools_and_members_are_reached_through_the_more_tab(

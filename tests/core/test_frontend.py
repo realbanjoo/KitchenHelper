@@ -203,6 +203,13 @@ def test_the_focus_ring_is_visible_on_every_surface(theme: str) -> None:
     assert _contrast(tokens["focus"], tokens["surface"]) >= 3
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_edge_of_a_field_is_visible(theme: str) -> None:
+    tokens = _themes()[theme]
+    assert _contrast(tokens["field"], tokens["surface"]) >= 3
+
+
 STYLESHEETS = (CSS, STATIC / "lists.css")
 CSS_TEXT = "\n".join(sheet.read_text(encoding="utf-8") for sheet in STYLESHEETS)
 
