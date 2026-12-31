@@ -1,11 +1,11 @@
-{% load i18n %}
+{% load i18n food_icons %}
 <tr class="stock-tr{% if item.short or not item.has_recipe %} is-soon{% endif %}" data-item="{{ item.entry.pk }}">
   <th scope="row" class="cell-name">
-    <span class="stock-name">{{ item.entry.title }}</span>
+    <span class="stock-name">{% if item.entry.recipe %}{% food_icon item.entry.recipe.output_food %}{% else %}{% food_icon %}{% endif %}{{ item.entry.title }}</span>
     {% if item.entry.note %}<span class="stock-meta">{{ item.entry.note }}</span>{% endif %}
     {% include "plans/_item_status.html" %}
   </th>
-  <td class="cell-kind"><span class="badge">{{ item.kind_label }}</span></td>
+  <td class="cell-kind">{% if panel.group != "kind" %}<span class="badge">{{ item.kind_label }}</span>{% endif %}</td>
   <td class="cell-portions">{{ item.portions_text }}</td>
   <td class="cell-actions">
     {% trans "Cooked" as t_cooked %}{% trans "Edit" as t_edit %}{% trans "Remove" as t_remove %}{% trans "More" as t_more %}

@@ -1074,12 +1074,9 @@ msgstr "Votre stock couvre votre planning."
 msgid "Go to the plan"
 msgstr "Aller au planning"
 
-msgid ""
-"Worked out from your plan and your stock, so it is always up to date. Tick "
-"what you bought, change it if needed, then save."
+msgid "From your plan and your stock. Tick what you bought, then save."
 msgstr ""
-"Calculée à partir de votre planning et de votre stock, elle est donc "
-"toujours à jour. Cochez ce que vous avez acheté, modifiez si besoin, puis "
+"D'après votre planning et votre stock. Cochez ce que vous avez acheté, puis "
 "enregistrez."
 
 #, python-format
@@ -2652,6 +2649,9 @@ msgid "Show %(n)s more"
 msgid_plural "Show %(n)s more"
 msgstr[0] "Afficher %(n)s de plus"
 msgstr[1] "Afficher %(n)s de plus"
+
+msgid "Recipe ideas"
+msgstr "Idées de recettes"
 
 msgid "Ideas"
 msgstr "Idées"

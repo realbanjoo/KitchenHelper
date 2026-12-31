@@ -2,32 +2,38 @@
 {% load i18n static %}
 {% block title %}{% trans "Plan" %} · {{ household.name }} · KitchenHelper{% endblock %}
 {% block content %}
-  <h1>{% trans "Plan" %}</h1>
-  <div class="actions">
-    <a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a>
+  <div class="page-top">
+    <h1>{% trans "Plan" %}</h1>
+    <div class="actions">
+      <a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% include "core/_icon.html" with name="plus" %}{% trans "Add to the plan" %}</a>
+    </div>
   </div>
 
+  <div class="page-columns{% if use_soon %} has-rail{% endif %}">
   {% if use_soon %}{% include "suggestions/_use_soon.html" %}{% endif %}
 
   {% if counts.total %}
-    <p class="muted">{% trans "Items take from your stock in the order they were added." %} <a href="{% url 'groceries:list' household_id=household.pk %}">{% trans "See what to buy" %}</a></p>
+    <div class="page-main">
+    <p class="tip">{% trans "Items take from your stock in the order they were added." %} <a href="{% url 'groceries:list' household_id=household.pk %}">{% trans "See what to buy" %}</a></p>
     <div class="stock-layout" data-stock-table>
-      <div class="stock-toolbar">
-        <button type="button" class="button secondary stock-filters-button" data-open-filters hidden aria-controls="stock-panel">{% trans "Filters" %}</button>
-      </div>
+      {% include "core/_table_toolbar.html" %}
       {% url 'plans:plan' household_id=household.pk as panel_action %}{% include "core/_table_panel.html" %}
       <div class="stock-main" data-overlay="plan" data-overlay-label="{% trans 'Not sent yet' %}">
         {% include "plans/_plan_table.html" %}
       </div>
     </div>
+    </div>
   {% else %}
+    <div class="page-main">
     <div class="stock-main" data-overlay="plan" data-overlay-label="{% trans 'Not sent yet' %}"></div>
     <div class="empty-state">
       <h2>{% trans "Nothing planned yet" %}</h2>
       <p>{% trans "Add what you intend to cook and for how many portions. The plan shows what your stock does not cover." %}</p>
       <p><a class="button" href="{% url 'plans:add' household_id=household.pk %}">{% trans "Add to the plan" %}</a></p>
     </div>
+    </div>
   {% endif %}
+  </div>
 
   {% if plan.recently_done %}
     <details class="section recently-done">

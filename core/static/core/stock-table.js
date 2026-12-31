@@ -1,12 +1,12 @@
 /* The stock table. Every part works without this file: the panel is a plain GET form and the
  * − and + buttons are plain POST forms. The script only avoids full page loads (filters and
- * steps swap the table in place, scroll stays) and turns the panel into a sheet on small screens. */
+ * steps swap the table in place, scroll stays), turns the panel into a sheet and lets a tap on a
+ * row open its actions. */
 (function () {
   var root = document.querySelector('[data-stock-table]');
   if (!root) { return; }
   var panel = root.querySelector('#stock-panel');
   var form = root.querySelector('#stock-filters');
-  var wide = window.matchMedia('(min-width: 64rem)');
   // data-manual-apply: the panel only applies on its "Show N items" button (a plain page load),
   // because the page holds a form with unsaved ticks that a live swap would wipe.
   var manual = root.hasAttribute('data-manual-apply');
@@ -19,11 +19,12 @@
   if (panel && panel.showModal) {
     root.classList.add('has-sheet');
     var open = root.querySelector('[data-open-filters]');
-    var close = root.querySelector('[data-close-filters]');
+    var close = root.querySelector('[data-close-filters]');  // replaced by each swap: see the click below
     if (open) { open.hidden = false; open.addEventListener('click', function () { panel.showModal(); }); }
-    if (close) { close.hidden = false; close.addEventListener('click', function () { panel.close(); }); }
-    panel.addEventListener('click', function (event) { if (event.target === panel) { panel.close(); } });
-    wide.addEventListener('change', function () { if (wide.matches && panel.open) { panel.close(); } });
+    if (close) { close.hidden = false; }
+    panel.addEventListener('click', function (event) {
+      if (event.target === panel || event.target.closest('[data-close-filters]')) { panel.close(); }
+    });
   }
 
   // ---- Remember the density -----------------------------------------------------------------
@@ -56,16 +57,31 @@
     if (!main || !current) { return false; }
     var scroll = window.scrollY;
     var focused = document.activeElement && document.activeElement.id;
+    var openRow = current.querySelector('.stock-tr:has(.row-menu[open])');
+    var openItem = openRow && openRow.getAttribute('data-item');
     current.innerHTML = main.innerHTML;
+    if (openItem) {  // the row being changed stays open
+      var again = current.querySelector('.stock-tr[data-item="' + openItem + '"] .row-menu');
+      if (again) { again.open = true; }
+    }
     var fresh = doc.querySelector('#stock-filters');
     if (fresh && form) {
-      // Counts and checked boxes come from the server; keep what the user is typing.
-      var typed = form.querySelector('#stock-q');
-      var kept = typed ? typed.value : '';
+      // Counts and checked boxes come from the server; the search field is outside and stays as typed.
+      var active = form.contains(document.activeElement) ? document.activeElement : null;
+      var top = panel ? panel.scrollTop : 0;
       form.innerHTML = fresh.innerHTML;
-      var q = form.querySelector('#stock-q');
-      if (q) { q.value = kept; }
+      if (panel) { panel.scrollTop = top; }
+      if (active && active.name) {  // the box just ticked keeps the keyboard focus
+        form.querySelectorAll('input[name="' + active.name + '"]').forEach(function (box) {
+          if (box.value === active.value) { box.focus({ preventScroll: true }); }
+        });
+      }
+      var shut = form.querySelector('[data-close-filters]');
+      if (shut) { shut.hidden = false; }
     }
+    var button = root.querySelector('[data-open-filters]');
+    var freshButton = doc.querySelector('[data-open-filters]');
+    if (button && freshButton) { button.className = freshButton.className; }
     if (focused) { var back = document.getElementById(focused); if (back) { back.focus(); } }
     window.scrollTo(0, scroll);
     if (address) { history.replaceState(null, '', address); }
@@ -102,6 +118,33 @@
       timer = setTimeout(apply, 300);
     });
   }
+
+  // ---- Quick filters above the table: each one ticks its box in the panel ---------------------
+  root.addEventListener('click', function (event) {
+    var chip = event.target.closest && event.target.closest('[data-facet-chip]');
+    if (!chip || !form) { return; }
+    var name = chip.getAttribute('data-facet-chip');
+    form.querySelectorAll('input[name="' + name + '"]').forEach(function (box) {
+      if (box.value === chip.value) { box.checked = !box.checked; }
+    });
+    apply();
+  });
+
+  // ---- One row open at a time; a tap elsewhere or Escape closes it ----------------------------
+  function closeRows(except) {
+    root.querySelectorAll('.row-menu[open]').forEach(function (menu) { if (menu !== except) { menu.open = false; } });
+  }
+  root.addEventListener('toggle', function (event) {
+    if (event.target.open && event.target.matches('.row-menu')) { closeRows(event.target); }
+  }, true);
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest || !event.target.closest('.stock-tr')) { closeRows(null); }
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') { return; }
+    var menu = root.querySelector('.row-menu[open]');
+    if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
 
   // ---- − and + : send the form, then refresh the table -------------------------------------
   function uuid() {

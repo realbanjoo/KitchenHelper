@@ -181,6 +181,7 @@ def _ideas(
     candidates = list(
         Recipe.objects.filter(recipe_queries.visible(household))
         .filter(uses_it)
+        .select_related("output_food")  # the card shows the recipe's picture
         .exclude(pk__in=planned_recipes)
         .distinct()
     )

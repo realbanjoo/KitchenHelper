@@ -52,7 +52,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     page.get_by_role("link", name="New household").click()
     page.fill('input[name="name"]', "Flat 4B")
     enter(page, 'input[name="name"]')
-    expect(page.get_by_role("heading", name="Flat 4B")).to_be_visible()
+    expect(page.locator(".eyebrow", has_text="Flat 4B")).to_be_visible()
     page.goto(f"{live_server.url}/households/")
     page.get_by_role("link", name="Casa Dupont").click()
 
@@ -68,6 +68,7 @@ def test_enter_triggers_the_main_action_in_every_form(browser: Browser, live_ser
     expect(page.get_by_text("750 g", exact=True).first).to_be_visible()
 
     # Use: Enter means "Use" (the typed amount), not "Use all".
+    enter(page, '[aria-label="More Wheat flour"]')  # the row opens its actions
     page.get_by_role("link", name="Use Wheat flour").click()
     page.fill('input[name="amount"]', "50")
     enter(page, 'input[name="amount"]')

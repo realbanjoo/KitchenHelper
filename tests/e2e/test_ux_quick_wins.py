@@ -7,6 +7,7 @@ import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client
+from django.utils import timezone
 from playwright.sync_api import Browser, Page, expect
 
 from catalog.models import Food
@@ -108,12 +109,10 @@ def test_the_menu_closes_on_an_outside_tap_and_on_escape(
     assert focused == "SUMMARY"
 
 
-def test_stock_cards_keep_move_edit_and_throw_away_under_more(
-    browser: Browser, live_server: Any
-) -> None:
+def test_a_stock_row_shows_its_actions_on_a_tap(browser: Browser, live_server: Any) -> None:
     page, household, base = kitchen(browser, live_server, 390, 844)
     page.goto(f"{base}/h/{household.pk}/stock/")
-    expect(page.get_by_role("link", name="Use Milk")).to_be_visible()
+    expect(page.get_by_role("link", name="Use Milk")).to_be_hidden()
     expect(page.get_by_role("link", name="Throw away")).to_be_hidden()
     page.locator("details.more-actions summary").first.click()
     expect(page.get_by_role("link", name="Throw away")).to_be_visible()
@@ -156,3 +155,35 @@ def test_add_a_food_row_clones_the_last_row_and_saves_it(
 
     recipe = Recipe.objects.get(name_en="Milk soup")
     assert recipe.ingredients.count() == 1
+
+
+def test_a_suggested_amount_is_never_cut_off_on_a_phone(browser: Browser, live_server: Any) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    for width in (390, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.goto(f"{base}/h/{household.pk}/groceries/")
+        amount = page.locator('input[name^="amount_"]').first
+        for value in ("1000", "10000"):
+            amount.fill(value)
+            assert amount.evaluate("el => el.scrollWidth <= el.clientWidth"), (width, value)
+
+
+def test_a_place_chip_keeps_the_focus_when_the_list_is_swapped(
+    browser: Browser, live_server: Any
+) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    page.goto(f"{base}/h/{household.pk}/stock/")
+    chip = page.get_by_role("group", name="Place").get_by_role("button", name="Fridge")
+    chip.focus()
+    page.keyboard.press("Enter")
+    expect(chip).to_have_attribute("aria-pressed", "true")
+    expect(chip).to_be_focused()
+
+
+def test_the_phone_stock_page_links_to_the_recipe_ideas(browser: Browser, live_server: Any) -> None:
+    page, household, base = kitchen(browser, live_server, 390, 844)
+    PlanEntry.objects.all().delete()  # a planned recipe is not an idea
+    StockItem.objects.update(expiry_date=timezone.localdate())
+    page.goto(f"{base}/h/{household.pk}/stock/")
+    page.get_by_role("link", name="Recipe ideas").click()
+    expect(page.get_by_role("link", name="Crepes", exact=True)).to_be_visible()

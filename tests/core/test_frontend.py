@@ -9,7 +9,8 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-CSS = Path(__file__).resolve().parents[2] / "core" / "static" / "core" / "app.css"
+STATIC = Path(__file__).resolve().parents[2] / "core" / "static" / "core"
+CSS = STATIC / "app.css"  # the tokens and the shared parts
 
 
 # --- Page frame ----------
@@ -202,7 +203,8 @@ def test_the_focus_ring_is_visible_on_every_surface(theme: str) -> None:
     assert _contrast(tokens["focus"], tokens["surface"]) >= 3
 
 
-CSS_TEXT = CSS.read_text(encoding="utf-8")
+STYLESHEETS = (CSS, STATIC / "lists.css")
+CSS_TEXT = "\n".join(sheet.read_text(encoding="utf-8") for sheet in STYLESHEETS)
 
 
 @pytest.mark.unit
@@ -216,3 +218,9 @@ def test_every_colour_variable_the_stylesheet_uses_is_defined() -> None:
 def test_transitions_name_their_properties_and_there_is_a_wide_screen_layout() -> None:
     assert "transition: all" not in CSS_TEXT and "transition-property: all" not in CSS_TEXT
     assert "@media (min-width: 48rem)" in CSS_TEXT and "@media (min-width: 64rem)" in CSS_TEXT
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("sheet", STYLESHEETS, ids=lambda sheet: sheet.name)
+def test_every_stylesheet_stays_under_800_lines(sheet: Path) -> None:
+    assert len(sheet.read_text(encoding="utf-8").splitlines()) < 800

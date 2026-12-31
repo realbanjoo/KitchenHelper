@@ -3,9 +3,13 @@
     {% if not item.has_recipe %}
       <p class="notice">{% trans "The recipe was removed, so this cannot be cooked." %}</p>
     {% elif item.short %}
-      <p class="notice">{% trans "Short:" %}
-        {% for s in item.short %}{{ s.label }}{% if s.missing is None %} ({{ s.text|lower }}){% else %} {{ s.text }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
-      </p>
+      <p class="notice">{% trans "Short:" %} {% include "plans/_short_items.html" with short=item.short|slice:":2" %}</p>
+      {% with rest=item.short|slice:"2:" %}{% if rest %}
+        <details class="short-list">
+          <summary>{% blocktrans count n=rest|length %}Show {{ n }} more{% plural %}Show {{ n }} more{% endblocktrans %}<span class="visually-hidden">: {{ item.entry.title }}</span></summary>
+          <p class="notice">{% include "plans/_short_items.html" with short=rest %}</p>
+        </details>
+      {% endif %}{% endwith %}
     {% else %}
       <p class="muted">{% trans "Covered by your stock" %}{% if item.from_plan %} {% trans "and your plan" %}{% endif %}</p>
     {% endif %}
