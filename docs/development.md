@@ -81,7 +81,7 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Pure helpers** (no database): `defaults.py` (display, expiry state, suggestions, `is_default`) and `search.py` (accent-insensitive name search).
 - **Amount lines at zero are deleted; level lines stay at "out"** (the grocery list will read that as "needs buying").
 - **Pages** inherit `StockPageView` (it uses `HouseholdMemberRequiredMixin`) and every query filters by `self.household`. A line or custom item of another household is a 404.
-- **Stock, Plan and Groceries are tables with a filter panel** (`core/_table_panel.html`, `core/static/core/stock-table.js`). Filtering is a pure module per app (`inventory/stock_filter.py`, `plans/plan_filter.py`, `groceries/grocery_filter.py`) fed by GET parameters, so every page works without JavaScript. See section 3.5 of `docs/design-direction.md`.
+- **Stock, Plan and Groceries are tables with a filter panel** (`core/_table_toolbar.html`, `core/_table_panel.html`, `core/static/core/lists.css`, `core/static/core/stock-table.js`). Filtering is a pure module per app (`inventory/stock_filter.py`, `plans/plan_filter.py`, `groceries/grocery_filter.py`) fed by GET parameters, so every page works without JavaScript. See section 3.5 of `docs/design-direction.md`.
 - **The tab bar** (`households/_tabs.html`) is added by extending `households/household_base.html` and setting `active_tab`.
 
 ## Recipes (`recipes/`)
@@ -120,6 +120,12 @@ class PantryView(HouseholdMemberRequiredMixin, TemplateView):
 - **Used by the plan** means the planned cook and prep items need at least what the expiring lines hold (`plans.coverage.plan_needs`, built on the same `needs_of` as the shortfall engine); less is "partly" (the leftover is shown), none is "unused".
 - **Ideas** are the catalog's and the household's own recipes not already planned, ranked by how many expiring ingredients they use, then how many ingredients stock lacks, then name.
 - **Where it shows**: the Plan page and the Stock page share `suggestions/_use_soon.html`. On Stock, a line expiring soon has "Cook with this" (`?use=<ingredient key>`, validated against the expiring keys) that limits the card to that ingredient. `inventory` imports `suggestions` inside the view method so it never depends on recipes or plans at import time.
+
+## Stylesheets
+
+- `core/static/core/app.css`: the tokens and everything shared (header, forms, buttons, cards, tabs, recipes).
+- `core/static/core/lists.css`: the list pages (Stock, Plan, Groceries) and "Use soon". It loads after `app.css` and uses its tokens; do not define colours in it.
+- Each stays under 800 lines (`tests/core/test_frontend.py`). A new file is linked in `core/base.html` and added to `STYLESHEETS` in that test.
 
 ## Themes
 

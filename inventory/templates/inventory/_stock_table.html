@@ -1,6 +1,10 @@
 {% load i18n inventory_ui food_icons %}
+<div class="facet-chips" role="group" aria-label="{{ facets.0.title }}">
+  {% for option in facets.0.options %}{% if option.count or option.checked %}<button type="button" class="chip" id="chip-{{ facets.0.name }}-{{ option.value }}" data-facet-chip="{{ facets.0.name }}" value="{{ option.value }}" aria-pressed="{% if option.checked %}true{% else %}false{% endif %}">{{ option.label }} <span class="facet-count">{{ option.count }}</span></button>{% endif %}{% endfor %}
+</div>
 <div class="table-head">
   <p class="table-count" role="status">{% blocktrans with shown=counts.shown total=counts.total %}{{ shown }} of {{ total }} items{% endblocktrans %}</p>
+  {% if panel.is_active %}<a class="clear-link" href="{{ panel_action }}{% if use %}?use={{ use|urlencode }}{% endif %}">{% trans "Clear filters" %}</a>{% endif %}
   <label class="sort-select">{% trans "Sort" %}
     <select name="sort" form="stock-filters" data-submit-on-change>
       {% for value, label in sort_choices %}<option value="{{ value }}"{% if panel.sort == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -11,7 +15,7 @@
   <p class="card">{% trans "Nothing matches these filters." %}</p>
 {% else %}
 <div class="table-scroll">
-<table class="stock-table" data-density="{{ panel.density }}">
+<table class="stock-table stock-items" data-density="{{ panel.density }}">
   <caption class="visually-hidden">{% trans "Stock" %}</caption>
   <thead>
     <tr>

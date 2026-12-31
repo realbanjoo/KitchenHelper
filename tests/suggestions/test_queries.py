@@ -251,3 +251,14 @@ def test_an_idea_counts_food_a_planned_meal_prep_will_make(
     plan(household, batch, kind=Kind.PREP)
     (idea,) = soon(household).ideas
     assert (idea.recipe, idea.missing) == (pudding, 0)
+
+
+def test_the_pictures_of_the_ideas_need_no_extra_queries(
+    ana: Any, household: Any, milk: Any, django_assert_num_queries: Any
+) -> None:
+    stock(ana, household, milk, "800", expiry_date=days(1))
+    for number in range(5):
+        recipe(ana, household, f"Dish {number}", (IngredientInput("Milk", D(10)),))
+    ideas = soon(household).ideas
+    with django_assert_num_queries(0):
+        assert len([idea.recipe.output_food for idea in ideas]) == 5

@@ -1,0 +1,1 @@
+{% for s in short %}{{ s.label }}{% if s.missing is None %} ({{ s.text|lower }}){% else %} {{ s.text }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}

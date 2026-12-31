@@ -83,6 +83,21 @@ def test_planned_items_show_in_the_order_added_with_what_is_short_and_missing(
     assert "See what to buy" in page and "/groceries/" in page
 
 
+def test_a_long_shortage_names_the_first_two_foods_and_folds_the_rest(
+    client: Client, ana: Any, household: Any, flour: Any, milk: Any, onion: Any
+) -> None:
+    lines = tuple(IngredientInput(name, D(5)) for name in ("Wheat flour", "Milk", "Onion"))
+    data = RecipeInput("Onion tart", 4, None, None, None, lines, (), ())
+    recipe = recipe_services.create_recipe(actor=ana, household=household, data=data)
+    planned(household, recipe)
+    client.force_login(ana)
+    page = client.get(url("plan", household)).content.decode()
+    shown, folded = page.split('<details class="short-list">')
+    row = shown[shown.rindex("Short:") :]
+    assert "Wheat flour" in row and "Milk" in row and "Onion" not in row
+    assert "Show 1 more" in folded and "Onion" in folded
+
+
 def test_an_item_that_is_covered_says_so(
     client: Client, ana: Any, household: Any, bread: Recipe, flour: Any, pan: Any
 ) -> None:
@@ -374,7 +389,7 @@ def test_removing_a_planned_recipe_says_what_changes_and_offers_to_add_it_back(
 
 
 def titles(page: str) -> list[str]:
-    return re.findall(r'<span class="stock-name">([^<]*)</span>', page)
+    return re.findall(r'<span class="stock-name">(?:<img[^>]*>)?([^<]*)</span>', page)
 
 
 def test_the_plan_is_a_table_grouped_by_kind_with_a_filter_panel(

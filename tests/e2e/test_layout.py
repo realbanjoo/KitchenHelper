@@ -42,6 +42,10 @@ TABS_THAT_OVERFLOW = (
     "[...document.querySelectorAll('.tab')]"
     ".filter(t => t.scrollWidth > t.clientWidth).map(t => t.textContent)"
 )
+LISTS_THAT_OVERFLOW = (  # a list wider than its box would run into the column next to it
+    "[...document.querySelectorAll('.table-scroll')]"
+    ".filter(t => t.scrollWidth > t.clientWidth + 1).length"
+)
 
 
 def no_sideways_scroll(page: Page) -> list[int]:
@@ -182,6 +186,7 @@ def test_every_page_fits_and_the_tabs_move_with_the_screen_size(
                 else:  # phone: a bar fixed to the bottom edge
                     assert tabs["y"] + tabs["height"] >= height - 1, (name, size)
                 content_left.add(round(main["x"]))
+                assert page.evaluate(LISTS_THAT_OVERFLOW) == 0, f"{name} at {size} {language}"
                 clipped = page.evaluate(TABS_THAT_OVERFLOW)
                 assert clipped == [], f"tab text does not fit at {size}: {clipped}"
                 if SHOTS:

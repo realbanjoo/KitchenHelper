@@ -1,0 +1,8 @@
+{% load i18n %}{# Above a table page: the search field (part of the panel's form) and the button that opens the panel. #}
+<div class="stock-toolbar">
+  <div class="search-box">
+    <label class="visually-hidden" for="stock-q">{% trans "Search" %}</label>
+    {% include "core/_icon.html" with name="search" %}<input type="search" id="stock-q" name="q" form="stock-filters" value="{{ panel.text }}" placeholder="{% trans 'Search' %}" autocomplete="off" enterkeyhint="search">
+  </div>
+  <button type="button" class="button secondary stock-filters-button{% if panel.is_active %} is-active{% endif %}" data-open-filters hidden aria-controls="stock-panel">{% include "core/_icon.html" with name="filter" %}{% trans "Filters" %}</button>
+</div>

@@ -303,3 +303,17 @@ def test_a_tool_added_offline_shows_as_not_sent_and_is_sent_once(
     page.wait_for_timeout(500)
     assert OwnedTool.objects.filter(household=kitchen.household, tool__name_en="Whisk").count() == 1
     kitchen.context.close()
+
+
+def test_a_step_waiting_to_be_sent_shows_on_a_closed_phone_row(
+    browser: Browser, live_server: Any
+) -> None:
+    kitchen = Kitchen(browser, live_server)
+    page = kitchen.page
+    kitchen.save_pages_then_go_offline()
+    page.get_by_label("More Milk").click()
+    page.get_by_role("button", name="Add more: Milk").click()
+    expect(page.get_by_text("1 change waiting to be sent")).to_be_visible()
+    expect(page.locator(".row-menu[open]")).to_have_count(0)
+    expect(page.locator(".stock-tr .waiting-badge")).to_be_visible()
+    kitchen.context.close()

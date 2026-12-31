@@ -10,6 +10,7 @@
   <link rel="manifest" href="{% url 'core:manifest' %}">
   <link rel="icon" href="{% static 'core/icons/icon-192.png' %}">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
+  <link rel="stylesheet" href="{% static 'core/lists.css' %}">
 </head>
 <body{% if user.is_authenticated %} data-user="{{ user.pk }}"{% if request.kh_prefetch_on %} data-prefetch{% endif %}{% else %} data-anonymous{% endif %}>
   <a class="skip-link" href="#main">{% trans "Skip to content" %}</a>
