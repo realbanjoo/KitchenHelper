@@ -1341,9 +1341,6 @@ msgstr "Tous les foyers (administration)"
 msgid "Name"
 msgstr "Nom"
 
-msgid "Browse, copy and write recipes."
-msgstr "Parcourir, copier et écrire des recettes."
-
 msgid "Mark what you have in your kitchen."
 msgstr "Indiquez ce que vous avez dans votre cuisine."
 
@@ -2381,20 +2378,6 @@ msgstr "Les miennes"
 
 msgid "Catalog"
 msgstr "Catalogue"
-
-#, python-format
-msgid "Preparation: %(n)s min"
-msgstr "Préparation : %(n)s min"
-
-#, python-format
-msgid "Cooking: %(n)s min"
-msgstr "Cuisson : %(n)s min"
-
-#, python-format
-msgid "Keeps %(n)s day in the fridge"
-msgid_plural "Keeps %(n)s days in the fridge"
-msgstr[0] "Se conserve %(n)s jour au réfrigérateur"
-msgstr[1] "Se conserve %(n)s jours au réfrigérateur"
 
 msgid "Edit recipe"
 msgstr "Modifier la recette"

@@ -118,7 +118,7 @@ def test_phones_and_tablets_keep_one_column_and_the_stock_sheet(
         page = open_page(browser, settings, session, base, width)
         for path in ("stock", "plan"):
             page.goto(f"{base}/h/{household.pk}/{path}/")
-            expect(page.locator(".tab-icon").first).to_be_hidden()
+            expect(page.locator(".tab-icon").first).to_be_visible()
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
             ), (width, path)

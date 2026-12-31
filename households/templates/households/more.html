@@ -5,11 +5,6 @@
   <h1>{% trans "More" %}</h1>
   <ul class="card-grid plain-grid">
     <li>
-      <a class="card card-link" href="{% url 'recipes:list' household_id=household.pk %}">
-        <span><span class="card-title">{% trans "Recipes" %}</span><br><span class="muted">{% trans "Browse, copy and write recipes." %}</span></span>
-      </a>
-    </li>
-    <li>
       <a class="card card-link" href="{% url 'inventory:tools' household_id=household.pk %}">
         <span><span class="card-title">{% trans "Tools" %}</span><br><span class="muted">{% trans "Mark what you have in your kitchen." %}</span></span>
       </a>
